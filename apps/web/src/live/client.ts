@@ -12,6 +12,9 @@ let tokenFn: TokenFn = async () => null;
 let family = "";
 
 export const setTokenProvider = (f: TokenFn) => { tokenFn = f; };
+/** Asked to fetch a fresh token when the server says the one we hold is missing a role it just granted. True if it did. */
+let refreshFn: () => Promise<boolean> = async () => false;
+export const setRefreshProvider = (f: () => Promise<boolean>) => { refreshFn = f; };
 export const setFamily = (f: string) => { family = f; };
 export const getFamily = () => family;
 
@@ -24,6 +27,8 @@ export interface CallOpts {
   idem?: string | false;
   etag?: string;
   signal?: AbortSignal;
+  /** Internal: set on the one automatic retry after a token refresh, so it cannot loop. */
+  retried?: boolean;
 }
 
 export interface Reply<T> { data: T; etag: string | null }
@@ -54,6 +59,10 @@ export async function request<T = unknown>(method: string, path: string, body?: 
   let json: unknown = null;
   try { json = text ? JSON.parse(text) : null; } catch { /* not JSON: handled below */ }
   if (!res.ok) {
+    // The role was granted after this token was issued (new family, new invite). A fresh token has it: get one and try once more.
+    if (res.status === 403 && !o.retried && (json as { error?: { code?: string } } | null)?.error?.code === "STALE_ROLE" && await refreshFn()) {
+      return request<T>(method, path, body, { ...o, retried: true });
+    }
     const e = (json as { error?: { code?: string; message?: string; retryable?: boolean; manualPath?: string }; requestId?: string } | null);
     throw new ApiError(res.status, e?.error?.code ?? "ERROR", e?.error?.message ?? `The server answered ${res.status}.`, e?.error?.retryable ?? false, e?.error?.manualPath, e?.requestId);
   }

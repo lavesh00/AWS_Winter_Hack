@@ -4,9 +4,9 @@ import { useSyncExternalStore } from "react";
 import type { Quest } from "../data/types";
 import type { Command } from "../engine/room";
 import { liveBase, setLiveState, currentPersona, PERSONAS, type PersonaId, type Result } from "../store/sandbox";
-import { ApiError, NOT_MODIFIED, api, request, setFamily, setTokenProvider } from "./client";
+import { ApiError, NOT_MODIFIED, api, request, setFamily, setRefreshProvider, setTokenProvider } from "./client";
 import { API_URL, DEV_AUTH, FAMILY_OVERRIDE, configProblems } from "./config";
-import { beginSignIn, completeSignIn, getIdToken, signedIn, signOut } from "./auth";
+import { beginSignIn, completeSignIn, forceRefresh, getIdToken, signedIn, signOut } from "./auth";
 import { buildMirror, type BossDto, type LeaderboardDto, type LiveInputs, type MeDto, type MediaDto, type PlaceholderQuestDto, type QuestSummaryDto, type RunDto, type ServerView, type TelemetryDto } from "./mirror";
 
 // ---- connection status --------------------------------------------------------------------------------------------
@@ -29,6 +29,8 @@ setTokenProvider(async () => {
   if (DEV_AUTH) { const p = currentPersona(); return `dev:${PERSONAS[p].sub}:${DEV_GROUP[p]}`; }
   return getIdToken();
 });
+/** The server just made this person an admin (or keeper): the next call must carry a token that already says so. */
+setRefreshProvider(async () => (DEV_AUTH ? false : forceRefresh()));
 
 // ---- the pieces fetched on every refresh -----------------------------------------------------------------------------
 let roomEtag: string | null = null;
@@ -190,22 +192,28 @@ export async function chooseFamily(id: string) { setStatus({ busy: true }); try 
 /** Dev sign-in only: act as a different seeded person. The server sees a different token, so every rule applies to them. */
 export async function switchDevUser() { roomEtag = null; lastView = null; photoUrls.clear(); myPhoto.url = null; await refresh(); }
 
-export async function createFamily(name: string, displayName: string): Promise<Result> {
-  return guard(async () => {
-    const r = await api<{ familyId: string; inviteCode: string }>("POST", "/families", { name, displayName }, { family: false });
-    setStatus({ inviteCode: r.inviteCode, notice: "Family created. Sign in again so the app picks up your Admin role." });
+/** One create or join at a time. A second tap while the first is running is ignored, so a family is never made twice. */
+let enrolling = false;
+async function enrol(run: () => Promise<{ familyId: string; inviteCode?: string }>, welcome: string): Promise<Result> {
+  if (enrolling) return { ok: false, error: "One moment, this is already being set up." };
+  enrolling = true; setStatus({ busy: true });
+  try {
+    const r = await run();
+    // The server has changed this person's Cognito group. Fetch a token that carries it, then walk straight into the family.
+    const fresh = await forceRefresh();
+    setStatus({ inviteCode: r.inviteCode, notice: fresh ? welcome : `${welcome} Sign out and back in so the app picks up your role.` });
+    if (fresh) { setStatus({ families: await listFamilies() }); await enterFamily(r.familyId); }
     return { ok: true } as Result;
-  });
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Something went wrong." };
+  } finally { enrolling = false; setStatus({ busy: false }); }
 }
-export async function joinFamily(code: string, displayName: string): Promise<Result> {
-  return guard(async () => {
-    const r = await api<{ familyId: string }>("POST", "/families/join", { code, displayName }, { family: false });
-    setStatus({ notice: "Joined. Sign in again so the app picks up your role." });
-    await listFamilies().then((f) => setStatus({ families: f }));
-    void r;
-    return { ok: true } as Result;
-  });
-}
+
+export const createFamily = (name: string, displayName: string): Promise<Result> =>
+  enrol(() => api<{ familyId: string; inviteCode: string }>("POST", "/families", { name, displayName }, { family: false }), "Family created. You are its admin.");
+
+export const joinFamily = (code: string, displayName: string): Promise<Result> =>
+  enrol(() => api<{ familyId: string }>("POST", "/families/join", { code, displayName }, { family: false }), "Joined.");
 
 export function selectQuest(id: string) { sessionStorage.setItem(QUEST_KEY, id); roomEtag = null; lastView = null; lastRoomCode = null; return refresh(); }
 
