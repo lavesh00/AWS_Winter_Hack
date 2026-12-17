@@ -14,12 +14,12 @@ Status is as of 2026-12-16. Nothing has been submitted, published or deployed. I
 | Submit with margin before the deadline (confirm the deadline on the event page) | not done | team |
 
 ## Gate 0 (nothing below it should start until this is green)
-- [ ] `python scripts/gate0.py` run by someone with AWS credentials; output pasted into `docs/verification-log.md`
-- [ ] Home Region chosen and confirmed (Bedrock and Transcribe Hindi both available there)
-- [ ] Decision: upgrade the shared account to the Paid plan for Transcribe, **or** use `TRANSCRIPTION_BACKEND=whisper`
+- [x] `python scripts/gate0.py` run (2026-12-17); output in `docs/verification-log.md`
+- [x] Home Region `ap-southeast-2` (Transcribe Hindi works there; **Bedrock is blocked on the account**, see the log)
+- [x] Decision: the account was upgraded to the Paid plan (Transcribe needs it); Whisper stays off
 - [ ] Confirm Lambda concurrency quota (decision D-008)
-- [ ] Nova smoke test (only with `--i-approve-spend`) and Polly Hindi voice check
-- [ ] After deploy: upload the demo clip to `demo/gajar-halwa.mp4` in the raw bucket; build the web app with ApiUrl, CognitoDomainUrl and the client id; sign in as a real Cognito user and walk one room end to end
+- [ ] Nova smoke test: **fails, account-level restriction** (support case needed). Polly Hindi voice check: done, passes
+- [ ] After deploy: upload the demo clip to `demo/gajar-halwa.mp4` in the raw bucket (not done); web app connected and signed in (done); walk one room end to end (not done)
 
 ## Things only the team can do
 - [ ] Measure Dadi's real katori (fill with water, pour into a jug) and set it in Review > Kitchen measures. Until then litre figures for katori amounts use a 0.15 L default.
