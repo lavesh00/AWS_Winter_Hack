@@ -17,3 +17,8 @@ dynamodb-local-metadata.json
 
 # private media used for local pipeline tests: never commit
 /uploads/
+
+# raw cooking video is private: never commit it
+tests/*.mp4
+tests/*.mov
+tests/*.m4a
