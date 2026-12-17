@@ -18,6 +18,84 @@ Dates are the build session's (2026-12-16). Nothing in this file has been run ag
 **To close Gate 0:** run `pip install boto3` then `python scripts/gate0.py` (free, read-only). Add `--i-approve-spend` only after the
 team agrees; the paid calls cost a few cents. Paste the JSON it prints below.
 
+### Gate 0 run, 2026-12-17 (read-only; nothing created, nothing spent, `--i-approve-spend` NOT used)
+Run from the team laptop with `aws login` credentials and `python scripts/gate0.py` (needs `boto3` and `awscrt`; without `awscrt` boto3 cannot read `aws login` credentials and the first check fails with `MissingDependencyException`).
+
+| Check | Result | Detail |
+|---|---|---|
+| sts get-caller-identity | **PASS** | account <account-id>. The identity is the account **root user** (`arn:aws:iam::<account-id>:root`). Fine for a first look; deploy with a least-privilege identity (open item). |
+| Home Region | **PASS** | `ap-southeast-2` (set with `aws configure set region`; confirm it equals Settings > Project > Overview) |
+| Transcribe (`list-vocabularies`) | **FAIL, then PASS after the upgrade** | First run: `SubscriptionRequiredException` (the Free-plan block D-002 predicted). `aws freetier get-account-plan-state` showed `FREE`, $100.00 credits, expiring 2027-06-15. Transcribe is a required challenge tag, so Whisper was dropped. **The account was upgraded to the Paid plan on 2026-12-17 with the team lead's explicit yes** (`aws freetier upgrade-account-plan --account-plan-type PAID`); the plan then read `PAID`, `ACTIVE`, credits still $100.00. Re-run: `list-vocabularies` reachable, 0 vocabularies (the `thodasa-hi-v1` vocabulary is not created yet; the CDK stack or a script must create it). No Transcribe job has been run. |
+| Bedrock inference profile | **PASS (listing only)** | `global.amazon.nova-2-lite-v1:0` is listed. Nothing was invoked. `get-foundation-model-availability` for `amazon.nova-lite-v1` in ap-southeast-2 shows `authorizationStatus: NOT_AUTHORIZED` (agreement, entitlement and Region all `AVAILABLE`), so **model access may still need enabling**; unverified until a call is approved. |
+| Polly hi-IN voices | **PASS (listing only)** | Kajal (neural, generative), Aditi (standard), Arjun and Kiara (generative) list `hi-IN` in ap-southeast-2. Nothing was synthesised. |
+| Paid smoke tests (Polly, Bedrock, Transcribe job) | not run | needs the team's yes |
+| Whisper container | not built | only if Transcribe stays blocked |
+
+**Bug fixed in `scripts/gate0.py`:** the Polly check filtered by `LanguageCode="hi-IN"`, which matches only a voice's primary language. Kajal's primary is `en-IN` and `hi-IN` is an additional language, so the first run printed "none" and still said PASS. It now matches either field and fails on an empty result.
+
+Also checked the same day, no AWS involved: JDK 21.0.13.1 (Temurin) and Maven 3.9.16 under `D:\dev-tools`; `mvn -B test` in `services/api` ran **165 tests, 0 failures**, then **74 HTTP tests over DynamoDB Local, 0 failures**.
+
+**Gate 0 is not closed yet.** Open: a real Transcribe hi-IN job and the custom vocabulary (paid, a fraction of a cent, needs a yes), the Bedrock invocation and model access (unverified), the Polly synthesis, the Lambda concurrency quota (D-008), and confirming the Region against Settings > Project > Overview. The account is now on the Paid plan: spending past the $100 credits (or after they expire) is charged to the card on file, so deploy with `-c alertEmail=` to get the two Budgets alerts.
+
+**DEPLOYED to AWS, 2026-12-17, with the team lead's explicit yes (account id, URLs and ARNs are deliberately not written here; the deploy outputs are kept outside the repo).**
+- `cdk bootstrap` (one-time, approved: creates the `CDKToolkit` stack: asset bucket, ECR repo, deploy roles, the CloudFormation execution role has AdministratorAccess) then `npx cdk deploy ThodaSa --require-approval never` in **ap-southeast-2**. Deploy time 157 s. No `alertEmail` (the two budgets already exist), AI, narration and digest **off**.
+- **Docs bug fixed:** the repo had no `infra/cdk.json`, so `npx cdk deploy` as written in Step 3 failed with "--app is required". Added `infra/cdk.json` (`npx tsc && node dist/bin/app.js`).
+- Checked after deploy: stack `CREATE_COMPLETE` with 58 resources; state machine `ACTIVE` (STANDARD); Lambdas present (API: java21, 1536 MB, 20 s; four Python 3.12 pipeline functions); `ApiLogs` log group exists (7-day retention).
+- **Step 3 "done" test passed:** `GET /families/x/me` with **no token returns 401**, and with the local-only dev stand-in token `Bearer dev:dadi:KEEPER` also **401**, so the authorizer is on and the deployed API ignores the dev token.
+- **Not verified:** everything the API does behind the authorizer (needs a real Cognito sign-in), (superseded the same evening: the S3 upload, EventBridge trigger and a QuestForge run through Transcribe and Forge are now verified, see "FIRST REAL RUN ON AWS"; Nova is still not), cold start and the 20 s limit on the real Lambda. The raw bucket is empty; the demo clip is not uploaded.
+- Cost note: about $1 a month for the customer KMS key; everything else is pay-per-use and covered by the credits while they last. Budgets alerts are the two created above.
+
+**FIRST REAL RUN ON AWS, 2026-12-17 19:08 IST (team lead's consented clip, 59.2 s, 9.4 MB, hands and Hindi speech; the clip and transcript are private and not in the repo).** Uploaded to `uploads/team1/dadi-clip1.mp4` in the raw bucket; the S3 -> EventBridge trigger started QuestForge by itself.
+- Path taken (from `get-execution-history`, not from the status, because this machine turns every failure into a record and still ends `SUCCEEDED`): Validate -> CostGuard -> Route -> StartTranscribe -> 2 polls -> ParseTranscript -> ForgeQuest -> Persist -> Done. **No failure branch.** Total 24 s.
+- **Transcribe worked:** job `COMPLETED`, `hi-IN`, custom vocabulary `thodasa-hi-v1` applied; 65 words, 13 segments, mean word confidence 0.84, no alternative words used, no warnings. Billed 59 s, about $0.006. This also shows CostGuard, the MP4 duration reader (59.17 s) and the transcript parser working on real audio.
+- **The detector found 9 vague-phrase cues** in the transcript (thoda sa, bas itna, chalati raho x2, jab tak rang, ek katori, chutki bhar, khushboo, gaadha) and the suggester flagged 1 more. **This is not an accuracy number:** nobody has hand-labelled this clip, so precision and recall are unknown (eval/README.md).
+- **Quest built and saved:** `needs_review`, `visualSource: template`, 13 levels, 5 vague amounts, all `ai_estimated`. DynamoDB item written (`LIVE_UPLOAD`, v1). Estimates: one **high** (1 katori, from the spoken "ek katori") and four **low** (typical-reading defaults, because the video model did not run).
+- **Why `template` and `needs_review`:** Bedrock is still blocked, so no Nova read of the video. This is the designed fallback (D-050), not a bug: the quest correctly did not auto-publish.
+- **Observed quality issue, not fixed:** levels follow Transcribe's segment breaks, so one sentence can split in two (for example a sugar step cut after "15 से" and continued in the next level). The Keeper can edit wording in Review.
+- **Not verified:** Nova (blocked), the API serving this quest to a signed-in user, the Review/seal/publish flow on AWS, the Forge and Under the hood screens reading a real run, Polly narration in the app, and Transcribe accuracy against a reference transcript.
+
+**BUG FOUND IN THE LIVE APP AND FIXED, 2026-12-17: every call from the browser failed ("Could not reach the server").** After a real Cognito sign-in the app's first call (`GET /me/families`) was blocked by CORS. Cause: the API's only route is the JWT-protected `$default`, and a browser's CORS preflight (`OPTIONS`) carries no token, so API Gateway answered it with **401** and the browser refused to send the real request. The CORS headers were configured correctly; they just rode on a 401. Reproduced with curl (`OPTIONS` -> 401). **The local dev server hid it** (it has no authorizer and answers `OPTIONS` itself), and an existing infra test titled "...and only the preflight is open" asserted the opposite of its title.
+- Fix 1 (`infra/lib/thodasa-stack.ts`): one explicit unauthenticated route `OPTIONS /{proxy+}`. The test now requires exactly that one route to be open and every other route to be JWT. `cdk diff` showed only 3 additions (route, integration, Lambda permission).
+- Fix 2 (`services/api` `Api.handle`): after fix 1 the preflight reached the Lambda and got **405**, which browsers also reject. `OPTIONS` is now answered with an empty 204 before any routing; it reads no data. New Java test (HTTP tests over DynamoDB Local now 75, was 74).
+- Verified on the deployed API with curl: preflight -> **204** with the CORS headers; `GET /me/families` and `POST /families` without a token -> **still 401**. Verified in the browser pane after sign-in: the app now reaches the API and shows "Which family?" (join or create).
+- Not yet done: creating a family, the upload through the UI, and everything after it.
+
+**Full local test run, 2026-12-17 (all offline; Windows, Node 22.16, JDK 21.0.13, Python 3.12.7):**
+
+| Suite | Command | Result |
+|---|---|---|
+| Java API | `cd services/api && mvn -B test` | 165 tests, 0 failures; then 74 HTTP tests over DynamoDB Local, 0 failures |
+| Java jar | `mvn -B package -DskipTests` | BUILD SUCCESS, `thodasa-api.jar` 19.8 MB |
+| Pipeline | `cd services/pipeline && python -m pytest` | **189 passed** (178 original + 11 for the dormant Whisper fallback) |
+| Web type check | `cd apps/web && npx tsc -b` | clean |
+| Web tests | `npm test` | 13 files, **178 passed** |
+| Web build | `npx vite build` | built (only the usual chunk-size warning) |
+| CDK tests | `cd infra && npm test` | **25 pass, 0 fail** |
+| CDK synth | `npm run synth` | succeeds; template has 24 resource types. No NAT gateway, EC2, SageMaker, OpenSearch, RDS, ECS, load balancer or CloudFront. One customer KMS key (about $1 a month). No Budgets in the template because `alertEmail` was not passed (the two budgets already exist, see below). |
+
+These match the counts in the README. Nothing here touched AWS.
+
+**Gap found while reading the synthesised stack: the Transcribe custom vocabulary is never created.** The state machine's `StartTranscribe` state passes `VocabularyName: thodasa-hi-v1`, but no CDK resource or script creates it in AWS (`scripts/seed_demo_quests.py` only writes the local file `infra/vocab/thodasa-hi-v1.tsv`). A job that names a missing vocabulary fails, so after a deploy **every upload would end in `FAILED_NEEDS_MANUAL` at the Transcribe step**. **Fixed the same day (approved by the team lead):** new `scripts/create_vocabulary.py` (plus `vocab.phrases()` and one test; pipeline total now 190). Run for real against ap-southeast-2: the first attempt with the full list was **rejected by Transcribe: "unsupported characters ("़") on line 2"** (the nukta, exactly the failure `vocab.py` warned about). The script's fallback without nukta/chandrabindu spellings then reached **READY with 43 phrases**; `get-vocabulary` confirms `thodasa-hi-v1`, `hi-IN`, `READY`; a second run reports "already READY, nothing to do". Free (no Transcribe charge for vocabularies).
+- It uses the inline phrase-list format, so there is no `DisplayAs` ("ghee", "medium flame" keep Devanagari spelling) and no S3 file. The vocabulary is a decoder hint; **its effect on recognition is unmeasured** (no Transcribe job has run yet).
+- Nukta words (`थोड़ा-सा`, `तेज़-आँच` etc.) are stored without the nukta, so they hint a slightly different spelling than Transcribe may output. The lexicon matches on a transliterated skeleton, so this is expected to be fine, but it is **not tested on real speech**.
+- The vocabulary lives in the account, not in the stack. `cdk destroy` does not remove it, and a new account or Region needs the script again. Run it before the first upload.
+
+**Paid smoke test, 2026-12-17 (`python scripts/gate0.py --i-approve-spend`, approved by the team lead; cost: fractions of a cent):**
+- Polly `synthesize_speech`, voice Kajal, neural, hi-IN, one word: **PASS**, 6236 bytes of MP3 returned. Audio was not played, so how it sounds is unchecked.
+- Bedrock Converse on `global.amazon.nova-2-lite-v1:0` and on the fallback `amazon.nova-lite-v1:0`: **FAIL, AccessDeniedException**: "Your account is currently being verified. Verification normally takes less than 2 hours... If you are still receiving this message after more than 2 hours, please let us know by writing to aws-verification@amazon.com." This is an account-verification hold (it began after the Paid upgrade), not a model-access or IAM problem, so it is **not** a verdict on Nova. Re-run later.
+- Transcribe job: **not run** (needs a clip in S3, `--clip`).
+- **Bedrock re-run, 2026-12-17 18:42 to 18:50 local (approved by the team lead):** the error changed from the verification hold to `ValidationException: Operation not allowed`, and it is the **same on all three ids tried**: `global.amazon.nova-2-lite-v1:0`, `amazon.nova-lite-v1:0` and `apac.amazon.nova-lite-v1:0`. `get-foundation-model-availability` for `amazon.nova-2-lite-v1` still says `authorizationStatus: NOT_AUTHORIZED` (agreement, entitlement and Region `AVAILABLE`). So this is an account-level restriction, not a bad model id; the cause is **unknown** (possibly the same verification still propagating). Nova is **not verified**.
+- **Script bug fixed in `scripts/gate0.py`:** it claimed `amazon.nova-lite-v1:0` "is an in-Region model id". In ap-southeast-2 that model is inference-profile only (`list-foundation-models` shows `INFERENCE_PROFILE`), so the plain id cannot be called. The fallback is now `apac.amazon.nova-lite-v1:0` (override with `BEDROCK_FALLBACK_PROFILE`) and the check reports whether it is actually listed.
+- **Next:** wait, then re-run. If it is still `Operation not allowed` after the 2-hour verification window, the account owner writes to aws-verification@amazon.com (as the first error message asks) and checks Billing for a pending payment verification.
+
+**Budget alerts created, 2026-12-17, with the team lead's yes** (`aws budgets create-budget`, account <account-id>; read back with `describe-budgets`). The alert address is the team lead's own Gmail. These are the same two budgets the CDK stack defines:
+- `thodasa-gross-usage-5usd`: $5 per month, credits **excluded**. Alerts: actual over 20%, 50%, 100%; forecast over 100%.
+- `thodasa-real-money-1c`: $0.01 per month, credits **included**. One alert at actual over 100%. **If this one fires, a card is being charged: stop.**
+- Email subscribers were confirmed present on both. **No test alert was sent**, so delivery to the inbox is unproven. Budgets lag by hours and are a warning, not a cap. They cost nothing.
+- **Deploy note:** because these already exist under the stack's names, `cdk deploy -c alertEmail=...` would fail on a name clash. Deploy **without** `alertEmail`, or delete these two first.
+
+A dormant Whisper fallback (`thodasa/whisper_backend.py`, `transcribe_whisper` handler, 11 tests; pipeline total 189) exists in the working tree, uncommitted, off by default (`ENABLE_WHISPER=false`) and not wired into the state machine or CDK. Transcribe is the backend.
+
 ## Tests that were run (local machine, no AWS)
 
 | What | Command | Result |

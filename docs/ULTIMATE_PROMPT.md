@@ -81,6 +81,7 @@ cd infra
 npx cdk deploy -c alertEmail=you@example.com
 # add only if approved:   -c webUrl=https://your-site   -c enableAi=true   -c enableNarration=true   -c enableDigest=true
 ```
+**Before the first upload, once per account and Region:** `python scripts/create_vocabulary.py --region <home-region>` (free). The state machine names the vocabulary `thodasa-hi-v1` and a job that names a missing one fails. The stack does not create it, and `cdk destroy` does not remove it. If `alertEmail` budgets already exist under the stack's names, deploy without `-c alertEmail=`.
 Save the Outputs: ApiUrl, CognitoDomainUrl, UserPoolClientId, RawBucket, TableName, StateMachineArn (and DigestTopicArn if enabled).
 Upload the team's demo clip (consented, hands-only) as `demo/gajar-halwa.mp4` in the RawBucket (the `demo/` prefix is exempt from the 7-day expiry).
 - Done when: `curl <ApiUrl>/families/x/me` returns **401** (proof the authorizer is on) and the log group `ApiLogs` exists.
