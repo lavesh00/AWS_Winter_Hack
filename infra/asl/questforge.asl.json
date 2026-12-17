@@ -1,0 +1,154 @@
+{
+  "Comment": "QuestForge. Standard workflow. Every failure becomes a status, never a crash. Only S3 URIs travel between states (256 KiB limit). Transcribe has no .sync integration, so polling is bounded by a counter.",
+  "StartAt": "Validate",
+  "States": {
+    "Validate": {
+      "Type": "Task", "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": { "FunctionName": "${ValidateFn}", "Payload.$": "$" },
+      "ResultSelector": { "media.$": "$.Payload" }, "ResultPath": "$.v",
+      "Retry": [{ "ErrorEquals": ["Lambda.ServiceException", "Lambda.TooManyRequestsException"], "IntervalSeconds": 2, "MaxAttempts": 2, "BackoffRate": 2 }],
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "MarkFailedValidate" }],
+      "Next": "CostGuard"
+    },
+    "CostGuard": {
+      "Type": "Task", "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": { "FunctionName": "${CostGuardFn}", "Payload.$": "$.v.media" },
+      "ResultSelector": { "guard.$": "$.Payload" }, "ResultPath": "$.g",
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "MarkFailedCostGuard" }],
+      "Next": "Route"
+    },
+    "Route": {
+      "Type": "Choice",
+      "Choices": [
+        { "Variable": "$.g.guard.route", "StringEquals": "transcribe", "Next": "StartTranscribe" },
+        { "Variable": "$.g.guard.route", "StringEquals": "cache", "Next": "UseCachedTranscript" },
+        { "Variable": "$.g.guard.route", "StringEquals": "rejected", "Next": "MarkFailedRejected" }
+      ],
+      "Default": "NeedsManual"
+    },
+    "NeedsManual": {
+      "Type": "Pass",
+      "Comment": "whisper is not built yet and manual never fails: the Keeper marks cues by hand, or a golden transcript is used for demo clips.",
+      "Parameters": { "status": "AWAITING_MANUAL_TRANSCRIPT", "manualPath": "/manual", "reason.$": "$.g.guard.reason" },
+      "ResultPath": "$.failure",
+      "Next": "RecordFailure"
+    },
+    "UseCachedTranscript": {
+      "Type": "Pass",
+      "Parameters": { "transcriptUri.$": "$.g.guard.transcriptUri" }, "ResultPath": "$.parsed",
+      "Next": "ForgeQuest"
+    },
+    "StartTranscribe": {
+      "Type": "Task", "Resource": "arn:aws:states:::aws-sdk:transcribe:startTranscriptionJob",
+      "Parameters": {
+        "TranscriptionJobName.$": "$.g.guard.jobName",
+        "LanguageCode": "hi-IN",
+        "Media": { "MediaFileUri.$": "$.v.media.uri" },
+        "OutputBucketName": "${ProcessedBucket}",
+        "OutputKey.$": "States.Format('transcripts/raw/{}.json', $.v.media.videoId)",
+        "Settings": { "VocabularyName": "${VocabName}", "ShowAlternatives": true, "MaxAlternatives": 2 }
+      },
+      "ResultPath": "$.start",
+      "Catch": [
+        { "ErrorEquals": ["Transcribe.ConflictException"], "ResultPath": "$.conflict", "Next": "InitPoll" },
+        { "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "MarkFailedTranscribe" }
+      ],
+      "Next": "InitPoll"
+    },
+    "InitPoll": { "Type": "Pass", "Result": { "count": 0 }, "ResultPath": "$.poll", "Next": "WaitForTranscribe" },
+    "WaitForTranscribe": { "Type": "Wait", "Seconds": 8, "Next": "GetTranscribe" },
+    "GetTranscribe": {
+      "Type": "Task", "Resource": "arn:aws:states:::aws-sdk:transcribe:getTranscriptionJob",
+      "Parameters": { "TranscriptionJobName.$": "$.g.guard.jobName" },
+      "ResultSelector": { "status.$": "$.TranscriptionJob.TranscriptionJobStatus" }, "ResultPath": "$.job",
+      "Retry": [{ "ErrorEquals": ["States.ALL"], "IntervalSeconds": 3, "MaxAttempts": 3, "BackoffRate": 2 }],
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "MarkFailedTranscribe" }],
+      "Next": "PollChoice"
+    },
+    "PollChoice": {
+      "Type": "Choice",
+      "Choices": [
+        { "Variable": "$.job.status", "StringEquals": "COMPLETED", "Next": "ParseTranscript" },
+        { "Variable": "$.job.status", "StringEquals": "FAILED", "Next": "MarkFailedTranscribe" },
+        { "Variable": "$.poll.count", "NumericGreaterThanEquals": 40, "Next": "MarkFailedTimeout" }
+      ],
+      "Default": "IncrementPoll"
+    },
+    "IncrementPoll": {
+      "Type": "Pass", "Parameters": { "count.$": "States.MathAdd($.poll.count, 1)" }, "ResultPath": "$.poll", "Next": "WaitForTranscribe"
+    },
+    "ParseTranscript": {
+      "Type": "Task", "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${ParseFn}",
+        "Payload": {
+          "rawUri.$": "States.Format('s3://${ProcessedBucket}/transcripts/raw/{}.json', $.v.media.videoId)",
+          "transcriptUri.$": "States.Format('s3://${ProcessedBucket}/transcripts/v1/{}.json', $.v.media.videoId)",
+          "videoId.$": "$.v.media.videoId", "durationS.$": "$.v.media.durationS", "vocabName": "${VocabName}"
+        }
+      },
+      "ResultSelector": { "transcriptUri.$": "$.Payload.transcriptUri" }, "ResultPath": "$.parsed",
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "MarkFailedParse" }],
+      "Next": "ForgeQuest"
+    },
+    "ForgeQuest": {
+      "Type": "Task", "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${ForgeFn}",
+        "Payload": {
+          "transcriptUri.$": "$.parsed.transcriptUri",
+          "questId.$": "States.Format('q-{}', $.v.media.videoId)",
+          "questUri.$": "States.Format('s3://${ProcessedBucket}/quests/{}.json', $.v.media.videoId)",
+          "durationS.$": "$.v.media.durationS", "title.$": "$.v.media.videoId",
+          "mediaUri.$": "$.v.media.uri", "sizeBytes.$": "$.v.media.sizeBytes", "enableAi": true
+        }
+      },
+      "ResultSelector": { "forge.$": "$.Payload" }, "ResultPath": "$.forged",
+      "Retry": [{ "ErrorEquals": ["Lambda.ServiceException", "Lambda.TooManyRequestsException"], "IntervalSeconds": 3, "MaxAttempts": 2, "BackoffRate": 2 }],
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "MarkFailedForge" }],
+      "Next": "Persist"
+    },
+    "Persist": {
+      "Type": "Task", "Resource": "arn:aws:states:::dynamodb:putItem",
+      "Parameters": {
+        "TableName": "${TableName}",
+        "Item": {
+          "PK": { "S.$": "States.Format('FAMILY#{}', $.v.media.familyId)" }, "SK": { "S.$": "States.Format('QUEST#q-{}', $.v.media.videoId)" },
+          "familyId": { "S.$": "$.v.media.familyId" }, "status": { "S.$": "$.forged.forge.status" },
+          "visualSource": { "S.$": "$.forged.forge.visualSource" }, "questUri": { "S.$": "$.forged.forge.questUri" },
+          "sourceType": { "S": "LIVE_UPLOAD" }, "schemaVersion": { "N": "1" }, "revision": { "N": "1" }, "v": { "N": "1" },
+          "executionArn": { "S.$": "$$.Execution.Id" }
+        }
+      },
+      "ResultPath": null,
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "MarkFailedPersist" }],
+      "Next": "Done"
+    },
+    "RecordFailure": {
+      "Type": "Task", "Resource": "arn:aws:states:::dynamodb:putItem",
+      "Comment": "A clip that could not become a quest still leaves a visible record, so the app says why instead of showing 'processing' forever. Never overwrites an existing quest.",
+      "Parameters": {
+        "TableName": "${TableName}",
+        "Item": {
+          "PK": { "S.$": "States.Format('FAMILY#{}', States.ArrayGetItem(States.StringSplit($.detail.object.key, '/'), 1))" },
+          "SK": { "S.$": "States.Format('QUEST#q-{}', States.ArrayGetItem(States.StringSplit(States.ArrayGetItem(States.StringSplit($.detail.object.key, '/'), 2), '.'), 0))" },
+          "status": { "S.$": "$.failure.status" }, "sourceType": { "S": "LIVE_UPLOAD" }, "schemaVersion": { "N": "1" },
+          "revision": { "N": "1" }, "v": { "N": "1" }, "executionArn": { "S.$": "$$.Execution.Id" }
+        },
+        "ConditionExpression": "attribute_not_exists(PK)"
+      },
+      "ResultPath": null,
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.recordError", "Next": "Done" }],
+      "Next": "Done"
+    },
+    "MarkFailedValidate": { "Type": "Pass", "Parameters": { "status": "FAILED_NEEDS_MANUAL", "stage": "Validate", "error.$": "$.error", "manualPath": "/manual" }, "ResultPath": "$.failure", "Next": "RecordFailure" },
+    "MarkFailedCostGuard": { "Type": "Pass", "Parameters": { "status": "FAILED_NEEDS_MANUAL", "stage": "CostGuard", "error.$": "$.error", "manualPath": "/manual" }, "ResultPath": "$.failure", "Next": "RecordFailure" },
+    "MarkFailedRejected": { "Type": "Pass", "Parameters": { "status": "REJECTED_TOO_LARGE", "reason.$": "$.g.guard.reason" }, "ResultPath": "$.failure", "Next": "RecordFailure" },
+    "MarkFailedTranscribe": { "Type": "Pass", "Parameters": { "status": "FAILED_NEEDS_MANUAL", "stage": "Transcribe", "manualPath": "/manual" }, "ResultPath": "$.failure", "Next": "RecordFailure" },
+    "MarkFailedTimeout": { "Type": "Pass", "Parameters": { "status": "FAILED_NEEDS_MANUAL", "stage": "Transcribe", "reason": "polling limit reached", "manualPath": "/manual" }, "ResultPath": "$.failure", "Next": "RecordFailure" },
+    "MarkFailedParse": { "Type": "Pass", "Parameters": { "status": "FAILED_NEEDS_MANUAL", "stage": "ParseTranscript", "error.$": "$.error", "manualPath": "/manual" }, "ResultPath": "$.failure", "Next": "RecordFailure" },
+    "MarkFailedForge": { "Type": "Pass", "Parameters": { "status": "FAILED_NEEDS_MANUAL", "stage": "ForgeQuest", "error.$": "$.error", "manualPath": "/manual" }, "ResultPath": "$.failure", "Next": "RecordFailure" },
+    "MarkFailedPersist": { "Type": "Pass", "Parameters": { "status": "FAILED_NEEDS_MANUAL", "stage": "Persist", "error.$": "$.error", "manualPath": "/manual" }, "ResultPath": "$.failure", "Next": "RecordFailure" },
+    "Done": { "Type": "Succeed" }
+  }
+}
