@@ -17,9 +17,20 @@ import { LiveGate, NoQuest } from "./views/Live";
 import { rankFor } from "./engine/rules";
 
 const PATH: { r: Route; label: string }[] = [
-  { r: "upload", label: "Add clip" }, { r: "forge", label: "Forge" }, { r: "review", label: "Review" }, { r: "play", label: "Thoda Sa?" },
-  { r: "arcade", label: "Arcade" }, { r: "cook", label: "Cook" }, { r: "cookbook", label: "Cookbook" }, { r: "family", label: "Family" },
+  { r: "upload", label: "Add video" }, { r: "review", label: "Check amounts" }, { r: "arcade", label: "Play the recipe" },
+  { r: "play", label: "Guess together" }, { r: "cook", label: "Cook for real" }, { r: "cookbook", label: "Cookbook" }, { r: "family", label: "Family" },
 ];
+
+/** One plain sentence on every screen: what to do here and why. */
+const HELP: Partial<Record<Route, string>> = {
+  upload: "Step 1. Choose Dadi's cooking video and confirm everyone in it agreed. That is all you have to do: the app makes the recipe.",
+  review: "Step 2. The app guessed every \u201cthoda sa\u201d. Dadi taps Yes if the amount is right, or picks the right one. Her answer is the one that counts.",
+  arcade: "Step 3. Play the recipe. Do what Dadi did in her kitchen: hold the jar to pour, and see how close you get to her amount.",
+  play: "Guess together. Each person guesses Dadi's amount without seeing the others. Dadi reveals the answer.",
+  cook: "Cook it for real, one step at a time, with the right amounts.",
+  cookbook: "Recipes Dadi has approved, ready to share.",
+  forge: "How the app turned one video into this recipe.",
+};
 
 export default function App() {
   const route = useRoute();
@@ -78,16 +89,16 @@ export default function App() {
               <div className="font-bold tabular-nums">{xp} XP</div>
               <div className="text-xs text-kadhai-soft">{rank.name}</div>
             </div>
-            <button className="btn btn-ghost !min-h-11" onClick={() => setDrawer(true)}>Under the hood</button>
           </div>
         </div>
         <div className="bg-kadhai text-kohra">
           <p className="mx-auto max-w-6xl px-4 py-1.5 text-sm">
-            {LIVE ? (DEV_AUTH ? <><strong>Local API</strong> on this computer, in memory, with stand-in sign-in. Not AWS.</> : <><strong>Live.</strong> Connected to {l?.apiHost ?? "the API"}. What you do here is saved to the family&rsquo;s own account.</>)
+            {LIVE ? (DEV_AUTH ? <><strong>Local API</strong> on this computer, in memory, with stand-in sign-in. Not AWS.</> : <><strong>Live.</strong> Connected to {l?.apiHost ?? "the API"}. What you do here is saved to the family&rsquo;s own account.{st.inviteCode && <> Invite code for the family: <strong className="tracking-widest">{st.inviteCode}</strong></>}</>)
               : <>Judge Demo sandbox. <strong>Curated sample</strong>, scripted by the team (footage pending). Saved in this browser. AWS backend not connected.</>}
           </p>
         </div>
       </header>
+      {HELP[route] && !gated && <p className="mx-auto max-w-6xl px-4 pt-3 text-[0.95rem] text-kadhai-soft" data-testid="help">{HELP[route]}</p>}
 
       <main id="main">
         {gated ? <LiveGate /> : (
@@ -112,6 +123,10 @@ export default function App() {
       <footer className="no-print mt-16 border-t-2 border-kadhai px-4 py-6 text-sm text-kadhai-soft">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
           <p className="max-w-xl">Dadi says thoda sa. Can you learn what she means? The AI estimates, Dadi verifies, code enforces.</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <a className="btn btn-ghost !min-h-10 !text-sm no-underline" href={href("forge")}>How the app made this recipe</a>
+            <button className="btn btn-ghost !min-h-10 !text-sm" onClick={() => setDrawer(true)}>For judges: AWS details</button>
+          </div>
           {!LIVE && <button className="btn btn-ghost !min-h-10 !text-sm" onClick={() => { if (confirm("Reset the sandbox? Guesses, seals and XP in this browser are cleared.")) reset(); }}>
             Reset sandbox
           </button>}
