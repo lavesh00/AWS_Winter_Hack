@@ -1,0 +1,164 @@
+"""Amount estimator: turns evidence about a vague amount into ONE rung on its answer ladder, with the reasons.
+
+Dadi uploads a video and does nothing else, so the app must come up with the amount itself. The order of trust:
+
+  1. SPOKEN  - she said a countable amount ("do chammach", "ek katori", "half a tbsp"). Highest confidence.
+  2. VISUAL  - the video model looked at her hand, spoon and bowl and gave a number with units (amountHint).
+               Its confidence is capped at "medium" unless the family's own history agrees.
+  3. FAMILY  - what this family has measured before for the same phrase and ingredient (Dadi Units calibration).
+  4. DEFAULT - a typical reading of the phrase. Always "low".
+
+This module is plain code. The model never picks the rung: it supplies a number, this code checks it is plausible for
+the ingredient's ladder, snaps it to the nearest rung, and writes down why. Amounts are labelled "AI estimate" until
+Dadi confirms or corrects them. Scores, XP, timers and safety never come from here.
+
+Mirrored in no other language: only this module computes estimates. Java and the web only read and display them.
+"""
+from __future__ import annotations
+
+import math
+import re
+
+from .measures import DEFAULT_KATORI_L, to_liters
+
+# litres for hint units that are not exact (a pinch and a handful have no standard size)
+PINCH_L = 0.000625  # about 1/8 tsp
+HANDFUL_L = 0.075   # about half a katori
+HINT_UNITS = ("tsp", "tbsp", "katori", "ml", "pinch", "handful")
+
+# How far outside a ladder's own range a number can be before we call it implausible and ignore it.
+PLAUSIBLE_FACTOR = 3.0
+# An amount she actually SAID must sit close to the ladder: one katori is not a spoon-ladder answer.
+SPOKEN_FACTOR = 1.5
+# An amount in the quote only counts if it is this close (characters) to the vague phrase.
+NEAR_CHARS = 18
+# A model hint and the family dictionary agree when they are within this ratio of each other.
+AGREE_FACTOR = 1.6
+
+# Typical reading of a phrase when nothing else is known: index into the ladder (0 = smallest). Conservative.
+DEFAULT_RUNG = {
+    "thoda_sa": 1, "thodi_si": 1, "zara_sa": 0, "chutki_bhar": 1, "mutthi_bhar": 1, "ek_chammach": 1, "ek_katori": 1,
+    "bas_itna": 1, "andaaz_se": 1,
+}
+
+_WORDS = {
+    "ek": 1, "एक": 1, "do": 2, "दो": 2, "teen": 3, "तीन": 3, "char": 4, "chaar": 4, "चार": 4, "paanch": 5, "पाँच": 5,
+    "aadha": 0.5, "aadhi": 0.5, "adha": 0.5, "आधा": 0.5, "आधी": 0.5, "half": 0.5, "dedh": 1.5, "डेढ़": 1.5, "dhai": 2.5, "ढाई": 2.5,
+    "one": 1, "two": 2, "three": 3, "four": 4,
+}
+_UNITS = {
+    "chammach": "spoon", "chamach": "spoon", "chamcha": "spoon", "चम्मच": "spoon", "चमचा": "spoon",
+    "katori": "katori", "katora": "katori", "कटोरी": "katori", "कटोरा": "katori",
+    "tbsp": "tbsp", "tablespoon": "tbsp", "tablespoons": "tbsp", "tsp": "tsp", "teaspoon": "tsp", "teaspoons": "tsp",
+}
+_NUM = r"\d+(?:\.\d+)?|" + "|".join(sorted((re.escape(w) for w in _WORDS), key=len, reverse=True))
+_SPOKEN = re.compile(rf"(?P<num>{_NUM})\s*(?P<unit>{'|'.join(sorted((re.escape(u) for u in _UNITS), key=len, reverse=True))})",
+                     re.IGNORECASE)
+
+_ORDER = {"low": 0, "medium": 1, "high": 2}
+_NAME = {0: "low", 1: "medium", 2: "high"}
+
+
+def _rung_litres(rung: dict, katori_l: float) -> float:
+    return to_liters(rung["value"], rung["unit"], katori_l) or 0.0
+
+
+def _snap(litres: float, ladder: list[dict], katori_l: float, factor: float = PLAUSIBLE_FACTOR) -> tuple[dict, float] | None:
+    """Nearest rung by ratio. None when the number is implausible for this ladder."""
+    sizes = [(_rung_litres(r, katori_l), r) for r in ladder if _rung_litres(r, katori_l) > 0]
+    if not sizes or litres <= 0:
+        return None
+    lo, hi = min(s for s, _ in sizes), max(s for s, _ in sizes)
+    if litres < lo / factor or litres > hi * factor:
+        return None
+    size, rung = min(sizes, key=lambda p: abs(math.log(litres / p[0])))
+    return rung, size
+
+
+def hint_litres(hint: dict, katori_l: float = DEFAULT_KATORI_L) -> float | None:
+    unit, value = hint.get("unit"), hint.get("value")
+    if unit not in HINT_UNITS or not isinstance(value, (int, float)) or value <= 0:
+        return None
+    if unit == "pinch":
+        return value * PINCH_L
+    if unit == "handful":
+        return value * HANDFUL_L
+    return to_liters(float(value), unit, katori_l)
+
+
+def parse_spoken(text: str, ladder_kind: str, near: tuple[int, int] | None = None) -> tuple[float, str, str] | None:
+    """A countable amount in Dadi's own words: (value, unit, matched text). 'chammach' is a tsp for spices, else a tbsp.
+
+    near=(start, end) of the cue inside text: only an amount within NEAR_CHARS of it counts, and the closest one wins.
+    """
+    found = list(_SPOKEN.finditer(text or ""))
+    if near is not None:
+        found = [m for m in found if min(abs(m.start() - near[1]), abs(near[0] - m.end())) <= NEAR_CHARS or (m.start() <= near[1] and m.end() >= near[0])]
+        found.sort(key=lambda m: max(0, m.start() - near[1], near[0] - m.end()))
+    m = found[0] if found else None
+    if not m:
+        return None
+    num = m.group("num").lower()
+    value = float(num) if re.fullmatch(r"\d+(?:\.\d+)?", num) else _WORDS.get(num)
+    if value is None:
+        return None
+    kind = _UNITS[m.group("unit").lower()]
+    unit = ("tsp" if ladder_kind == "pinch" else "tbsp") if kind == "spoon" else kind
+    return value, unit, m.group(0)
+
+
+def _result(rung: dict, confidence: str, source: str, basis: list[str], ladder: list[dict]) -> dict:
+    return {"rungId": rung["id"], "label": rung["label"], "confidence": confidence, "source": source, "basis": basis,
+            "ladderRungs": len(ladder)}
+
+
+def estimate(item: dict, hint: dict | None = None, priors: dict | None = None, katori_l: float = DEFAULT_KATORI_L) -> dict:
+    """item: an andaaz dict (ladder, ladderKind, cueId, spokenPhrase, quote, ingredient). Returns the estimate dict.
+
+    hint: the video model's {"value","unit","confidence"} for this step, or None.
+    priors: {"<cueId>|<ingredient>": litres, "<cueId>|": litres} from the family's own measurements.
+    """
+    ladder = item["ladder"]
+    basis: list[str] = []
+
+    quote, phrase = item.get("quote", ""), item["spokenPhrase"]
+    i = quote.lower().find(phrase.lower())
+    spoken = parse_spoken(phrase, item["ladderKind"]) or \
+        (parse_spoken(quote, item["ladderKind"], (i, i + len(phrase))) if i >= 0 else None)
+    if spoken:
+        value, unit, said = spoken
+        snapped = _snap(to_liters(value, unit, katori_l) or 0, ladder, katori_l, SPOKEN_FACTOR)
+        if snapped:
+            return _result(snapped[0], "high", "spoken", [f"Dadi said \"{said}\""], ladder)
+        basis.append(f"she said \"{said}\" but that size is not on this ladder")
+
+    family_l = None
+    if priors:
+        key_i = f"{item.get('cueId')}|{(item.get('ingredient') or '').lower()}"
+        family_l = priors.get(key_i) or priors.get(f"{item.get('cueId')}|")
+    fam_snap = _snap(family_l, ladder, katori_l) if family_l else None
+
+    if hint:
+        hl = hint_litres(hint, katori_l)
+        snapped = _snap(hl, ladder, katori_l) if hl else None
+        if snapped:
+            rung, _size = snapped
+            conf = min(_ORDER.get(hint.get("confidence") or "low", 0), 1)
+            basis.append(f"the video model read about {hint['value']:g} {hint['unit']} from the hands and the spoon or bowl "
+                         f"({hint.get('confidence') or 'low'} confidence)")
+            if fam_snap and family_l and hl and max(hl, family_l) / min(hl, family_l) <= AGREE_FACTOR:
+                conf = 2
+                basis.append("this family's own measurements agree")
+            elif fam_snap and fam_snap[0]["id"] != rung["id"]:
+                basis.append(f"this family has measured it as {fam_snap[0]['label']}, which differs")
+                conf = min(conf, 1)
+            return _result(rung, _NAME[conf], "visual", basis, ladder)
+        basis.append("the video model's number was missing or not plausible for this ingredient, so it was ignored")
+
+    if fam_snap:
+        basis.append("this family has measured this phrase before")
+        return _result(fam_snap[0], "medium", "family", basis, ladder)
+
+    idx = min(DEFAULT_RUNG.get(item.get("cueId", ""), 1), len(ladder) - 1)
+    basis.append("no spoken amount, readable video estimate or family history: a typical reading of the phrase")
+    return _result(ladder[idx], "low", "default", basis, ladder)
