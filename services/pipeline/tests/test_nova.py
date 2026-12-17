@@ -62,3 +62,30 @@ def test_amount_hint_is_validated_and_a_bad_unit_is_rejected():
         nova.parse_model_json('{"events":[{"action":"ghee","startS":0,"endS":2,"amountHint":{"value":2,"unit":"gallon"}}]}')
     with pytest.raises(Exception):
         nova.parse_model_json('{"events":[{"action":"ghee","startS":0,"endS":2,"amountHint":{"value":-1,"unit":"tsp"}}]}')
+
+
+def _seg(a, b, text):
+    return {"startMs": int(a * 1000), "endMs": int(b * 1000), "text": text}
+
+
+def test_a_sentence_that_transcribe_split_is_one_step():
+    segs = [_seg(0, 4, "फिर चीनी डालो और उसे 15 से"), _seg(4.3, 8, "20 मिनट तक चलाते रहो।"), _seg(9, 12, "अब इलायची डालो।")]
+    ev = nova.template_events({"segments": segs}, [])
+    assert [e["action"] for e in ev] == ["फिर चीनी डालो और उसे 15 से 20 मिनट तक चलाते रहो।", "अब इलायची डालो।"]
+    assert ev[0]["startS"] == 0 and ev[0]["endS"] == 8
+
+
+def test_a_real_pause_or_a_finished_sentence_keeps_steps_apart():
+    segs = [_seg(0, 4, "घी डालो।"), _seg(4.2, 8, "गाजर डालो।"), _seg(8.5, 12, "फिर चलाओ और"), _seg(20, 24, "दूध डालो।")]  # 8 s silence
+    assert len(nova.template_events({"segments": segs}, [])) == 4
+
+
+def test_merging_never_makes_an_action_longer_than_the_limit():
+    long = "शब्द " * 28 + "और"  # ~140 chars, no sentence end
+    segs = [_seg(0, 5, long), _seg(5.2, 9, "और चलाओ।")]
+    assert all(len(e["action"]) <= 160 for e in nova.template_events({"segments": segs}, []))
+
+
+def test_a_transcript_with_no_punctuation_is_left_alone():
+    segs = [_seg(0, 3, "घी डालो"), _seg(3.2, 6, "गाजर डालो"), _seg(6.4, 9, "चलाओ")]
+    assert len(nova.template_events({"segments": segs}, [])) == 3

@@ -191,10 +191,39 @@ def analyse(invoke: Callable[[str], str], transcript: dict, cues: list[dict],
             "events": template_events(transcript, cues)}
 
 
+SENTENCE_END = ("।", ".", "!", "?", "॥", "|")
+MERGE_GAP_S = 1.5      # a longer silence is a real pause between two steps
+MERGE_MAX_CHARS = 160  # the action text limit
+MERGE_MAX_S = 25.0     # a step this long is already long
+
+
+def _is_fragment(text: str) -> bool:
+    """A segment that stops mid-sentence: no closing mark. A short finished instruction ('घी डालो।') is a whole step."""
+    return not text.strip().endswith(SENTENCE_END)
+
+
+def merge_fragments(segments: list[dict]) -> list[dict]:
+    """Transcribe breaks segments at pauses, not at sentences, so one sentence can arrive as two ('...15 से' then 'ज़्यादा
+    चलाओ'). Join a fragment to the next segment when the pause is short and the result is still one readable step."""
+    if not any(s["text"].strip().endswith(SENTENCE_END) for s in segments):
+        return [dict(s) for s in segments]  # no punctuation at all: "fragment" would mean everything, so change nothing
+    out: list[dict] = []
+    for seg in segments:
+        prev = out[-1] if out else None
+        if (prev is not None and _is_fragment(prev["text"])
+                and (seg["startMs"] - prev["endMs"]) / 1000 <= MERGE_GAP_S
+                and len(prev["text"]) + 1 + len(seg["text"]) <= MERGE_MAX_CHARS
+                and (seg["endMs"] - prev["startMs"]) / 1000 <= MERGE_MAX_S):
+            out[-1] = {**prev, "text": prev["text"].rstrip() + " " + seg["text"].lstrip(), "endMs": seg["endMs"]}
+        else:
+            out.append(dict(seg))
+    return out
+
+
 def template_events(transcript: dict, cues: list[dict]) -> list[dict]:
-    """Labelled fallback: one event per transcript segment, no visual claims."""
+    """Labelled fallback: one event per sentence (fragments joined), no visual claims."""
     events = []
-    for seg in transcript.get("segments", []):
+    for seg in merge_fragments(transcript.get("segments", [])):
         events.append({
             "action": seg["text"][:160], "startS": seg["startMs"] / 1000, "endS": seg["endMs"] / 1000,
             "category": "other", "ingredient": None, "cue": None, "confidence": None,
