@@ -116,7 +116,7 @@ export class ThodaSaStack extends Stack {
     // ---- feature flags and caps (SSM Parameter Store) ---------------------------------------
     const flag = (name: string, value: string) =>
       new ssm.StringParameter(this, `Flag${name}`, { parameterName: `/thodasa/${name}`, stringValue: value });
-    flag("ENABLE_AI", "false"); flag("ENABLE_SONIC", "false"); flag("ENABLE_APPSYNC", "false");
+    flag("ENABLE_AI", props.enableAi ? "true" : "false"); flag("ENABLE_NARRATION", props.enableNarration ? "true" : "false"); flag("ENABLE_SONIC", "false"); flag("ENABLE_APPSYNC", "false");
     flag("KILL_SWITCH", "false"); flag("TRANSCRIPTION_BACKEND", "transcribe");
     flag("MONTHLY_SECONDS_CAP_TRANSCRIBE", "6000"); flag("DAILY_JOB_CAP", "40");
 
@@ -151,7 +151,7 @@ export class ThodaSaStack extends Stack {
       KILL_SWITCH: "false", // the Region is supplied by the Lambda runtime, never set here
       AI_ENABLED: props.enableAi ? "true" : "false",
       BEDROCK_INFERENCE_PROFILE: "global.amazon.nova-2-lite-v1:0", // unverified until Gate 0 smoke test
-      GUARDRAIL_ID: props.guardrailId ?? "",
+      GUARDRAIL_ID: props.guardrailId ?? "", GUARDRAIL_VERSION: "DRAFT", // screens the words the model writes (not the video call)
     };
     // No reservedConcurrentExecutions yet: a new account may have a total quota of 10, and AWS requires 10 to stay unreserved.
     const fn = (name: string, handler: string, timeout = 30, memory = 512) => {
