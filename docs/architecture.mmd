@@ -1,0 +1,25 @@
+%% Solid boxes exist in code today (some only tested locally). Dashed boxes are designed, not built.
+flowchart LR
+  subgraph Browser["Browser (React)"]
+    UI["Web app + sandbox engine"]
+  end
+  UI -- "presigned PUT (not wired)" --> S3raw[("S3 raw video\nKMS, 7-day expiry")]
+  S3raw -- "Object Created" --> EB["EventBridge rule\n(one trigger path)"]
+  EB --> SFN["Step Functions Standard\nQuestForge"]
+  SFN --> V["Lambda: Validate\n(MP4 mvhd duration)"]
+  V --> CG["Lambda: CostGuard\ncaps, cache, kill switch"]
+  CG -- "route=transcribe" --> TR["Transcribe hi-IN\ncustom vocab, word times"]
+  TR --> P["Lambda: Parse -> transcript.v1\n+ rule-based Andaaz lexicon"]
+  CG -- "route=manual" --> M["Manual / golden transcript"]
+  P --> F["Lambda: Forge\naligner + quest builder"]
+  F -. "ENABLE_AI" .-> NOVA["Bedrock Nova\nsees hands, no audio"]:::todo
+  NOVA -.-> F
+  F --> S3p[("S3 processed")]
+  F --> DDB[("DynamoDB single table\nPK/SK + GSI1")]
+  DDB -. "Streams" .-> APP["AppSync Events\n/game/{room}"]:::todo
+  APP -.-> UI
+  UI -. "JWT" .-> API["API Gateway + Java Lambda\nXP engine, Cedar"]:::todo
+  API -.-> DDB
+  F -.-> POLLY["Polly Kajal narration"]:::todo
+  COG["Cognito groups\nKEEPER LEARNER FAMILY_ADMIN JUDGE_DEMO"] -. "auth" .-> UI
+  classDef todo stroke-dasharray: 5 5,fill:#f6f6f6,color:#555
