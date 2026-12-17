@@ -239,3 +239,10 @@ test("with the digest on, there is one topic, TLS is enforced, nobody is subscri
   assert.notEqual(pub[0].Resource, "*");
   t.hasResourceProperties("AWS::SNS::TopicPolicy", Match.anyValue());
 });
+
+test("the forge step carries the family id and its Lambda can read the table (family history, D-059)", () => {
+  const asl = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../asl/questforge.asl.json"), "utf-8"));
+  assert.equal(asl.States.ForgeQuest.Parameters.Payload["familyId.$"], "$.v.media.familyId");
+  const policies = JSON.stringify(Object.values(template().findResources("AWS::IAM::Policy")));
+  assert.ok(policies.includes("dynamodb:GetItem") && policies.includes("dynamodb:Query"));
+});

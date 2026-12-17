@@ -100,7 +100,8 @@
           "questId.$": "States.Format('q-{}', $.v.media.videoId)",
           "questUri.$": "States.Format('s3://${ProcessedBucket}/quests/{}.json', $.v.media.videoId)",
           "durationS.$": "$.v.media.durationS", "title.$": "$.v.media.videoId",
-          "mediaUri.$": "$.v.media.uri", "sizeBytes.$": "$.v.media.sizeBytes", "enableAi": true
+          "mediaUri.$": "$.v.media.uri", "sizeBytes.$": "$.v.media.sizeBytes", "enableAi": true,
+          "familyId.$": "$.v.media.familyId"
         }
       },
       "ResultSelector": { "forge.$": "$.Payload" }, "ResultPath": "$.forged",

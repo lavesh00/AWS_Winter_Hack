@@ -171,6 +171,7 @@ export class ThodaSaStack extends Stack {
     table.grantReadWriteData(costGuardFn);
     processed.grantReadWrite(parseFn);
     processed.grantReadWrite(forgeFn);
+    table.grantReadData(forgeFn); // the family's verified amounts and katori size, read-only, for the amount estimator (D-059)
     if (props.enableAi) {
       // The forge Lambda reads the raw clip to send it to Nova, and may call the model. Nothing else may.
       raw.grantRead(forgeFn);
