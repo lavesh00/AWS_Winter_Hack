@@ -1,0 +1,90 @@
+{
+  "spoon": [
+    {
+      "label": "½ tbsp",
+      "value": 0.5,
+      "unit": "tbsp"
+    },
+    {
+      "label": "1 tbsp",
+      "value": 1,
+      "unit": "tbsp"
+    },
+    {
+      "label": "2 tbsp",
+      "value": 2,
+      "unit": "tbsp"
+    },
+    {
+      "label": "4 tbsp",
+      "value": 4,
+      "unit": "tbsp"
+    }
+  ],
+  "pinch": [
+    {
+      "label": "⅛ tsp",
+      "value": 0.125,
+      "unit": "tsp"
+    },
+    {
+      "label": "¼ tsp",
+      "value": 0.25,
+      "unit": "tsp"
+    },
+    {
+      "label": "½ tsp",
+      "value": 0.5,
+      "unit": "tsp"
+    },
+    {
+      "label": "1 tsp",
+      "value": 1,
+      "unit": "tsp"
+    }
+  ],
+  "handful": [
+    {
+      "label": "¼ katori",
+      "value": 0.25,
+      "unit": "katori"
+    },
+    {
+      "label": "½ katori",
+      "value": 0.5,
+      "unit": "katori"
+    },
+    {
+      "label": "¾ katori",
+      "value": 0.75,
+      "unit": "katori"
+    },
+    {
+      "label": "1 katori",
+      "value": 1,
+      "unit": "katori"
+    }
+  ],
+  "katori": [
+    {
+      "label": "½ katori",
+      "value": 0.5,
+      "unit": "katori"
+    },
+    {
+      "label": "1 katori",
+      "value": 1,
+      "unit": "katori"
+    },
+    {
+      "label": "1½ katori",
+      "value": 1.5,
+      "unit": "katori"
+    },
+    {
+      "label": "2 katori",
+      "value": 2,
+      "unit": "katori"
+    }
+  ]
+}

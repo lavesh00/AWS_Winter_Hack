@@ -1,0 +1,28 @@
+{
+  "note": "Shared by apps/web/src/engine/measures.ts and services/pipeline/thodasa/measures.py. Litres are exact to 1e-9.",
+  "spoonMl": { "tbsp": 15, "tsp": 5 },
+  "defaultKatoriL": 0.15,
+  "toLiters": [
+    { "value": 1, "unit": "tbsp", "katoriL": 0.15, "liters": 0.015 },
+    { "value": 4, "unit": "tbsp", "katoriL": 0.15, "liters": 0.06 },
+    { "value": 0.125, "unit": "tsp", "katoriL": 0.15, "liters": 0.000625 },
+    { "value": 1, "unit": "katori", "katoriL": 0.15, "liters": 0.15 },
+    { "value": 2, "unit": "katori", "katoriL": 0.2, "liters": 0.4 },
+    { "value": 250, "unit": "ml", "katoriL": 0.15, "liters": 0.25 },
+    { "value": 1.5, "unit": "L", "katoriL": 0.15, "liters": 1.5 },
+    { "value": 1, "unit": "pinch", "katoriL": 0.15, "liters": null }
+  ],
+  "addRung": [
+    { "name": "beyond the largest, in the same unit", "ladder": "spoon", "value": 6, "unit": "tbsp", "ok": true, "order": ["r1", "r2", "r3", "r4", "r5"], "newId": "r5", "newLabel": "6 tbsp" },
+    { "name": "between two existing choices", "ladder": "spoon", "value": 3, "unit": "tbsp", "ok": true, "order": ["r1", "r2", "r3", "r5", "r4"], "newId": "r5", "newLabel": "3 tbsp" },
+    { "name": "smaller than the smallest", "ladder": "spoon", "value": 0.25, "unit": "tbsp", "ok": true, "order": ["r5", "r1", "r2", "r3", "r4"], "newId": "r5", "newLabel": "0.25 tbsp" },
+    { "name": "a different unit is placed by real volume (50 ml sits between 1 and 2 tbsp)", "ladder": "spoon", "value": 25, "unit": "ml", "ok": true, "order": ["r1", "r2", "r5", "r3", "r4"], "newId": "r5", "newLabel": "25 ml" },
+    { "name": "katori ladder gets a bigger bowl", "ladder": "katori", "value": 3, "unit": "katori", "ok": true, "order": ["r1", "r2", "r3", "r4", "r5"], "newId": "r5", "newLabel": "3 katori" },
+    { "name": "same volume as an existing choice is refused", "ladder": "spoon", "value": 30, "unit": "ml", "ok": false },
+    { "name": "zero is refused", "ladder": "spoon", "value": 0, "unit": "tbsp", "ok": false },
+    { "name": "negative is refused", "ladder": "spoon", "value": -2, "unit": "tbsp", "ok": false },
+    { "name": "three decimals refused", "ladder": "spoon", "value": 1.234, "unit": "tbsp", "ok": false },
+    { "name": "unknown unit refused", "ladder": "spoon", "value": 2, "unit": "bucket", "ok": false },
+    { "name": "implausibly large refused", "ladder": "spoon", "value": 600, "unit": "tbsp", "ok": false }
+  ]
+}

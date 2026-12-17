@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://thodasa.example/contracts/quest.schema.json",
+  "title": "thodasa.quest.v1",
+  "type": "object",
+  "required": ["schema", "questId", "title", "sourceType", "scripted", "status", "revision", "provenance", "levels", "andaaz", "warnings"],
+  "properties": {
+    "schema": {"const": "thodasa.quest.v1"},
+    "questId": {"type": "string", "minLength": 1},
+    "title": {"type": "string"},
+    "titleHi": {"type": ["string", "null"]},
+    "sourceType": {"enum": ["LIVE_UPLOAD", "CURATED_SAMPLE"]},
+    "scripted": {"type": "boolean", "description": "true = written by the team, not filmed. The UI must say so."},
+    "status": {"enum": ["needs_review", "ready", "published"]},
+    "autoPublished": {"type": "boolean", "description": "true = published by the pipeline with AI-estimated amounts, no person involved."},
+    "revision": {"type": "integer", "minimum": 1},
+    "provenance": {
+      "type": "object",
+      "required": ["transcriptBackend", "timingGranularity", "visualSource"],
+      "properties": {
+        "transcriptBackend": {"type": ["string", "null"]},
+        "timingGranularity": {"enum": ["word", "segment", "cue", null]},
+        "visualSource": {"enum": ["nova", "template", "manual"]}
+      }
+    },
+    "warnings": {"type": "array", "items": {"type": "string"}},
+    "levels": {"type": "array", "items": {"$ref": "#/$defs/level"}},
+    "andaaz": {"type": "array", "items": {"$ref": "#/$defs/andaaz"}},
+    "candidates": {"type": "array", "items": {"$ref": "#/$defs/candidate"},
+                   "description": "Phrases that look like a vague amount but are not in the lexicon. Open ones block publishing."}
+  },
+  "$defs": {
+    "candidate": {
+      "type": "object",
+      "required": ["id", "text", "pattern", "reason", "audioRange", "levelN", "suggestedLadder", "status"],
+      "properties": {
+        "id": {"type": "string"}, "text": {"type": "string"}, "reason": {"type": "string"}, "quote": {"type": "string"},
+        "pattern": {"enum": ["opener_noun", "half_unit", "range_unit", "by_feel", "x_bhar"]},
+        "audioRange": {"$ref": "#/$defs/range"}, "levelN": {"type": "integer", "minimum": 1},
+        "suggestedLadder": {"enum": ["spoon", "pinch", "handful", "katori"]},
+        "status": {"enum": ["suggested", "added", "dismissed"]},
+        "addedAs": {"type": ["string", "null"]}
+      }
+    },
+    "range": {
+      "type": ["object", "null"],
+      "required": ["startS", "endS"],
+      "properties": {"startS": {"type": "number", "minimum": 0}, "endS": {"type": "number", "minimum": 0}}
+    },
+    "level": {
+      "type": "object",
+      "required": ["n", "title", "instruction", "category", "quote", "visualRange", "clip", "timerSec", "andaazRefs", "reviewReasons", "status"],
+      "properties": {
+        "n": {"type": "integer", "minimum": 1},
+        "title": {"type": "string", "maxLength": 80},
+        "instruction": {"type": "string"},
+        "category": {"enum": ["prep", "add", "stir", "wait", "serve", "other"]},
+        "ingredient": {"type": ["string", "null"]},
+        "quote": {"type": "string"},
+        "audioRange": {"$ref": "#/$defs/range"},
+        "visualRange": {"$ref": "#/$defs/range"},
+        "clip": {"$ref": "#/$defs/range"},
+        "timerSec": {"type": ["integer", "null"], "minimum": 10},
+        "timerSource": {"enum": ["dadi_step_length", null]},
+        "andaazRefs": {"type": "array", "items": {"type": "string"}},
+        "checkpoint": {
+          "type": ["object", "null"],
+          "properties": {"cueId": {"type": "string"}, "text": {"type": "string"}, "label": {"const": "visual match hint"},
+                         "seen": {"type": "string", "description": "What the video shows at the end of the step (from the model, not a doneness guarantee)."}},
+          "required": ["cueId", "text", "label"]
+        },
+        "reviewReasons": {"type": "array", "items": {"type": "string"}},
+        "status": {"enum": ["ready", "needs_review", "rejected"]}
+      }
+    },
+    "andaaz": {
+      "type": "object",
+      "required": ["id", "n", "cueId", "spokenPhrase", "audioRange", "ladderKind", "ladder", "aiGuess", "keeperSealed", "status", "levelN"],
+      "properties": {
+        "id": {"type": "string"},
+        "n": {"type": "integer", "minimum": 1},
+        "cueId": {"type": "string"},
+        "spokenPhrase": {"type": "string"},
+        "quote": {"type": "string"},
+        "audioRange": {"$ref": "#/$defs/range"},
+        "visualRange": {"$ref": "#/$defs/range"},
+        "ingredient": {"type": ["string", "null"]},
+        "ladderKind": {"enum": ["spoon", "pinch", "handful", "katori"]},
+        "ladder": {
+          "type": "array", "minItems": 4, "maxItems": 8,
+          "items": {"type": "object", "required": ["id", "label", "value", "unit"],
+                    "properties": {"id": {"type": "string"}, "label": {"type": "string"}, "value": {"type": "number"}, "unit": {"type": "string"}, "custom": {"const": true, "description": "Added by the Keeper, not generated."}}}
+        },
+        "aiGuess": {
+          "type": ["object", "null"],
+          "description": "The AI estimate (null on the manual path). It is a proposal: only keeperSealed is Dadi's answer.",
+          "required": ["rungId", "confidence", "source", "basis"],
+          "properties": {
+            "rungId": {"type": "string"}, "label": {"type": "string"},
+            "confidence": {"enum": ["low", "medium", "high"]},
+            "source": {"enum": ["spoken", "visual", "family", "default"]},
+            "basis": {"type": "array", "items": {"type": "string"}, "description": "Plain-language reasons, shown to Dadi."},
+            "ladderRungs": {"type": "integer"}
+          }
+        },
+        "keeperSealed": {
+          "type": ["object", "null"],
+          "required": ["rungId", "sealedBy", "sealedAt"],
+          "properties": {"rungId": {"type": "string"}, "sealedBy": {"type": "string"}, "sealedAt": {"type": "string"},
+                         "via": {"enum": ["sealed", "confirmed_ai", "corrected_ai"], "description": "How Dadi arrived at it."}}
+        },
+        "origin": {"enum": ["lexicon", "suggested", "keeper_added"], "description": "How this amount got on the list."},
+        "status": {"enum": ["needs_seal", "ai_estimated", "sealed", "rejected"]},
+        "levelN": {"type": "integer"}
+      }
+    }
+  }
+}

@@ -1,0 +1,161 @@
+openapi: 3.0.3
+info:
+  title: Thoda Sa API
+  version: 1.0.0
+  description: |
+    Implemented by services/api (Java 21, one Lambda behind an API Gateway HTTP API). This file lists the routes that exist in
+    code (services/api/src/main/java/thodasa/api/http/*Routes.java) and the rules each one enforces. The API tests in
+    services/api/src/test run every route over an in-memory store AND over DynamoDB Local.
+    NOT yet exercised against real AWS (see docs/verification-log.md).
+
+    Rules:
+    - A Cognito JWT is required on every route (API Gateway authorizer). The role is the family membership record AND the token's
+      group. A token whose group is behind the membership is refused with 403 STALE_ROLE ("sign out and back in").
+    - Every write may carry an Idempotency-Key header. A repeated key returns the first result and changes nothing.
+    - XP is granted only by the server, keyed by an action id, in one DynamoDB transaction (attribute_not_exists on the ledger row).
+    - Another family's resource, and a family you are not in, are 404, never 403.
+    - The sealed answer is never in any response before REVEALED. Until a quest is published, a Learner sees amounts redacted.
+    - AMOUNTS ARE ESTIMATED BY THE APP (decision D-048). The pipeline reads what Dadi said, what her hands did and the family's own history
+      and writes one labelled estimate per vague phrase (`aiGuess`, status `ai_estimated`). Only Dadi's tap makes an amount `sealed`
+      (`keeperSealed.via` = sealed | confirmed_ai | corrected_ai). The model never decides scores, XP, authorization, food safety,
+      doneness or cook times. A quest the pipeline publishes by itself carries `autoPublished: true`.
+    - Rasoi Arcade: the target amount is never sent until a pour is answered; the server scores it by relative error and pays XP
+      once per quest per player. A flame-control (stir) stage is shown but never scored or paid.
+    - Cook steps are timed by the server (start, then complete). The client's clock decides nothing.
+    - Errors use the Error schema. 400 bad input, 401 no token, 403 forbidden, 404 absent, 409 wrong phase / stale version,
+      413 too large, 429 daily cap, 503 unavailable (503 carries manualPath).
+servers:
+  - url: https://REPLACE_WITH_API_ID.execute-api.REPLACE_WITH_REGION.amazonaws.com
+security:
+  - cognito: []
+components:
+  securitySchemes:
+    cognito: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    IdempotencyKey: { name: Idempotency-Key, in: header, required: false, schema: { type: string, minLength: 8 } }
+    FamilyHeader: { name: X-Family-Id, in: header, required: true, schema: { type: string }, description: "Routes outside /families/{f} take the family here" }
+    Family: { name: f, in: path, required: true, schema: { type: string } }
+    QuestId: { name: id, in: path, required: true, schema: { type: string } }
+    Level: { name: n, in: path, required: true, schema: { type: integer } }
+    RoomCode: { name: code, in: path, required: true, schema: { type: string } }
+  schemas:
+    Error:
+      type: object
+      required: [error, requestId]
+      properties:
+        error:
+          type: object
+          required: [code, message, retryable]
+          properties: { code: { type: string }, message: { type: string }, retryable: { type: boolean }, manualPath: { type: string } }
+        requestId: { type: string }
+    Quest: { $ref: "quest.schema.json" }
+    RoomCommand:
+      type: object
+      required: [type]
+      description: |
+        OPEN_ROUND (Keeper), SUBMIT_GUESS (Learner; rungId, optional double), SEAL (Keeper; rungId), REVEAL (Keeper),
+        COMPLETE (Keeper, ends the room). The reveal writes the sealed answer into the quest and pays XP in the same transaction.
+      properties:
+        type: { enum: [OPEN_ROUND, SUBMIT_GUESS, SEAL, REVEAL, COMPLETE] }
+        rungId: { type: string }
+        double: { type: boolean }
+  responses:
+    Err: { description: Error, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Ok: { description: ok }
+paths:
+  # ---- family ------------------------------------------------------------------------------------------------
+  /families: { post: { summary: "Create a family vault. The caller becomes its admin. Returns the invite code.", responses: { "201": { description: created }, default: { $ref: "#/components/responses/Err" } } } }
+  /families/join: { post: { summary: "Join with a 6-character invite code. Joins as LEARNER.", responses: { "200": { description: joined }, "404": { $ref: "#/components/responses/Err" } } } }
+  /me/families: { get: { summary: "Families I belong to", responses: { "200": { $ref: "#/components/responses/Ok" } } }, post: { summary: "Same as GET (kept for older clients)", responses: { "200": { $ref: "#/components/responses/Ok" } } } }
+  /families/{f}/me: { get: { summary: "My role, name, XP, rank and the XP to the next rank", parameters: [{ $ref: "#/components/parameters/Family" }], responses: { "200": { $ref: "#/components/responses/Ok" } } } }
+  /families/{f}/members: { get: { summary: "Members and roles", parameters: [{ $ref: "#/components/parameters/Family" }], responses: { "200": { $ref: "#/components/responses/Ok" } } } }
+  /families/{f}/members/{sub}: { put: { summary: "Change a member's role (admin). Updates the family record and the Cognito group.", parameters: [{ $ref: "#/components/parameters/Family" }, { name: sub, in: path, required: true, schema: { type: string } }], responses: { "200": { $ref: "#/components/responses/Ok" }, "403": { $ref: "#/components/responses/Err" } } } }
+  /families/{f}/settings: { get: { summary: "Family settings (katori size in litres, consent flags)", parameters: [{ $ref: "#/components/parameters/Family" }], responses: { "200": { $ref: "#/components/responses/Ok" } } }, put: { summary: "Keeper sets her katori size (0.05 to 0.5 L). Display only: never changes a sealed amount or XP.", parameters: [{ $ref: "#/components/parameters/Family" }], responses: { "200": { $ref: "#/components/responses/Ok" } } } }
+  /families/{f}/leaderboard: { get: { summary: "Family-only XP ranking, read from GSI1 (no Scan)", parameters: [{ $ref: "#/components/parameters/Family" }], responses: { "200": { $ref: "#/components/responses/Ok" } } } }
+  /families/{f}/dictionary: { get: { summary: "Dadi Units: `entries` from amounts Dadi sealed in games, `calibrated` from what she measured with real spoons", parameters: [{ $ref: "#/components/parameters/Family" }], responses: { "200": { $ref: "#/components/responses/Ok" } } } }
+  /families/{f}/cookbook: { get: { summary: "Cookbook cards unlocked by Dadi's approval", parameters: [{ $ref: "#/components/parameters/Family" }], responses: { "200": { $ref: "#/components/responses/Ok" } } } }
+  # ---- media -------------------------------------------------------------------------------------------------
+  /quests/presign:
+    post:
+      summary: Presigned PUT for a clip. Refused (403) unless consent is recorded for this family. The signature pins content type and exact size.
+      parameters: [{ $ref: "#/components/parameters/FamilyHeader" }, { $ref: "#/components/parameters/IdempotencyKey" }]
+      responses: { "200": { description: "url + key under uploads/<family>/<video>.mp4" }, "403": { $ref: "#/components/responses/Err" }, "413": { $ref: "#/components/responses/Err" } }
+  /quests/{id}/complete: { post: { summary: "Client says the upload finished. Verifies the object exists. EventBridge, not this call, starts QuestForge.", parameters: [{ $ref: "#/components/parameters/FamilyHeader" }, { $ref: "#/components/parameters/QuestId" }], responses: { "202": { description: accepted }, "409": { $ref: "#/components/responses/Err" } } } }
+  /quests/replay-demo: { post: { summary: "Copy the team's bundled demo clip into this family's uploads so the real pipeline runs on it", parameters: [{ $ref: "#/components/parameters/FamilyHeader" }], responses: { "202": { description: started }, "409": { description: "no demo clip uploaded yet" } } } }
+  /media: { get: { summary: "Clips this family uploaded, with status and 7-day expiry", parameters: [{ $ref: "#/components/parameters/FamilyHeader" }], responses: { "200": { $ref: "#/components/responses/Ok" } } } }
+  /media/{id}: { delete: { summary: "Withdraw consent and delete a clip and its derived data", parameters: [{ $ref: "#/components/parameters/FamilyHeader" }, { name: id, in: path, required: true, schema: { type: string } }], responses: { "204": { description: deleted } } } }
+  # ---- quests ------------------------------------------------------------------------------------------------
+  /quests: { get: { summary: "Quests in this family (includes roomCode when a room is open, and autoPublished)", parameters: [{ $ref: "#/components/parameters/FamilyHeader" }], responses: { "200": { $ref: "#/components/responses/Ok" } } } }
+  /quests/{id}:
+    get:
+      summary: The quest. A Learner sees amounts redacted until Dadi publishes. When QuestForge did not finish, 200 with status and manualPath.
+      parameters: [{ $ref: "#/components/parameters/FamilyHeader" }, { $ref: "#/components/parameters/QuestId" }]
+      responses: { "200": { description: ok, content: { application/json: { schema: { $ref: "#/components/schemas/Quest" } } } } }
+    delete: { summary: "Delete a quest and its media (admin)", parameters: [{ $ref: "#/components/parameters/FamilyHeader" }, { $ref: "#/components/parameters/QuestId" }], responses: { "204": { description: deleted } } }
+  /quests/{id}/playback: { get: { summary: "Signed GET for the clip (15 min)", parameters: [{ $ref: "#/components/parameters/FamilyHeader" }, { $ref: "#/components/parameters/QuestId" }], responses: { "200": { description: url } } } }
+  /quests/{id}/levels/{n}: { patch: { summary: "Keeper edits or rejects a step. Uses an optimistic version: a stale edit is 409.", parameters: [{ $ref: "#/components/parameters/FamilyHeader" }, { $ref: "#/components/parameters/QuestId" }, { $ref: "#/components/parameters/Level" }], responses: { "200": { $ref: "#/components/responses/Ok" }, "409": { $ref: "#/components/responses/Err" } } } }
+  /quests/{id}/andaaz/{aid}/seal: { post: { summary: "Keeper seals the true amount for one vague phrase. Only the Keeper may; a Learner gets 403 and the attempt is audited.", parameters: [{ $ref: "#/components/parameters/FamilyHeader" }, { $ref: "#/components/parameters/QuestId" }, { name: aid, in: path, required: true, schema: { type: string } }], responses: { "200": { $ref: "#/components/responses/Ok" }, "403": { $ref: "#/components/responses/Err" } } } }
+  /quests/{id}/andaaz: { post: { summary: "Keeper adds an amount by hand (a vague phrase the detector missed)", parameters: [{ $ref: "#/components/parameters/FamilyHeader" }, { $ref: "#/components/parameters/QuestId" }], responses: { "201": { $ref: "#/components/responses/Ok" } } } }
+  /quests/{id}/andaaz/{aid}/verify: { post: { summary: "Keeper says yes to the AI's estimate for one amount (Dadi's check). Records confirmed_ai and teaches Dadi Units. Allowed on a published quest while the amount is still an estimate. The first verification on a quest pays the one-time +150 XP.", parameters: [{ $ref: "#/components/parameters/FamilyHeader" }, { $ref: "#/components/parameters/QuestId" }, { name: aid, in: path, required: true, schema: { type: string } }], responses: { "200": { $ref: "#/components/responses/Ok" }, "403": { $ref: "#/components/responses/Err" }, "409": { $ref: "#/components/responses/Err" } } } }
+  /quests/{id}/verify-all: { post: { summary: "Keeper confirms every remaining AI estimate in one tap. 409 when none are left.", parameters: [{ $ref: "#/components/parameters/FamilyHeader" }, { $ref: "#/components/parameters/QuestId" }], responses: { "200": { $ref: "#/components/responses/Ok" }, "403": { $ref: "#/components/responses/Err" }, "409": { $ref: "#/components/responses/Err" } } } }
+  /quests/{id}/estimates: { get: { summary: "Each amount with the AI's estimate, its confidence, source (spoken, visual, family, default) and reasons, plus the agreement measure: estimated, verified, confirmed, corrected, rate (rate is absent until one amount is verified). A Learner gets 404 until the quest is published.", parameters: [{ $ref: "#/components/parameters/FamilyHeader" }, { $ref: "#/components/parameters/QuestId" }], responses: { "200": { $ref: "#/components/responses/Ok" }, "404": { $ref: "#/components/responses/Err" } } } }
+  /quests/{id}/arcade: { get: { summary: "Rasoi Arcade: my play of this recipe as stages. Pour stages carry a scale (unit, max, step) but never the target. Published quests only.", parameters: [{ $ref: "#/components/parameters/FamilyHeader" }, { $ref: "#/components/parameters/QuestId" }], responses: { "200": { $ref: "#/components/responses/Ok" }, "409": { $ref: "#/components/responses/Err" } } } }
+  /quests/{id}/arcade/answer: { post: { summary: "Pour an amount for one stage ({andaazId, value}). Returns the band (Perfect <=10%, Shabaash <=25%, Close <=50%, Andaaz <=100%, else Far), points, and the target with its source: dadi (she verified it) or ai_estimate. One pour per stage per run.", parameters: [{ $ref: "#/components/parameters/FamilyHeader" }, { $ref: "#/components/parameters/QuestId" }], responses: { "200": { $ref: "#/components/responses/Ok" }, "400": { $ref: "#/components/responses/Err" }, "409": { $ref: "#/components/responses/Err" } } } }
+  /quests/{id}/arcade/stir: { post: { summary: "Flame-control mini-game ({levelN, zonePct}). Never scored and never paid: the server cannot watch a flame.", parameters: [{ $ref: "#/components/parameters/FamilyHeader" }, { $ref: "#/components/parameters/QuestId" }], responses: { "200": { $ref: "#/components/responses/Ok" }, "409": { $ref: "#/components/responses/Err" } } } }
+  /quests/{id}/arcade/finish: { post: { summary: "Finish the run. XP = 20 + floor(40 * points / max), paid once per quest per player (idempotent action id); replays pay 0. 409 until every pour stage is answered.", parameters: [{ $ref: "#/components/parameters/FamilyHeader" }, { $ref: "#/components/parameters/QuestId" }], responses: { "200": { $ref: "#/components/responses/Ok" }, "409": { $ref: "#/components/responses/Err" } } } }
+  /quests/{id}/arcade/restart: { post: { summary: "Start a fresh run (free practice; no more XP).", parameters: [{ $ref: "#/components/parameters/FamilyHeader" }, { $ref: "#/components/parameters/QuestId" }], responses: { "200": { $ref: "#/components/responses/Ok" } } } }
+  /quests/{id}/candidates/{cid}/promote: { post: { summary: "Turn a suggested vague phrase into an amount", parameters: [{ $ref: "#/components/parameters/FamilyHeader" }, { $ref: "#/components/parameters/QuestId" }, { name: cid, in: path, required: true, schema: { type: string } }], responses: { "200": { $ref: "#/components/responses/Ok" } } } }
+  /quests/{id}/candidates/{cid}/dismiss: { post: { summary: "Dismiss a suggestion", parameters: [{ $ref: "#/components/parameters/FamilyHeader" }, { $ref: "#/components/parameters/QuestId" }, { name: cid, in: path, required: true, schema: { type: string } }], responses: { "200": { $ref: "#/components/responses/Ok" } } } }
+  /quests/{id}/choices: { post: { summary: "Keeper adds an answer choice (up to 8 per amount, 2 decimals, at most 5 L). Refused once sealed or revealed; still allowed on a published quest while the amount is only an AI estimate.", parameters: [{ $ref: "#/components/parameters/FamilyHeader" }, { $ref: "#/components/parameters/QuestId" }], responses: { "200": { $ref: "#/components/responses/Ok" }, "409": { $ref: "#/components/responses/Err" } } } }
+  /quests/{id}/publish: { post: { summary: "Keeper publishes by hand (the manual path). 409 CANNOT_PUBLISH with reasons unless every amount is sealed or AI-estimated and every step has evidence. The pipeline normally publishes by itself (autoPublished).", parameters: [{ $ref: "#/components/parameters/FamilyHeader" }, { $ref: "#/components/parameters/QuestId" }], responses: { "200": { description: published }, "409": { $ref: "#/components/responses/Err" } } } }
+  /quests/{id}/levels/{n}/narration:
+    post:
+      summary: |
+        Audio of one step read aloud (Amazon Polly, Kajal neural), body {lang: "hi"|"en"}. The SERVER picks the words from the quest;
+        the caller cannot supply text. Off unless the deployment enables it (503 UNAVAILABLE: the app then uses the browser voice).
+        A Bedrock Guardrail (if configured) screens the words first and fails closed. Capped per family per day (429).
+        Audio is cached by content, so a repeat costs nothing and does not count toward the cap.
+      parameters: [{ $ref: "#/components/parameters/FamilyHeader" }, { $ref: "#/components/parameters/QuestId" }, { $ref: "#/components/parameters/Level" }]
+      responses: { "200": { description: "url (15 min), cached, chars, voice, lang" }, "409": { $ref: "#/components/responses/Err" }, "429": { $ref: "#/components/responses/Err" }, "503": { $ref: "#/components/responses/Err" } }
+  /telemetry/{id}: { get: { summary: "Under the Hood: execution, step timings, token and cost estimate, authorization log", parameters: [{ $ref: "#/components/parameters/FamilyHeader" }, { name: id, in: path, required: true, schema: { type: string } }], responses: { "200": { $ref: "#/components/responses/Ok" } } } }
+  # ---- Thoda Sa? rooms ---------------------------------------------------------------------------------------
+  /rooms: { post: { summary: "Keeper creates a room for a quest (code, rounds, one per vague amount)", parameters: [{ $ref: "#/components/parameters/FamilyHeader" }, { $ref: "#/components/parameters/IdempotencyKey" }], responses: { "201": { description: code } } } }
+  /rooms/{code}/join: { post: { summary: "Join a room (same family only)", parameters: [{ $ref: "#/components/parameters/FamilyHeader" }, { $ref: "#/components/parameters/RoomCode" }], responses: { "200": { $ref: "#/components/responses/Ok" } } } }
+  /rooms/{code}: { get: { summary: "Public projection only. ETag + If-None-Match for the 3 s polling.", parameters: [{ $ref: "#/components/parameters/FamilyHeader" }, { $ref: "#/components/parameters/RoomCode" }], responses: { "200": { description: view }, "304": { description: unchanged } } } }
+  /rooms/{code}/commands:
+    post:
+      summary: OPEN_ROUND | SUBMIT_GUESS | SEAL | REVEAL | COMPLETE
+      parameters: [{ $ref: "#/components/parameters/FamilyHeader" }, { $ref: "#/components/parameters/RoomCode" }, { $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/RoomCommand" } } } }
+      responses: { "200": { description: new view }, "403": { $ref: "#/components/responses/Err" }, "409": { $ref: "#/components/responses/Err" } }
+  # ---- cook-along --------------------------------------------------------------------------------------------
+  /runs: { post: { summary: "Start a cook-along run. Needs a published quest. 201 new, 200 already started.", parameters: [{ $ref: "#/components/parameters/FamilyHeader" }], responses: { "201": { description: run }, "200": { description: existing }, "409": { $ref: "#/components/responses/Err" } } } }
+  /runs/{id}: { get: { summary: "My run", parameters: [{ $ref: "#/components/parameters/FamilyHeader" }, { name: id, in: path, required: true, schema: { type: string } }], responses: { "200": { $ref: "#/components/responses/Ok" } } } }
+  /runs/{id}/levels/{n}/start: { post: { summary: "Server records the start time of a step", parameters: [{ $ref: "#/components/parameters/FamilyHeader" }, { name: id, in: path, required: true, schema: { type: string } }, { $ref: "#/components/parameters/Level" }], responses: { "200": { $ref: "#/components/responses/Ok" }, "404": { $ref: "#/components/responses/Err" } } } }
+  /runs/{id}/levels/{n}/complete: { post: { summary: "Complete a step. 409 if never started or if its timer has not elapsed. XP is idempotent: a replay pays 0.", parameters: [{ $ref: "#/components/parameters/FamilyHeader" }, { name: id, in: path, required: true, schema: { type: string } }, { $ref: "#/components/parameters/Level" }], responses: { "200": { description: xpGranted }, "409": { $ref: "#/components/responses/Err" } } } }
+  /runs/{id}/boss/photo: { post: { summary: "Presigned PUT for the Dadi Approval photo", parameters: [{ $ref: "#/components/parameters/FamilyHeader" }, { name: id, in: path, required: true, schema: { type: string } }], responses: { "200": { description: url } } } }
+  /runs/{id}/boss/review: { post: { summary: "Keeper gives 0 to 3 stars. An AI opinion is capped at 2; only the Keeper can award the 3rd. XP pays only improvements.", parameters: [{ $ref: "#/components/parameters/FamilyHeader" }, { name: id, in: path, required: true, schema: { type: string } }], responses: { "200": { $ref: "#/components/responses/Ok" }, "403": { $ref: "#/components/responses/Err" } } } }
+  /runs/{id}/boss: { get: { summary: "Boss state for this run", parameters: [{ $ref: "#/components/parameters/FamilyHeader" }, { name: id, in: path, required: true, schema: { type: string } }], responses: { "200": { $ref: "#/components/responses/Ok" } } } }
+  # ---- Dadi Units calibration, Rasoi Live, Cook-Off, progress ------------------------------------------------
+  /families/{f}/calibration:
+    get: { summary: "Measured samples, the calibrated dictionary entries, suggested words and how many paid rounds are left today", parameters: [{ $ref: "#/components/parameters/Family" }], responses: { "200": { $ref: "#/components/responses/Ok" } } }
+    post:
+      summary: |
+        Keeper records what one of her words really is, measured with real spoons {phrase, ingredient?, value, unit: tsp|tbsp|ml}.
+        Pays 60 XP once per round, at most 5 paid rounds per day, never for an identical repeat the same day. A Learner gets 403 (audited).
+      parameters: [{ $ref: "#/components/parameters/Family" }]
+      responses: { "201": { description: "id, xpGranted, note" }, "400": { $ref: "#/components/responses/Err" }, "403": { $ref: "#/components/responses/Err" } }
+  /runs/{id}/live/verdict: { post: { summary: "Rasoi Live: the Keeper sends one of three fixed verdicts (SHABAASH, THODA_AUR_BHUNO, AANCH_KAM_KARO) to a cook who is mid-recipe. 12 per minute per cook. No free text.", parameters: [{ $ref: "#/components/parameters/FamilyHeader" }, { name: id, in: path, required: true, schema: { type: string } }], responses: { "201": { description: verdict }, "403": { $ref: "#/components/responses/Err" }, "409": { $ref: "#/components/responses/Err" }, "429": { $ref: "#/components/responses/Err" } } } }
+  /runs/{id}/live: { get: { summary: "Verdicts for me (or, for the Keeper, for ?sub=). ?since=<ISO time> returns only newer ones. Poll every 3 s.", parameters: [{ $ref: "#/components/parameters/FamilyHeader" }, { name: id, in: path, required: true, schema: { type: string } }], responses: { "200": { $ref: "#/components/responses/Ok" } } } }
+  /runs/{id}/live/narration: { post: { summary: "Polly reads a fixed verdict aloud in Hindi. Off unless narration is enabled (503, then the app uses the browser voice).", parameters: [{ $ref: "#/components/parameters/FamilyHeader" }, { name: id, in: path, required: true, schema: { type: string } }], responses: { "200": { description: url }, "503": { $ref: "#/components/responses/Err" } } } }
+  /cookoffs:
+    get: { summary: "Cook-offs in this family", parameters: [{ $ref: "#/components/parameters/FamilyHeader" }], responses: { "200": { $ref: "#/components/responses/Ok" } } }
+    post: { summary: "Keeper starts a Cousin Cook-Off for a published quest with 2 to 6 learners. 409 if one of them already finished it.", parameters: [{ $ref: "#/components/parameters/FamilyHeader" }], responses: { "201": { description: id }, "403": { $ref: "#/components/responses/Err" }, "409": { $ref: "#/components/responses/Err" } } }
+  /cookoffs/{id}: { get: { summary: "The race: progress and server-recorded finish times. The order is a fact; the winner is the Keeper's call.", parameters: [{ $ref: "#/components/parameters/FamilyHeader" }, { name: id, in: path, required: true, schema: { type: string } }], responses: { "200": { $ref: "#/components/responses/Ok" } } } }
+  /cookoffs/{id}/judge: { post: { summary: "Keeper names the winner (+200 XP) and may stamp finished cooks (+50 each). Judged once; every grant is idempotent.", parameters: [{ $ref: "#/components/parameters/FamilyHeader" }, { name: id, in: path, required: true, schema: { type: string } }], responses: { "200": { $ref: "#/components/responses/Ok" }, "403": { $ref: "#/components/responses/Err" }, "409": { $ref: "#/components/responses/Err" } } } }
+  /families/{f}/me/streak: { get: { summary: "Daily cooking streak in IST with the weekly Kambal Freeze, plus a kind nudge (or none)", parameters: [{ $ref: "#/components/parameters/Family" }], responses: { "200": { $ref: "#/components/responses/Ok" } } } }
+  /families/{f}/me/badges: { get: { summary: "The 16 badges with progress, and the Sardi Pass tier. Cosmetic: grants no XP.", parameters: [{ $ref: "#/components/parameters/Family" }], responses: { "200": { $ref: "#/components/responses/Ok" } } } }
+  /festival: { get: { summary: "Lohri, Makar Sankranti and Christmas packs and whether each is on now (IST)", responses: { "200": { $ref: "#/components/responses/Ok" } } } }
+  /quests/{id}/pack: { put: { summary: "Keeper tags a quest with a festival pack (or an empty pack to remove it)", parameters: [{ $ref: "#/components/parameters/FamilyHeader" }, { $ref: "#/components/parameters/QuestId" }], responses: { "200": { $ref: "#/components/responses/Ok" } } } }
+  /families/{f}/digest: { get: { summary: "This week's family digest in English and Hindi, written by plain code (Keeper or admin)", parameters: [{ $ref: "#/components/parameters/Family" }], responses: { "200": { $ref: "#/components/responses/Ok" } } } }
+  /families/{f}/digest/send: { post: { summary: "Publish the digest to the family SNS topic, once per IST day. 503 unless the deployment enabled it.", parameters: [{ $ref: "#/components/parameters/Family" }], responses: { "200": { $ref: "#/components/responses/Ok" }, "409": { $ref: "#/components/responses/Err" }, "503": { $ref: "#/components/responses/Err" } } } }

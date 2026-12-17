@@ -1,0 +1,23 @@
+{
+  "_note": "Rasoi Arcade scoring. Run by services/api ArcadeRulesTest and apps/web/src/engine/arcade.test.ts. Litres in, band and points out.",
+  "band": [
+    {"pouredL": 0.015, "targetL": 0.015, "band": "Perfect", "points": 100},
+    {"pouredL": 0.0165, "targetL": 0.015, "band": "Perfect", "points": 100},
+    {"pouredL": 0.018, "targetL": 0.015, "band": "Shabaash", "points": 80},
+    {"pouredL": 0.0225, "targetL": 0.015, "band": "Close", "points": 50},
+    {"pouredL": 0.0075, "targetL": 0.015, "band": "Close", "points": 50},
+    {"pouredL": 0.03, "targetL": 0.015, "band": "Andaaz", "points": 20},
+    {"pouredL": 0.031, "targetL": 0.015, "band": "Far", "points": 0},
+    {"pouredL": 0, "targetL": 0.015, "band": "Far", "points": 0},
+    {"pouredL": 0.01, "targetL": 0, "band": "Far", "points": 0}
+  ],
+  "xp": [
+    {"points": 0, "max": 0, "xp": 20},
+    {"points": 0, "max": 500, "xp": 20},
+    {"points": 250, "max": 500, "xp": 40},
+    {"points": 500, "max": 500, "xp": 60},
+    {"points": 499, "max": 500, "xp": 59},
+    {"points": 600, "max": 500, "xp": 60},
+    {"points": -5, "max": 500, "xp": 20}
+  ]
+}

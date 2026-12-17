@@ -1,0 +1,37 @@
+{
+  "_note": "Golden vectors for the game rules. The TypeScript engine (apps/web/src/engine) passes them today. The Java API (services/api, not started) must pass the same file before it is allowed to award XP.",
+  "ranks": [
+    {"xp": 0, "rank": "Hostel Maggi Survivor"}, {"xp": 299, "rank": "Hostel Maggi Survivor"},
+    {"xp": 300, "rank": "Chai Intern"}, {"xp": 699, "rank": "Chai Intern"},
+    {"xp": 700, "rank": "Tadka Scout"}, {"xp": 1300, "rank": "Kadhai Apprentice"},
+    {"xp": 2100, "rank": "Andaaz Master"}, {"xp": 3200, "rank": "Halwa Legend"},
+    {"xp": 4500, "rank": "Khandaani Chef"}, {"xp": 99999, "rank": "Khandaani Chef"}
+  ],
+  "guessXp": [
+    {"distance": 0, "double": false, "xp": 100},
+    {"distance": 1, "double": false, "xp": 50},
+    {"distance": 2, "double": false, "xp": 0},
+    {"distance": 3, "double": false, "xp": 0},
+    {"distance": 0, "double": true,  "xp": 200},
+    {"distance": 1, "double": true,  "xp": 0},
+    {"distance": 2, "double": true,  "xp": 0}
+  ],
+  "combo": [
+    {"onPaceStreak": 0, "combo": 1.0, "levelXp": 40},
+    {"onPaceStreak": 1, "combo": 1.25, "levelXp": 50},
+    {"onPaceStreak": 4, "combo": 2.0, "levelXp": 80},
+    {"onPaceStreak": 8, "combo": 3.0, "levelXp": 120},
+    {"onPaceStreak": 20, "combo": 3.0, "levelXp": 120}
+  ],
+  "boss": [
+    {"stars": 0, "xp": 0}, {"stars": 1, "xp": 50}, {"stars": 2, "xp": 100}, {"stars": 3, "xp": 150}
+  ],
+  "bossImprovement": [
+    {"bestStarsBefore": 0, "stars": 2, "grant": 100},
+    {"bestStarsBefore": 2, "stars": 2, "grant": 0},
+    {"bestStarsBefore": 2, "stars": 1, "grant": 0},
+    {"bestStarsBefore": 2, "stars": 3, "grant": 50},
+    {"bestStarsBefore": 1, "stars": 3, "grant": 100}
+  ],
+  "flat": {"createFamilyQuest": 150, "finishQuest": 300, "cookOffWin": 200, "keeperStamp": 50, "calibrationRound": 60}
+}
