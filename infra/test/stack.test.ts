@@ -125,10 +125,16 @@ test("every route needs a valid Cognito ID token, and only the preflight is open
   const routes = Object.values(t.findResources("AWS::ApiGatewayV2::Route")) as any[];
   assert.ok(routes.length >= 1);
   for (const r of routes) {
+    if (r.Properties.RouteKey === "OPTIONS /{proxy+}") continue; // the preflight: a browser cannot send a token with it
     assert.equal(r.Properties.AuthorizationType, "JWT", r.Properties.RouteKey);
     assert.ok(r.Properties.AuthorizerId);
   }
   assert.ok(routes.some((r) => r.Properties.RouteKey === "$default"), "one catch-all route");
+  // Without this route the JWT-protected $default answers the CORS preflight with 401 and the browser blocks every call.
+  const pre = routes.filter((r) => r.Properties.RouteKey === "OPTIONS /{proxy+}");
+  assert.equal(pre.length, 1, "exactly one open route");
+  assert.equal(pre[0].Properties.AuthorizationType, "NONE");
+  assert.ok(routes.every((r) => r.Properties.RouteKey === "OPTIONS /{proxy+}" || r.Properties.AuthorizationType === "JWT"), "OPTIONS is the only open route");
 });
 
 test("browser access: the headers the app sends are allowed, and the whole API is throttled", () => {

@@ -27,6 +27,9 @@ public final class Api {
     }
 
     public Http.Response handle(Http.Request req) {
+        // A browser's CORS preflight carries no token, so API Gateway lets OPTIONS through unauthenticated (see the stack).
+        // Answer it here with an empty 204, before any routing: it reads nothing and the CORS headers are added by the gateway.
+        if ("OPTIONS".equalsIgnoreCase(req.method())) return new Http.Response(204, "", Map.of("cache-control", "no-store"));
         String requestId = ctx.ids.get();
         Http.Response out;
         try {

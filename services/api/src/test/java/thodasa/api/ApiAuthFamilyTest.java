@@ -20,6 +20,17 @@ class ApiAuthFamilyTest {
         assertEquals("no-store", r.headers().get("cache-control"));
     }
 
+    @Test void aCorsPreflightIsAnswered204WithoutATokenAndReadsNothing() {
+        Harness h = new Harness();
+        for (String path : new String[] {"/me/families", "/quests", "/families/demo/leaderboard", "/anything/at/all"}) {
+            Http.Response r = h.call(null, "OPTIONS", path, null, new java.util.HashMap<>());
+            assertEquals(204, r.status(), path);
+            assertEquals("", r.body(), path);
+        }
+        // Only OPTIONS is open: the same paths with a real method still need a token.
+        assertEquals(401, h.call(null, "GET", "/quests", null).status());
+    }
+
     @Test void noTokenIs401EvenWithoutAFamilyHeader() {
         Harness h = new Harness();
         assertEquals(401, h.call(null, "GET", "/quests", null, new java.util.HashMap<>()).status());

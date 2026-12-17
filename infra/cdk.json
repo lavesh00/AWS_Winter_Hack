@@ -1,0 +1,4 @@
+{
+  "app": "npx tsc && node dist/bin/app.js",
+  "output": "cdk.out"
+}

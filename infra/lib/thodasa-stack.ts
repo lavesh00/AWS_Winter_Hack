@@ -230,6 +230,13 @@ export class ThodaSaStack extends Stack {
         exposeHeaders: ["etag", "x-request-id"], maxAge: Duration.hours(1),
       },
     });
+    // A browser's CORS preflight carries no token. With only the JWT-protected $default route, API Gateway answers it with
+    // 401 and the browser then blocks every real call ("Could not reach the server"). This one open route lets API Gateway's
+    // CORS configuration answer the preflight itself; it is OPTIONS only, so no data route is open.
+    httpApi.addRoutes({
+      path: "/{proxy+}", methods: [apigw.HttpMethod.OPTIONS],
+      integration: new integrations.HttpLambdaIntegration("Preflight", apiFn), authorizer: new apigw.HttpNoneAuthorizer(),
+    });
     new apigw.HttpStage(this, "ApiStage", {
       httpApi, stageName: "$default", autoDeploy: true,
       throttle: { rateLimit: 20, burstLimit: 40 }, // a cost and abuse ceiling for the whole API
