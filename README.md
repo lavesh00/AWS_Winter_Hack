@@ -213,8 +213,8 @@ If the video cannot be analysed, the quest is not published automatically. It wa
 |---|---|---|
 | Speech | **Amazon Transcribe** | Hindi (`hi-IN`) transcription with word timings and a custom vocabulary of kitchen words (`thodasa-hi-v1`) |
 | Vision and language | **Amazon Bedrock** (Amazon Nova) | Reads the video the microphone can't hear: how much goes in, what the carrots look like. Called through the Converse API with a cross-Region inference profile, and only from the forge Lambda |
-| Safety | **Amazon Bedrock Guardrails** | Optional check on generated text before the family sees it |
-| Voice | **Amazon Polly** | Optional spoken steps in Hindi (voice Kajal), capped per family per day |
+| Safety | **Amazon Bedrock Guardrails** | Screens the words the model writes (every step and cue from Nova) and every line read aloud, before the family sees or hears them. Fails closed: if the check cannot run, the text is not used |
+| Voice | **Amazon Polly** | Dadi's step read aloud in Hindi (neural voice Kajal), cached in S3 and capped per family per day; the browser's own voice is the fallback and the screen says which one spoke |
 | Orchestration | **AWS Step Functions** (Standard) | The QuestForge workflow, with retries, a poll loop and recorded failures |
 | Trigger | **Amazon EventBridge** | One rule: an object created under `uploads/` starts QuestForge |
 | Compute | **AWS Lambda** | Four Python 3.12 functions for the pipeline and one Java 21 function for the API |
@@ -227,7 +227,7 @@ If the video cannot be analysed, the quest is not published automatically. It wa
 | Identity and access | **AWS IAM** | Least-privilege roles for each function, and a managed policy that denies costly APIs on the workflow |
 | Observability | **Amazon CloudWatch Logs** and **AWS X-Ray** | API logs (7-day retention) and tracing on the state machine |
 | Spend control | **AWS Budgets** | A gross-usage tripwire and a real-money alert, emailed to the team |
-| Messaging | **Amazon SNS** | Optional family digest |
+| Messaging | **Amazon SNS** | The weekly family digest goes to one topic; people subscribe their own email, and nobody is subscribed for them |
 | Deployment | **AWS CDK** and **AWS CloudFormation** | The whole stack in TypeScript, deployed from one command |
 
 Optional features (Polly, Guardrails, SNS, Bedrock) are switched off by default and turned on with a CDK flag, because each one can cost money.
@@ -247,6 +247,9 @@ Optional features (Polly, Guardrails, SNS, Bedrock) are switched off by default 
 - **Region matters.** We deploy to `ap-southeast-2` and use cross-Region inference profiles for Nova, because the model ID alone is not enough; IAM has to allow the profile as well.
 - **Browsers need a preflight.** An S3 presigned upload and an authorised API both need CORS to line up. One open `OPTIONS` route fixed what looked like an auth bug.
 - **Step Functions earns its keep.** A Transcribe job takes seconds to minutes. A poll loop with a timeout keeps the Lambdas short and cheap, and every failure state records why.
+- **A video model answers with one word unless you stop it.** Nova first named steps "add" and "stir". The prompt now demands one full instruction per step and one step per ingredient, and the builder turns any bare verb into a sentence anyway ("Add the carrots"), so a lazy answer never reaches the family (decision D-063).
+- **Guardrails do not read video.** We first attached the guardrail to the video call, which would have been a claim with no effect. It now screens the words Nova writes, and the lines Polly reads aloud (decision D-064).
+- **Only steps that add something have an amount.** An early real run gave "thoda sa" amounts to stirring and chopping. Now stirring, waiting, preparing and serving never get one, and every adding step gets exactly one, from what Dadi said, what her hands showed, or a default.
 - **Small transcripts split mid-sentence.** Transcribe sometimes breaks "thoda sa ghee daalo" across segments. We merge unfinished fragments before looking for phrases (decision D-061).
 
 ## Try it in five seconds (no sign-up, no AWS)
@@ -302,14 +305,14 @@ npx cdk deploy ThodaSa --require-approval never -c alertEmail=you@example.com
 cd ..; pip install boto3 awscrt; python scripts/create_vocabulary.py --region ap-southeast-2
 ```
 
-Switch on the optional, paid features only when you mean to:
+Switch on the paid features only when you mean to (the hosted demo runs with all of them on):
 
 | Flag | What it turns on |
 |---|---|
 | `-c enableAi=true` | Bedrock Nova reads the video |
 | `-c enableNarration=true` | Polly speaks the steps |
-| `-c guardrailId=<id>` | Bedrock Guardrails check generated text |
-| `-c enableDigest=true` | SNS family digest topic |
+| `-c guardrailId=<id>` | Bedrock Guardrails screen generated text (create one in the console or with the SDK; the id is not a secret) |
+| `-c enableDigest=true` | SNS family digest topic (subscribe your own email to it) |
 | `-c webUrl=https://your-site` | Allowed sign-in redirect for your hosted web app |
 
 Then build the web app with the stack outputs: `VITE_API_URL` (ApiUrl), `VITE_COGNITO_DOMAIN` (CognitoDomainUrl) and `VITE_COGNITO_CLIENT_ID` (UserPoolClientId).
@@ -317,11 +320,11 @@ Then build the web app with the stack outputs: `VITE_API_URL` (ApiUrl), `VITE_CO
 ## Tests
 
 ```powershell
-cd services/pipeline; python -m pytest          # 187 tests
-cd apps/web;          npm test                  # 178 tests
+cd services/pipeline; python -m pytest          # 199 tests
+cd apps/web;          npm test                  # 199 tests
 cd apps/web;          npx tsc -b                # type check
 cd infra;             npm test                  # 26 CDK assertions
-cd services/api;      mvn -B test               # 166 tests, then the HTTP tests again over DynamoDB Local (75)
+cd services/api;      mvn -B test               # 173 tests, then the HTTP tests again over DynamoDB Local (82)
 python scripts/seed_demo_quests.py              # rebuild the sample quest from the pipeline code
 ```
 
