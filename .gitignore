@@ -1,0 +1,16 @@
+node_modules/
+dist/
+cdk.out/
+__pycache__/
+.pytest_cache/
+*.pyc
+.env
+.env.*
+!.env.example
+.superdesign/
+.claude/
+*.log
+.DS_Store
+*.tsbuildinfo
+target/
+dynamodb-local-metadata.json
