@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { canSpeak, speak } from "../lib/speech";
 import { narrate } from "../lib/narrate";
 import { ApiError } from "../live/client";
-import { VERDICTS, members, sendVerdict, verdictAudio, verdictFeed, type MemberDto, type VerdictDto } from "../live/features";
+import { VERDICTS, members, sendVerdict, verdictAudio, verdictFeed, learnersOf, type Cook, type VerdictDto } from "../live/features";
 import { useWho } from "../store/sandbox";
 
 const say = (questId: string, v: VerdictDto) =>
@@ -26,11 +26,11 @@ export function RasoiLive({ questId }: { questId: string }) {
 }
 
 function Guide({ questId }: { questId: string }) {
-  const [cooks, setCooks] = useState<MemberDto[]>([]);
+  const [cooks, setCooks] = useState<Cook[]>([]);
   const [cook, setCook] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  useEffect(() => { members().then((m) => { const l = m.members.filter((x) => x.role === "LEARNER"); setCooks(l); setCook((c) => c || l[0]?.sub || ""); }).catch(() => setCooks([])); }, []);
+  useEffect(() => { members().then((m) => { const l = learnersOf(m); setCooks(l); setCook((c) => c || l[0]?.sub || ""); }).catch(() => setCooks([])); }, []);
 
   const tap = async (code: (typeof VERDICTS)[number]["code"]) => {
     setBusy(true);

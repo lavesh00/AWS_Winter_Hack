@@ -137,7 +137,9 @@ export function refresh(): Promise<void> {
 let timer: number | undefined;
 function startPolling() {
   window.clearInterval(timer);
-  timer = window.setInterval(() => { if (!document.hidden && status.phase === "ready") void pollRoom(); }, 3000);
+  let tick = 0;
+  // Every 3 s the cheap room check; every 15 s a full refresh, so a role Dadi just changed shows up without a reload.
+  timer = window.setInterval(() => { if (document.hidden || status.phase !== "ready") return; if (++tick % 5 === 0) void refresh(); else void pollRoom(); }, 3000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden && status.phase === "ready") void refresh(); });
 }
 

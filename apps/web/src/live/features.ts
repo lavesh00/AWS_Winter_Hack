@@ -29,8 +29,16 @@ export interface DigestDto { subject: string; en: string; hi: string; lines: str
 export const digest = () => api<DigestDto>("GET", `${fam()}/digest`, undefined, noHeader);
 export const sendDigest = () => api<{ sent: boolean }>("POST", `${fam()}/digest/send`, {}, noHeader);
 
-export interface MemberDto { sub: string; role: string; name: string }
-export const members = () => api<{ members: MemberDto[] }>("GET", `${fam()}/members`, undefined, noHeader);
+/** One person in the family. Everyone sees name, role and which row is theirs; only Admins and Keepers also get the id, join date and XP. */
+export interface MemberDto { sub?: string; role: string; name: string; you?: boolean; joinedAt?: string; xp?: number }
+export const members = () => api<{ members: MemberDto[]; canManage: boolean }>("GET", `${fam()}/members`, undefined, noHeader);
+/** The Learners in a members answer, each with an id (managers always receive ids). */
+export type Cook = MemberDto & { sub: string };
+export const learnersOf = (m: { members: MemberDto[] }): Cook[] => m.members.filter((x): x is Cook => x.role === "LEARNER" && !!x.sub);
+export const inviteCode = () => api<{ inviteCode: string }>("GET", `${fam()}/invite`, undefined, noHeader);
+export const newInviteCode = () => api<{ inviteCode: string }>("POST", `${fam()}/invite/rotate`, {}, noHeader);
+export const setMemberRole = (sub: string, role: string) => api<{ role: string }>("PUT", `${fam()}/members/${encodeURIComponent(sub)}`, { role }, noHeader);
+export const removeMember = (sub: string) => api<{ removed: string }>("DELETE", `${fam()}/members/${encodeURIComponent(sub)}`, undefined, noHeader);
 
 export type VerdictCode = "SHABAASH" | "THODA_AUR_BHUNO" | "AANCH_KAM_KARO";
 export interface VerdictDto { id: string; at: string; code: VerdictCode; hi: string; en: string; by: string; byName: string }

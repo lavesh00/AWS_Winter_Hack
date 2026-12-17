@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { ApiError } from "../live/client";
 import { LIVE } from "../live/config";
 import * as F from "../live/features";
 import { useSandbox, useWho } from "../store/sandbox";
+import { People } from "./People";
+import { useLoad } from "./useLoad";
 
-type Tab = "units" | "progress" | "cookoff" | "digest";
-const TABS: { id: Tab; label: string }[] = [{ id: "units", label: "Dadi's units" }, { id: "progress", label: "Streak and badges" }, { id: "cookoff", label: "Cook-Off" }, { id: "digest", label: "Family digest" }];
+type Tab = "people" | "units" | "progress" | "cookoff" | "digest";
+const TABS: { id: Tab; label: string }[] = [{ id: "people", label: "People and roles" }, { id: "units", label: "Dadi's units" }, { id: "progress", label: "Streak and badges" }, { id: "cookoff", label: "Cook-Off" }, { id: "digest", label: "Family digest" }];
 const field = "min-h-11 rounded-lg border-2 border-kadhai bg-paper px-3";
 const problem = (e: unknown) => (e instanceof ApiError ? e.message : "Could not reach the server.");
 const ML: Record<string, number> = { tbsp: 15, tsp: 5, ml: 1 };
@@ -13,16 +15,8 @@ const ML: Record<string, number> = { tbsp: 15, tsp: 5, ml: 1 };
 const ml = (v: number, unit: string) => (unit in ML ? Math.round(v * ML[unit] * 10) / 10 : null);
 const nice = (s: string) => s.replace(/_/g, " ");
 
-function useLoad<T>(fn: () => Promise<T>, deps: unknown[] = []) {
-  const [data, setData] = useState<T | null>(null);
-  const [err, setErr] = useState<string | null>(null);
-  const reload = useCallback(() => { fn().then((d) => { setData(d); setErr(null); }).catch((e) => setErr(problem(e))); }, deps); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { reload(); }, [reload]);
-  return { data, err, reload };
-}
-
 export function Family() {
-  const [tab, setTab] = useState<Tab>("units");
+  const [tab, setTab] = useState<Tab>("people");
   if (!LIVE) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-14">
@@ -42,6 +36,7 @@ export function Family() {
         ))}
       </div>
       <div className="mt-6">
+        {tab === "people" && <People />}
         {tab === "units" && <Units />}
         {tab === "progress" && <Progress />}
         {tab === "cookoff" && <CookOff />}
@@ -204,11 +199,11 @@ function CookOff() {
   const qid = s.live?.activeQuestId ?? "";
   const list = useLoad(F.cookoffs);
   const [open, setOpen] = useState<string | null>(null);
-  const [cooks, setCooks] = useState<F.MemberDto[]>([]);
+  const [cooks, setCooks] = useState<F.Cook[]>([]);
   const [pick, setPick] = useState<string[]>([]);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const keeper = who.role === "KEEPER";
-  useEffect(() => { if (keeper) F.members().then((m) => setCooks(m.members.filter((x) => x.role === "LEARNER"))).catch(() => setCooks([])); }, [keeper]);
+  useEffect(() => { if (keeper) F.members().then((m) => setCooks(F.learnersOf(m))).catch(() => setCooks([])); }, [keeper]);
 
   const create = async () => {
     try { const r = await F.createCookoff(qid, pick); setMsg({ ok: true, text: "Cook-off started. Everyone cooks the recipe now." }); setPick([]); list.reload(); setOpen(r.id); }
