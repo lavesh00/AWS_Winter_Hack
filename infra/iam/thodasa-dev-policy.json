@@ -1,0 +1,37 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "DeployOnlyThroughTheCdkBootstrapRoles",
+      "Effect": "Allow",
+      "Action": "sts:AssumeRole",
+      "Resource": "arn:aws:iam::*:role/cdk-*"
+    },
+    {
+      "Sid": "TryTheThreeAiServicesOnceWithTheTeamsYes",
+      "Effect": "Allow",
+      "Action": [
+        "bedrock:InvokeModel", "bedrock:Converse", "bedrock:ListInferenceProfiles", "bedrock:GetFoundationModelAvailability",
+        "transcribe:StartTranscriptionJob", "transcribe:GetTranscriptionJob", "transcribe:ListVocabularies", "transcribe:CreateVocabulary", "transcribe:GetVocabulary",
+        "polly:SynthesizeSpeech", "polly:DescribeVoices"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "ReadTheDeployedStackAndTheRunsOfIt",
+      "Effect": "Allow",
+      "Action": [
+        "cloudformation:Describe*", "cloudformation:List*", "cloudformation:GetTemplate",
+        "states:Describe*", "states:List*", "states:GetExecutionHistory",
+        "logs:Describe*", "logs:Get*", "logs:FilterLogEvents", "logs:StartQuery", "logs:GetQueryResults",
+        "dynamodb:DescribeTable", "dynamodb:GetItem", "dynamodb:Query",
+        "s3:ListBucket", "s3:GetObject", "s3:PutObject",
+        "cognito-idp:Describe*", "cognito-idp:List*", "cognito-idp:AdminListGroupsForUser",
+        "lambda:GetFunction", "lambda:GetFunctionConfiguration", "lambda:List*",
+        "budgets:ViewBudget", "ce:GetCostAndUsage", "freetier:GetAccountPlanState", "freetier:GetFreeTierUsage",
+        "sts:GetCallerIdentity", "iam:GetRole", "iam:ListRoles"
+      ],
+      "Resource": "*"
+    }
+  ]
+}
