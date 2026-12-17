@@ -20,7 +20,9 @@ import sys
 import time
 
 PROFILE = os.environ.get("BEDROCK_INFERENCE_PROFILE", "global.amazon.nova-2-lite-v1:0")
-FALLBACK_MODEL = "amazon.nova-lite-v1:0"
+# Nova Lite cannot be called by its plain model id in ap-southeast-2 (inference-profile only): use the APAC profile.
+# Set BEDROCK_FALLBACK_PROFILE for a Region whose profile prefix differs (us., eu., apac.).
+FALLBACK_MODEL = os.environ.get("BEDROCK_FALLBACK_PROFILE", "apac.amazon.nova-lite-v1:0")
 results: list[dict] = []
 
 
@@ -72,12 +74,28 @@ def main() -> int:
         for t in ("SYSTEM_DEFINED",):
             for p in c.list_inference_profiles(typeEquals=t, maxResults=100).get("inferenceProfileSummaries", []):
                 ids.append(p["inferenceProfileId"])
-        return f"{PROFILE} listed: {PROFILE in ids}; {FALLBACK_MODEL} is an in-Region model id"
+        if PROFILE not in ids:
+            raise ClientError({"Error": {"Code": "ProfileNotListed", "Message": f"{PROFILE} is not listed in this Region"}},
+                              "ListInferenceProfiles")
+        return f"{PROFILE} listed: True; fallback {FALLBACK_MODEL} listed: {FALLBACK_MODEL in ids}"
     attempt("bedrock inference profiles", profiles)
 
-    attempt("polly hi-IN voices", lambda: ", ".join(
-        f"{v['Name']}({','.join(v['SupportedEngines'])})"
-        for v in session.client("polly").describe_voices(LanguageCode="hi-IN")["Voices"]) or "none")
+    def polly_hindi():
+        # Kajal's primary language is en-IN; hi-IN is an ADDITIONAL language, so a LanguageCode="hi-IN"
+        # filter returns nothing. List all voices and match either field. An empty result is a FAIL.
+        voices = session.client("polly").describe_voices()["Voices"]
+        hi = [f"{v['Name']}({','.join(v['SupportedEngines'])})" for v in voices
+              if v["LanguageCode"] == "hi-IN" or "hi-IN" in v.get("AdditionalLanguageCodes", [])]
+        if not hi:
+            raise RuntimeError("no voice lists hi-IN in this Region")
+        return ", ".join(hi)
+
+    def polly_hindi_checked():
+        try:
+            return polly_hindi()
+        except RuntimeError as e:
+            raise ClientError({"Error": {"Code": "NoHindiVoice", "Message": str(e)}}, "DescribeVoices")
+    attempt("polly hi-IN voices", polly_hindi_checked)
 
     if not args.i_approve_spend:
         record("paid smoke tests", None, "skipped: pass --i-approve-spend after the team agrees")
