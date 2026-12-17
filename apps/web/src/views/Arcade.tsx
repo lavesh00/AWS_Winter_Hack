@@ -6,6 +6,10 @@ import type { Answer, Play, Stage } from "../engine/arcade";
 import { describeRung, formatVolume, toLiters } from "../engine/measures";
 import { fraction, recipeIngredients, recipeTools, sceneFor } from "../engine/scene";
 import { go } from "../lib/router";
+import { narrate } from "../lib/narrate";
+import { canSpeak, speak } from "../lib/speech";
+import { LIVE } from "../live/config";
+import { narrationUrl } from "../store/actions";
 import { useSandbox, useWho } from "../store/sandbox";
 import * as A from "../store/arcade";
 
@@ -127,12 +131,26 @@ function Level({ stages, index, play, last, onResult, onNext, isLast }: {
   const mine = stage.pours.map((p) => play.answers.find((a) => a.andaazId === p.andaazId)).filter(Boolean) as Answer[];
   const shown = last ?? (mine.length === stage.pours.length && mine.length ? mine[mine.length - 1] : null);
   const calm = useReducedMotion();
+  const [voice, setVoice] = useState<string | null>(null);
+  /** Read the step aloud: Amazon Polly (Kajal) through the API when it is on, the browser's voice otherwise, and say which one spoke. */
+  const hear = () => {
+    setVoice("One moment...");
+    void narrate({
+      polly: LIVE ? () => narrationUrl(stage.n, "hi") : null,
+      play: (url) => new Audio(url).play(),
+      browser: canSpeak() ? () => speak(stage.quote || stage.title, "hi-IN") : null,
+    }).then((r) => setVoice(r.source === "polly" ? "Voice: Amazon Polly (Kajal)." : r.source === "none" ? "No voice is available on this device." : `Voice: ${r.label}.`));
+  };
+  useEffect(() => setVoice(null), [stage.n]);
 
   return (
     <section className="mt-4" aria-labelledby={`stage-${stage.n}`}>
       <div className="rounded-2xl rounded-bl-sm border-2 border-kadhai bg-paper px-4 py-2 shadow-[3px_3px_0_0_rgba(30,34,41,.2)]">
         <p className="text-xs font-semibold uppercase tracking-wide text-gajar">Level {stage.n} of {stages.length}</p>
-        <h2 id={`stage-${stage.n}`} className="text-2xl leading-tight">{stage.title}</h2>
+        <h2 id={`stage-${stage.n}`} className="flex flex-wrap items-center gap-3 text-2xl leading-tight">{stage.title}
+          <button className="btn btn-ghost !min-h-10 !px-3 !text-sm" onClick={hear} aria-label={`Hear Dadi say step ${stage.n}`}>Hear Dadi</button>
+        </h2>
+        {voice && <p role="status" className="text-sm text-kadhai-soft">{voice}</p>}
         {stage.quote && <p className="font-hand text-xl leading-snug" lang="hi">Dadi: &ldquo;{stage.quote}&rdquo;</p>}
         {stage.instruction.trim().toLowerCase() !== stage.title.trim().toLowerCase() && <p className="mt-1 text-sm">{stage.instruction}</p>}
       </div>
@@ -243,7 +261,7 @@ function Pour({ pour, scene, done, onLive, onResult }: {
 
 /** Prep and serve steps have no amount. They are a short hands-on moment: do the motion a few times, then go on. Never scored. */
 function Hands({ scene, stage, onLive }: { scene: ReturnType<typeof sceneFor>; stage: Stage; onLive: (l: Live) => void }) {
-  const need = scene.action === "wait" ? 0 : 6;
+  const need = scene.action === "wait" ? 0 : scene.action === "add" || scene.action === "pour" ? 1 : 6; // one tap puts something in; chopping and mixing take a few
   const [n, setN] = useState(0);
   const verb = { chop: "Chop", grate: "Grate", mix: "Mix", roll: "Roll", grind: "Grind", serve: "Serve", stir: "Stir", wait: "Wait", add: "Add", pour: "Pour" }[scene.action];
   useEffect(() => { onLive({ ...IDLE, stirring: true }); return () => onLive({ ...IDLE }); }, [onLive]);
@@ -252,7 +270,7 @@ function Hands({ scene, stage, onLive }: { scene: ReturnType<typeof sceneFor>; s
       <p className="font-display text-2xl">{scene.caption}</p>
       {need > 0 ? (
         <>
-          <p className="mt-1 text-sm text-kadhai-soft">Tap {need} times to {verb.toLowerCase()}. For the feel of it: this step has no amount, so it is not scored.</p>
+          <p className="mt-1 text-sm text-kadhai-soft">{need === 1 ? `Tap to ${verb.toLowerCase()} it.` : `Tap ${need} times to ${verb.toLowerCase()}.`} This step has no amount to guess, so it is not scored.</p>
           <div className="mt-3 flex flex-wrap items-center gap-3">
             <button className="btn btn-gajar !min-h-14 !px-6 !text-lg" disabled={n >= need} onClick={() => setN((x) => Math.min(need, x + 1))}>{n >= need ? "Done!" : `${verb}! (${n}/${need})`}</button>
             <div className="h-3 w-40 overflow-hidden rounded-full border-2 border-kadhai bg-kohra"><div className="h-full bg-[#256849]" style={{ width: `${(100 * n) / need}%`, transition: "width .15s" }} /></div>

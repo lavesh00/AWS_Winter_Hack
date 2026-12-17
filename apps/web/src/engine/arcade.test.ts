@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { measurable } from "./measurable";
 import autoQuest from "../data/gajar-halwa.auto.quest.json";
 import type { Quest } from "../data/types";
 import { answer, band, emptyPlay, finish, restartPlay, scaleOf, stagesOf, stir, xp } from "./arcade";
@@ -7,6 +8,7 @@ import { defaultSettings } from "./measures";
 
 const V = JSON.parse(readFileSync(new URL("../../../../contracts/arcade-vectors.json", import.meta.url), "utf-8"));
 const quest = autoQuest as unknown as Quest;
+const payable = quest.andaaz.filter((a) => { const L = quest.levels.find((x) => x.n === a.levelN); return L ? measurable(L) : true; }).length;
 const S = defaultSettings();
 
 describe("shared vectors (same file the Java engine runs)", () => {
@@ -24,7 +26,7 @@ describe("the automated sample", () => {
   it("makes a stage per live step with the pours, and never ships a target", () => {
     const st = stagesOf(quest);
     expect(st).toHaveLength(quest.levels.length);
-    expect(st.flatMap((s) => s.pours)).toHaveLength(quest.andaaz.length);
+    expect(st.flatMap((s) => s.pours)).toHaveLength(payable); // an amount hung on a plain wait or stir is not a pour (D-063)
     expect(JSON.stringify(st)).not.toContain("targetLabel");
     expect(st.some((s) => s.kind === "stir")).toBe(true);
   });
@@ -53,7 +55,7 @@ describe("the automated sample", () => {
     }
     const done = finish(quest, p);
     if (!done.ok) throw new Error(done.error);
-    expect([done.play.total, done.play.max, done.play.xp]).toEqual([100, quest.andaaz.length * 100, xp(100, quest.andaaz.length * 100)]);
+    expect([done.play.total, done.play.max, done.play.xp]).toEqual([100, payable * 100, xp(100, payable * 100)]);
     expect(restartPlay(done.play).run).toBe(2);
   });
   it("shows flame control but never lets it change the score", () => {

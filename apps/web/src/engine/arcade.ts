@@ -1,6 +1,7 @@
 // Rasoi Arcade: the recipe played level by level with the right amounts. Mirror of services/api engine/ArcadeRules.java and the
 // rules in http/ArcadeRoutes.java; both run contracts/arcade-vectors.json. In live mode the SERVER holds the targets and scores;
 // this file is what the browser-only sandbox runs, and it also builds the same stage list the server sends.
+import { measurable } from "./measurable";
 import type { Andaaz, Quest, Rung } from "../data/types";
 import { toLiters, type Settings } from "./measures";
 import { amountOf } from "./quest";
@@ -58,13 +59,13 @@ const hasTarget = (a: Andaaz | undefined): a is Andaaz => Boolean(a && amountOf(
 /** The same stage list the server's GET /quests/{id}/arcade sends: no targets, only what is needed to play. */
 export function stagesOf(q: Quest): Stage[] {
   return q.levels.filter((L) => L.status !== "rejected").map((L) => {
-    const pours = L.andaazRefs.map((id) => q.andaaz.find((a) => a.id === id)).filter(hasTarget).map((a) => {
+    const pours = (measurable(L) ? L.andaazRefs : []).map((id) => q.andaaz.find((a) => a.id === id)).filter(hasTarget).map((a) => {
       const s = scaleOf(a);
       return { andaazId: a.id, phrase: a.spokenPhrase, ingredient: a.ingredient, unit: s.unit, max: s.max, step: s.step };
     });
-    const kind: Stage["kind"] = pours.length ? "pour" : (L.category === "stir" || L.category === "wait") && L.timerSec ? "stir" : "watch";
+    const kind: Stage["kind"] = pours.length ? "pour" : L.category === "stir" || L.category === "wait" ? "stir" : "watch";
     return { n: L.n, title: L.title, instruction: L.instruction, category: L.category, ingredient: L.ingredient, quote: L.quote, timerSec: L.timerSec,
-      checkpoint: L.checkpoint?.text ?? null, kind, pours };
+      checkpoint: L.checkpoint?.seen ?? L.checkpoint?.text ?? null, kind, pours };
   });
 }
 

@@ -1,3 +1,4 @@
+import { measurable } from "../engine/measurable";
 import { useState } from "react";
 import { AmountPicker } from "../components/AmountPicker";
 import { AddChoice } from "../components/AddChoice";
@@ -60,7 +61,7 @@ export function Review() {
         )}
         <KitchenMeasures />
         <ul className="m-0 mt-6 list-none space-y-8 p-0">
-          {s.quest.andaaz.map((a) => {
+          {s.quest.andaaz.filter((a) => { const L = s.quest.levels.find((x) => x.n === a.levelN); return !L || measurable(L); }).map((a) => {
             const am = amountOf(a);
             const sealed = am?.source === "dadi" ? am.rung : null;
             const estimated = a.status === "ai_estimated";
@@ -70,7 +71,7 @@ export function Review() {
                 <div>
                   <p className="font-hand text-2xl leading-snug">&ldquo;{a.spokenPhrase}&rdquo;</p>
                   <p className="text-sm text-kadhai-soft">{a.ingredient ? `${a.ingredient}, step ${a.levelN}` : `step ${a.levelN}`}
-                    {a.origin && a.origin !== "lexicon" ? <span className="chip ml-2">{a.origin === "suggested" ? "from a suggestion" : "added by hand"}</span> : null}</p>
+                    {a.origin && a.origin !== "lexicon" ? <span className="chip ml-2">{a.origin === "suggested" ? "from a suggestion" : a.origin === "video" ? "read from the video" : "added by hand"}</span> : null}</p>
                   {sealed ? (
                     <div className="mt-2 flex items-center gap-3">
                       <Stamp size={84} />
