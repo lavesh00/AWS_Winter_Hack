@@ -96,6 +96,15 @@ These match the counts in the README. Nothing here touched AWS.
 
 A dormant Whisper fallback (`thodasa/whisper_backend.py`, `transcribe_whisper` handler, 11 tests; pipeline total 189) exists in the working tree, uncommitted, off by default (`ENABLE_WHISPER=false`) and not wired into the state machine or CDK. Transcribe is the backend.
 
+### Read-only AWS check through the Claude AWS connector, 2026-12-17 (no resource created, nothing spent)
+Signed in as the account **root user** (still open: use a limited identity; a policy to attach is in `infra/iam/thodasa-dev-policy.json`, not yet created in AWS). Calls: `sts GetCallerIdentity`, `freetier GetAccountPlanState`, `cloudformation DescribeStacks`, `budgets DescribeBudgets`, `bedrock GetFoundationModelAvailability`, `service-quotas ListServiceQuotas`, `transcribe ListVocabularies`. Results:
+- Plan **PAID**, active. **Remaining credits: $160** (the $100 plus earned credits). Both budgets exist with actual spend $0.00.
+- Stack `ThodaSa`: `UPDATE_COMPLETE` (the CORS fix is deployed). Vocabulary `thodasa-hi-v1`: `READY`.
+- **Bedrock cause found: an account-level restriction, not a plan or model-access problem.** `GetFoundationModelAvailability` for Nova 2 Lite and Nova Lite: `authorizationStatus NOT_AUTHORIZED` while entitlement, agreement and Region are all `AVAILABLE`. The Service Quotas value for "Global cross-region model inference requests per minute for Amazon Nova 2 Lite" and for Nova Lite cross-region requests per minute is **0**. AWS's troubleshooting page describes exactly this (`ValidationException: Operation not allowed`, quotas of 0) as an account security restriction that IAM and model-access settings cannot fix; AWS must lift it. **Next:** the account owner opens an Account and billing support case (free) or emails aws-verification@amazon.com with the account id, Region and model ids.
+
+### Offline code changes after the merge, 2026-12-17 (no AWS)
+- Template steps now join sentences Transcribe split (D-061); family history reaches the estimator through the forge Lambda (D-059, `history.py`, `familyId` in the state machine, `dynamodb:GetItem/Query` for the forge Lambda). Runs: pipeline **187 passed**, infra **26 passed**, `npm run synth` ok. **Not run on AWS:** the DynamoDB read in `history.load` has only been tested with fakes. It was not run against real DynamoDB; the IAM grant is only asserted in the synthesised template.
+
 ## Tests that were run (local machine, no AWS)
 
 | What | Command | Result |

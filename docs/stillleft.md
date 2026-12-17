@@ -46,7 +46,7 @@ Account IDs, URLs and addresses are deliberately not written here.
 
 | # | Item | Why it is blocked / what it needs |
 |---|---|---|
-| 1 | **Bedrock / Nova is blocked** | Every call fails: first "account is currently being verified", then `ValidationException: Operation not allowed` on all three model ids. Cause unknown. Check Billing for a pending payment verification; if still blocked well past 2 hours after the Paid upgrade, the account owner emails aws-verification@amazon.com. Then re-run the one-word call (a fraction of a cent). **Until this works: no Nova read of the video, quests stay `needs_review` with template visuals, amount estimates are mostly low confidence, nothing auto-publishes, and a Strands agent cannot be built.** |
+| 1 | **Bedrock / Nova is blocked** | **Diagnosed 2026-12-17: an account-level restriction** (Nova quotas read 0, authorization NOT_AUTHORIZED; AWS says only AWS can lift it). Ask AWS through a free Account and billing case or aws-verification@amazon.com. Every call fails: first "account is currently being verified", then `ValidationException: Operation not allowed` on all three model ids. Cause unknown. Check Billing for a pending payment verification; if still blocked well past 2 hours after the Paid upgrade, the account owner emails aws-verification@amazon.com. Then re-run the one-word call (a fraction of a cent). **Until this works: no Nova read of the video, quests stay `needs_review` with template visuals, amount estimates are mostly low confidence, nothing auto-publishes, and a Strands agent cannot be built.** |
 | 2 | **Sign in and create a family in the live app** | In progress: the app now reaches the API and shows "Which family?". Create a family, note the invite code. |
 | 3 | **Upload through the app** | Add clip (four consent boxes) with the real clip; about $0.006 again. The earlier test run used a family id `team1` that no real family has, so that quest is not visible in the UI. |
 | 4 | **Make one person the Keeper** | Role change as admin through the API, then sign out and in. Needed for Review, seal, verify, publish. |
@@ -70,7 +70,7 @@ Account IDs, URLs and addresses are deliberately not written here.
 | Item | Notes |
 |---|---|
 | **Strands Agents orchestration** | A required challenge tag (like Transcribe). D-060: not built. Needs Bedrock (item 1) and spend approval. Must be really run and shown, or not mentioned. |
-| **Family history into the state machine (D-059)** | `amountPriors` and `katoriL` are accepted by the forge Lambda but the state machine does not pass them. One ASL state to read the family dictionary and katori setting, plus a test in `infra/test`. |
+| ~~Family history into the state machine (D-059)~~ **Code done 2026-12-17** | The forge Lambda now reads the family's verified amounts and katori size (`history.py`); infra and pipeline tests pass. Still to do: deploy it and confirm on AWS that the DynamoDB read works and the IAM grant is enough. |
 | AppSync Events for rooms | Rooms poll every 3 s today (the designed fallback). |
 | Cedar / Verified Permissions | Role checks are enforced in code and audited today. |
 | Scheduled streak nudges | Needs an index of all families (none exists) and a scheduled Lambda. |
@@ -80,7 +80,7 @@ Account IDs, URLs and addresses are deliberately not written here.
 
 ## 5. Left: quality issues seen on the real run (not fixed)
 
-- Quest levels follow Transcribe's segment breaks, so one sentence can split across two levels (for example a sugar step cut after "15 से"). The Keeper can edit wording in Review; consider merging fragments in the quest builder.
+- ~~Quest levels follow Transcribe's segment breaks~~ **Fixed in code 2026-12-17 for the template path (D-061)**; not re-checked on the real transcript, and the Nova path takes its steps from the model, not from segments.
 - Four of five amount estimates were low-confidence defaults (expected with Nova blocked). The agreement rate means nothing until Dadi verifies real estimates.
 - Transcribe stores nukta words in the vocabulary without the nukta; the effect on real speech is unmeasured.
 - The Web build warns about a chunk over 500 kB (advisory only).
