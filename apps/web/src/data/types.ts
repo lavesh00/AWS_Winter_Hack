@@ -30,7 +30,7 @@ export interface Andaaz {
   id: string; n: number; cueId: string; spokenPhrase: string; quote: string;
   audioRange: Range; visualRange: Range | null; ingredient: string | null;
   ladderKind: LadderKind; ladder: Rung[];
-  origin?: "lexicon" | "suggested" | "keeper_added";
+  origin?: "lexicon" | "suggested" | "keeper_added" | "video";
   /** The AI estimate: a proposal. Only keeperSealed is Dadi's answer. Null on the manual path. */
   aiGuess: AiGuess | null;
   keeperSealed: { rungId: string; sealedBy: string; sealedAt: string; via?: "sealed" | "confirmed_ai" | "corrected_ai" } | null;

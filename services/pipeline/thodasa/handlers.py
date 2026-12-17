@@ -179,11 +179,30 @@ def _ai_invoker(event: dict, make_invoker=None):
     if len(video) > nova.MAX_INLINE_BYTES:
         return None, "clip is over 25 MB; chunked analysis is not built"
     make = make_invoker or nova.bedrock_invoker
-    return make(profile=os.environ.get("BEDROCK_INFERENCE_PROFILE", nova.DEFAULT_PROFILE), video_bytes=video,
-                guardrail_id=os.environ.get("GUARDRAIL_ID") or None), None
+    # The guardrail is not attached to the video call (guardrails read text and images, not video). It screens the words the
+    # model wrote instead: see _guard_text and nova.screen_events.
+    return make(profile=os.environ.get("BEDROCK_INFERENCE_PROFILE", nova.DEFAULT_PROFILE), video_bytes=video), None
 
 
-def forge_quest(event: dict, _ctx=None, invoke_nova=None, make_invoker=None, load_history=None) -> dict:
+def _guard_text():  # pragma: no cover - needs AWS
+    """A function text -> blocked? backed by the Bedrock Guardrail in GUARDRAIL_ID, or None when none is set. Fails closed."""
+    gid = os.environ.get("GUARDRAIL_ID")
+    if not gid:
+        return None
+    import boto3
+    client = boto3.client("bedrock-runtime", region_name=os.environ["AWS_REGION"])
+
+    def blocked(text: str) -> bool:
+        try:
+            r = client.apply_guardrail(guardrailIdentifier=gid, guardrailVersion=os.environ.get("GUARDRAIL_VERSION", "DRAFT"), source="OUTPUT",
+                                       content=[{"text": {"text": text[:1000]}}])
+            return r.get("action") == "GUARDRAIL_INTERVENED"
+        except Exception:  # noqa: BLE001  (cannot check: do not let the text through)
+            return True
+    return blocked
+
+
+def forge_quest(event: dict, _ctx=None, invoke_nova=None, make_invoker=None, load_history=None, guard_text=None) -> dict:
     """Visual analysis (optional) + deterministic align + quest build. Output: S3 URI of quest JSON."""
     doc = read_json(event["transcriptUri"])
     cues = doc.get("detectedCues") or lexicon.detect_cues(doc["words"])
@@ -195,12 +214,18 @@ def forge_quest(event: dict, _ctx=None, invoke_nova=None, make_invoker=None, loa
         reason = res.get("reason")  # set only when the model path fell back
     else:
         res = {"source": "template", "events": nova.template_events(doc, cues)}
+    guard = guard_text() if guard_text is not None else _guard_text()
+    if res["source"] == "nova" and guard is not None:
+        res["events"], res["guardrailReplaced"] = nova.screen_events(res["events"], guard)
+    if res["source"] == "nova":
+        res["events"] = quest_builder.tidy_events(res["events"])  # one step per thing a cook does, not one per sentence
     al = aligner.align(cues, res["events"], tr.tolerance_ms(doc) / 1000)
     auto = event.get("autoAmounts", True) is not False  # the upload path estimates amounts itself; Dadi only verifies
     priors, katori = event.get("amountPriors"), event.get("katoriL")
     if priors is None and event.get("familyId"):  # the family's verified amounts so far, and the size of her katori
         priors, katori = (load_history or history.load)(event["familyId"])
-    quest = quest_builder.build_quest(event["questId"], event.get("title", "Untitled recipe"), doc, cues, res["events"],
+    title = (res.get("dish") or "").strip() or event.get("title", "Untitled recipe")  # the model names the dish; the upload name is a file id
+    quest = quest_builder.build_quest(event["questId"], title, doc, cues, res["events"],
                                       al, res["source"], "LIVE_UPLOAD", suggested=doc.get("suggestedCues", []),
                                       auto_amounts=auto, priors=priors,
                                       katori_l=float(katori or DEFAULT_KATORI_L))
@@ -210,6 +235,8 @@ def forge_quest(event: dict, _ctx=None, invoke_nova=None, make_invoker=None, loa
            "levels": len(quest["levels"]), "amountsToSeal": len(quest["andaaz"]) - len(estimated),
            "amountsEstimated": len(estimated), "autoPublished": bool(quest.get("autoPublished")),
            "lowConfidence": sum(1 for a in estimated if a["aiGuess"]["confidence"] == "low")}
+    if res.get("guardrailReplaced") is not None:
+        out["guardrailReplaced"] = res["guardrailReplaced"]
     if res["source"] != "nova":
         out["fallbackReason"] = reason or "AI unavailable; quest needs Keeper review"
     usage = getattr(invoke_nova, "last_usage", None)

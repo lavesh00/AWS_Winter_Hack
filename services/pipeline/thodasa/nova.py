@@ -118,6 +118,7 @@ class VisualEvent:
 @dataclass
 class NovaOutput:
     events: list[VisualEvent] = field(default_factory=list)
+    dish: str | None = None
 
     @classmethod
     def model_validate(cls, d) -> "NovaOutput":
@@ -125,7 +126,7 @@ class NovaOutput:
             raise ValidationError("events must be a list")
         if len(d["events"]) > 40:
             raise ValidationError("at most 40 events")
-        return cls([VisualEvent.parse(e) for e in d["events"]])
+        return cls([VisualEvent.parse(e) for e in d["events"]], _text(d.get("dish"), "dish", 0, 80))
 
 
 _FENCE = re.compile(r"^```(?:json)?\s*|\s*```$", re.M)
@@ -155,14 +156,23 @@ def build_prompt(transcript: dict, cues: list[dict]) -> str:
         + "\n".join(lines)
         + "\n\nPhrases flagged as vague by a rule-based detector:\n" + ("\n".join(flagged) or "(none)")
         + "\n\nList what the hands visibly do, in order. Reply with ONLY a JSON object: "
-          '{"events":[{"action":str,"startS":number,"endS":number,'
+          '{"dish":str|null,"events":[{"action":str,"startS":number,"endS":number,'
           '"category":"prep|add|stir|wait|serve|other","ingredient":str|null,'
           '"cue":str|null,"confidence":"low|medium|high"|null,"unknownReason":str|null,'
           '"amountHint":{"value":number,"unit":"tsp|tbsp|katori|ml|pinch|handful","confidence":"low|medium|high"}|null,'
           '"lookFor":str|null}]}.\n'
           "Rules: timestamps are seconds from the start of the clip and are approximate. "
+          "dish: the name of the recipe in plain English, for example \"Gajar ka halwa\" (null when you cannot tell). "
+          "action: ONE complete instruction a first-time cook can follow, in English, starting with a verb, naming the ingredient and the "
+          "vessel or tool when you can see it, for example \"Pour ghee into the kadhai\", \"Add the grated carrots\", "
+          "\"Stir on a low flame until the carrots change colour\", \"Turn off the gas\". Never a single word like \"add\" or \"stir\". "
+          "Make one event for each separate thing the hands do: one event per ingredient added (never two ingredients in one event), and "
+          "separate events for stirring, waiting, turning the flame off and serving. "
+          "ingredient: the name of what is being added in this event, null for steps that add nothing (stirring, waiting, serving). "
+          "category add means an ingredient goes into the pan or bowl. Stirring, chopping, grating and waiting are never add. "
           "For a step that ADDS an ingredient, estimate how much goes in from the hand, the spoon or bowl and how full it is, "
           "as amountHint (your best number with a kitchen unit; low confidence when you cannot see well; null when nothing is added). "
+          "Never give an amountHint for a step that adds nothing. "
           "lookFor: what the food visibly looks like at the END of this step (colour, texture, how much it has reduced), in plain words, "
           "only when you can see it; this is what a first-time cook should compare against. "
           "Never state a temperature, a cook time or a safety claim, and never say food is safe or done. "
@@ -181,7 +191,7 @@ def analyse(invoke: Callable[[str], str], transcript: dict, cues: list[dict],
         try:
             raw = invoke(ask)
             parsed = parse_model_json(raw, duration_s)
-            return {"source": "nova", "attempts": attempt, "events": [e.model_dump() for e in parsed.events]}
+            return {"source": "nova", "attempts": attempt, "events": [e.model_dump() for e in parsed.events], "dish": parsed.dish}
         except (ValueError, json.JSONDecodeError) as exc:  # noqa: PERF203
             error = str(exc).splitlines()[0][:200]
         except Exception as exc:  # throttling, timeouts: no point retrying the prompt
@@ -189,6 +199,24 @@ def analyse(invoke: Callable[[str], str], transcript: dict, cues: list[dict],
             break
     return {"source": "template", "attempts": 2, "reason": error,
             "events": template_events(transcript, cues)}
+
+
+def screen_events(events: list[dict], blocked: Callable[[str], bool]) -> tuple[list[dict], int]:
+    """Run the words the model wrote (action and lookFor) through a safety check before anything is built from them.
+
+    blocked(text) -> True when the check refuses the text. A refused action becomes the plain label of its category and a
+    refused lookFor is dropped, so a step is never lost and nothing the check refused reaches the family. If the check cannot
+    run, the caller treats it as refusing everything (fail closed). Returns (events, how many fields were replaced).
+    """
+    out, replaced = [], 0
+    for ev in events:
+        ev = dict(ev)
+        if ev.get("action") and blocked(ev["action"]):
+            ev["action"] = ev.get("category", "other"); replaced += 1   # a bare label: the builder turns it into "Add the <ingredient>"
+        if ev.get("lookFor") and blocked(ev["lookFor"]):
+            ev["lookFor"] = None; replaced += 1
+        out.append(ev)
+    return out, replaced
 
 
 SENTENCE_END = ("।", ".", "!", "?", "॥", "|")
