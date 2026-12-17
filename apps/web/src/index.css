@@ -1,0 +1,85 @@
+@import "tailwindcss";
+
+/* Kohra: the foggy window. Kadhai: the pan. Gajar and ghee: what is cooking.
+   Halwa red is stamp ink and nothing else. Cream exists only where it is literally paper. */
+@theme {
+  --color-kohra: #dde5e7;
+  --color-kohra-deep: #c4d0d3;
+  --color-kadhai: #1e2229;
+  --color-kadhai-soft: #3a414b;
+  --color-gajar: #ee6a12;
+  --color-ghee: #f4be3a;
+  --color-halwa: #a1271d;
+  --color-pudina: #256849;
+  --color-steel: #aeb8be;
+  --color-steel-deep: #7f8c94;
+  --color-paper: #fff8e8;
+
+  --font-display: "Yatra One", "Noto Sans Devanagari", serif;
+  --font-hand: "Kalam", "Noto Sans Devanagari", cursive;
+  --font-ui: "Mukta", "Noto Sans Devanagari", system-ui, sans-serif;
+}
+
+@layer base {
+html { background: var(--color-kohra); color: var(--color-kadhai); }
+body { font-family: var(--font-ui); font-size: 17px; line-height: 1.55; margin: 0; min-height: 100vh; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 400; letter-spacing: 0.005em; line-height: 1.12; margin: 0; }
+p { margin: 0; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--color-kadhai); outline-offset: 3px; border-radius: 4px; }
+}
+
+@layer components {
+/* The window: mullions behind the hero, like glass over a winter morning. */
+.window-panes {
+  background-image:
+    linear-gradient(to right, transparent calc(33.333% - 1px), var(--color-kohra-deep) calc(33.333% - 1px), var(--color-kohra-deep) 33.333%, transparent 33.333%),
+    linear-gradient(to right, transparent calc(66.666% - 1px), var(--color-kohra-deep) calc(66.666% - 1px), var(--color-kohra-deep) 66.666%, transparent 66.666%),
+    linear-gradient(to bottom, transparent calc(50% - 1px), var(--color-kohra-deep) calc(50% - 1px), var(--color-kohra-deep) 50%, transparent 50%);
+}
+
+/* Dadi's handwriting sits on ruled notebook paper. */
+.ruled {
+  background-color: var(--color-paper);
+  background-image: repeating-linear-gradient(to bottom, transparent 0 33px, #e4d6b3 33px 34px);
+  line-height: 34px;
+}
+
+/* Ticket stub: round notches cut into the sides. */
+.ticket {
+  --r: 9px;
+  -webkit-mask: radial-gradient(circle var(--r) at 0 50%, #0000 98%, #000) left / 51% 100% no-repeat,
+                radial-gradient(circle var(--r) at 100% 50%, #0000 98%, #000) right / 51% 100% no-repeat;
+          mask: radial-gradient(circle var(--r) at 0 50%, #0000 98%, #000) left / 51% 100% no-repeat,
+                radial-gradient(circle var(--r) at 100% 50%, #0000 98%, #000) right / 51% 100% no-repeat;
+}
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  min-height: 48px; padding: .5rem 1.25rem; border-radius: 999px; font-weight: 700; border: 2px solid var(--color-kadhai);
+  background: transparent; transition: transform .12s ease, background-color .12s ease;
+}
+.btn:hover:not(:disabled) { transform: translateY(-1px); }
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn:disabled { opacity: .45; cursor: not-allowed; border-style: dashed; }
+.btn-gajar { background: var(--color-gajar); }
+.btn-kadhai { background: var(--color-kadhai); color: var(--color-kohra); }
+.btn-ghost:hover:not(:disabled) { background: rgba(30, 34, 41, .08); }
+
+.chip {
+  display: inline-flex; align-items: center; gap: .35rem; padding: .1rem .65rem; border-radius: 999px;
+  font-size: .82rem; font-weight: 600; border: 1.5px solid currentColor; white-space: nowrap;
+}
+
+.steel-rim { box-shadow: inset 0 0 0 3px var(--color-steel), inset 0 0 0 5px var(--color-kohra), inset 0 0 0 6px var(--color-steel-deep); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+}
+
+@media print {
+  body { background: white; }
+  .no-print { display: none !important; }
+  .print-card { box-shadow: none !important; margin: 0 auto; }
+}
