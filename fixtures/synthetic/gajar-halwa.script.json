@@ -1,0 +1,133 @@
+{
+  "_note": "SCRIPTED SAMPLE. Written by the team as a stand-in for footage we have not filmed yet. Not a recording, not a real person's recipe. Replace with team-filmed, consented footage (feature M11) before the demo video.",
+  "videoId": "sample-gajar-halwa",
+  "title": "Gajar ka Halwa",
+  "titleHi": "गाजर का हलवा",
+  "durationS": 52,
+  "segments": [
+    {
+      "startS": 0.0,
+      "endS": 5.5,
+      "text": "देखो बेटा, पहले कड़ाही में थोड़ा सा घी डालो"
+    },
+    {
+      "startS": 5.5,
+      "endS": 11.0,
+      "text": "बस इतना, ज़्यादा नहीं, और अब गाजर डाल दो"
+    },
+    {
+      "startS": 11.0,
+      "endS": 24.0,
+      "text": "अब चलाती रहो, धीमी आँच पर, जब तक रंग न बदले"
+    },
+    {
+      "startS": 24.0,
+      "endS": 30.0,
+      "text": "फिर दूध डालो, एक कटोरी, और चलाते रहो"
+    },
+    {
+      "startS": 30.0,
+      "endS": 38.0,
+      "text": "अब चीनी डालो, अंदाज़ से, ज़्यादा मीठा नहीं करना"
+    },
+    {
+      "startS": 38.0,
+      "endS": 46.0,
+      "text": "चुटकी भर इलायची डालो और खुशबू आने तक भूनो"
+    },
+    {
+      "startS": 46.0,
+      "endS": 52.0,
+      "text": "बस ऐसे गाढ़ा होने तक चलाओ, फिर उतार लो, ऊपर से कुछ काजू डाल दो"
+    }
+  ],
+  "events": [
+    {
+      "action": "Pour ghee into the kadhai",
+      "startS": 0.5,
+      "endS": 5.0,
+      "category": "add",
+      "ingredient": "ghee",
+      "cue": "थोड़ा सा",
+      "confidence": "medium",
+      "amountHint": {
+        "value": 2,
+        "unit": "tbsp",
+        "confidence": "medium"
+      },
+      "lookFor": "ghee shimmering, not smoking"
+    },
+    {
+      "action": "Add grated carrots",
+      "startS": 6.0,
+      "endS": 10.5,
+      "category": "add",
+      "ingredient": "gajar",
+      "cue": "बस इतना",
+      "confidence": "medium",
+      "amountHint": {
+        "value": 1.5,
+        "unit": "katori",
+        "confidence": "medium"
+      },
+      "lookFor": "carrots softened and darker orange, the raw smell gone"
+    },
+    {
+      "action": "Stir carrots on low flame",
+      "startS": 11.5,
+      "endS": 23.5,
+      "category": "stir",
+      "ingredient": "gajar",
+      "cue": "चलाती रहो",
+      "confidence": "high",
+      "lookFor": "carrots softened and darker orange, the raw smell gone"
+    },
+    {
+      "action": "Pour in milk",
+      "startS": 24.5,
+      "endS": 29.5,
+      "category": "add",
+      "ingredient": "doodh",
+      "cue": "एक कटोरी",
+      "confidence": "medium",
+      "lookFor": "milk fully absorbed, mixture glossy"
+    },
+    {
+      "action": "Add sugar",
+      "startS": 30.5,
+      "endS": 37.5,
+      "category": "add",
+      "ingredient": "cheeni",
+      "cue": "अंदाज़ से",
+      "confidence": "medium",
+      "amountHint": {
+        "value": 3,
+        "unit": "tbsp",
+        "confidence": "low"
+      }
+    },
+    {
+      "action": "Add cardamom and stir",
+      "startS": 38.5,
+      "endS": 45.5,
+      "category": "stir",
+      "ingredient": "elaichi",
+      "cue": "चुटकी भर",
+      "confidence": "low",
+      "amountHint": {
+        "value": 0.25,
+        "unit": "tsp",
+        "confidence": "low"
+      }
+    },
+    {
+      "action": "Stir until thick, then take off the heat",
+      "startS": 46.5,
+      "endS": 51.5,
+      "category": "wait",
+      "ingredient": null,
+      "cue": "गाढ़ा होने तक",
+      "confidence": "medium"
+    }
+  ]
+}

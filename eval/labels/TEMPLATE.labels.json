@@ -1,0 +1,14 @@
+{
+  "schema": "thodasa.labels.v1",
+  "clipId": "REPLACE-with-the-video-id",
+  "labeller": "REPLACE-initials-of-the-person-who-watched-and-listened",
+  "provenance": "hand_labelled",
+  "referenceTranscript": "Optional. Type the words exactly as Dadi said them, to measure word error rate.",
+  "cues": [
+    { "cueId": "thoda_sa", "startS": 0.0, "endS": 0.0 }
+  ],
+  "alignments": [
+    { "cueId": "thoda_sa", "cueStartS": 0.0, "expect": "matched", "visualStartS": 0.0, "visualEndS": 0.0 },
+    { "cueId": "chutki_bhar", "cueStartS": 0.0, "expect": "speech_only" }
+  ]
+}
