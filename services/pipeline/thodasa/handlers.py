@@ -17,7 +17,7 @@ import time
 from pathlib import Path
 from urllib.parse import urlparse
 
-from . import aligner, lexicon, mp4meta, nova, quest_builder, suggest, transcript as tr
+from . import aligner, history, lexicon, mp4meta, nova, quest_builder, suggest, transcript as tr
 from .cost_guard import Config, CostGuardReject, decide
 from .measures import DEFAULT_KATORI_L
 
@@ -183,7 +183,7 @@ def _ai_invoker(event: dict, make_invoker=None):
                 guardrail_id=os.environ.get("GUARDRAIL_ID") or None), None
 
 
-def forge_quest(event: dict, _ctx=None, invoke_nova=None, make_invoker=None) -> dict:
+def forge_quest(event: dict, _ctx=None, invoke_nova=None, make_invoker=None, load_history=None) -> dict:
     """Visual analysis (optional) + deterministic align + quest build. Output: S3 URI of quest JSON."""
     doc = read_json(event["transcriptUri"])
     cues = doc.get("detectedCues") or lexicon.detect_cues(doc["words"])
@@ -197,10 +197,13 @@ def forge_quest(event: dict, _ctx=None, invoke_nova=None, make_invoker=None) -> 
         res = {"source": "template", "events": nova.template_events(doc, cues)}
     al = aligner.align(cues, res["events"], tr.tolerance_ms(doc) / 1000)
     auto = event.get("autoAmounts", True) is not False  # the upload path estimates amounts itself; Dadi only verifies
+    priors, katori = event.get("amountPriors"), event.get("katoriL")
+    if priors is None and event.get("familyId"):  # the family's verified amounts so far, and the size of her katori
+        priors, katori = (load_history or history.load)(event["familyId"])
     quest = quest_builder.build_quest(event["questId"], event.get("title", "Untitled recipe"), doc, cues, res["events"],
                                       al, res["source"], "LIVE_UPLOAD", suggested=doc.get("suggestedCues", []),
-                                      auto_amounts=auto, priors=event.get("amountPriors"),
-                                      katori_l=float(event.get("katoriL") or DEFAULT_KATORI_L))
+                                      auto_amounts=auto, priors=priors,
+                                      katori_l=float(katori or DEFAULT_KATORI_L))
     write_json(event["questUri"], quest)
     estimated = [a for a in quest["andaaz"] if a["status"] == "ai_estimated"]
     out = {"questUri": event["questUri"], "status": quest["status"], "visualSource": res["source"],
