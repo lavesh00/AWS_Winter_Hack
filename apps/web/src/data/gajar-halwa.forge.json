@@ -1,0 +1,58 @@
+[
+  {
+    "helper": "Munshi",
+    "service": "Transcribe",
+    "status": "fixture",
+    "ms": null,
+    "note": "scripted transcript used; no AWS call"
+  },
+  {
+    "helper": "Shabd-Khoji",
+    "service": "Lambda (lexicon + suggester)",
+    "status": "ran_local",
+    "ms": 29.91,
+    "note": "deterministic lexicon, then a pattern net for phrases it does not list"
+  },
+  {
+    "helper": "Nazar",
+    "service": "Bedrock Nova",
+    "status": "fixture",
+    "ms": null,
+    "note": "scripted visual events used; no AWS call"
+  },
+  {
+    "helper": "Jodi",
+    "service": "Lambda (aligner)",
+    "status": "ran_local",
+    "ms": 0.76,
+    "note": "deterministic aligner"
+  },
+  {
+    "helper": "Tola",
+    "service": "Lambda (amount estimator)",
+    "status": "ran_local",
+    "ms": null,
+    "note": "6 amounts estimated from speech, the video reading and a typical reading; timed inside Tijori"
+  },
+  {
+    "helper": "Sur",
+    "service": "Polly",
+    "status": "not_run",
+    "ms": null,
+    "note": "narration is generated after the Keeper publishes"
+  },
+  {
+    "helper": "Pehredar",
+    "service": "Bedrock Guardrails",
+    "status": "not_run",
+    "ms": null,
+    "note": "attached to live Bedrock calls only"
+  },
+  {
+    "helper": "Tijori",
+    "service": "Lambda (quest builder)",
+    "status": "ran_local",
+    "ms": 0.35,
+    "note": "levels, amounts (AI estimates when auto), publish gate"
+  }
+]

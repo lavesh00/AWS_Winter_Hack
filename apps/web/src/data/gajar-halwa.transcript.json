@@ -1,0 +1,831 @@
+{
+  "schema": "thodasa.transcript.v1",
+  "videoId": "sample-gajar-halwa",
+  "backend": "manual",
+  "language": "hi-IN",
+  "timing_granularity": "cue",
+  "durationMs": 52000,
+  "text": "देखो बेटा, पहले कड़ाही में थोड़ा सा घी डालो बस इतना, ज़्यादा नहीं, और अब गाजर डाल दो अब चलाती रहो, धीमी आँच पर, जब तक रंग न बदले फिर दूध डालो, एक कटोरी, और चलाते रहो अब चीनी डालो, अंदाज़ से, ज़्यादा मीठा नहीं करना चुटकी भर इलायची डालो और खुशबू आने तक भूनो बस ऐसे गाढ़ा होने तक चलाओ, फिर उतार लो, ऊपर से कुछ काजू डाल दो",
+  "words": [
+    {
+      "i": 0,
+      "text": "देखो",
+      "norm": "dekho",
+      "roman": "dekho",
+      "startMs": 0,
+      "endMs": 628,
+      "confidence": null
+    },
+    {
+      "i": 1,
+      "text": "बेटा,",
+      "norm": "bet",
+      "roman": "betaa,",
+      "startMs": 628,
+      "endMs": 1414,
+      "confidence": null
+    },
+    {
+      "i": 2,
+      "text": "पहले",
+      "norm": "pahale",
+      "roman": "pahale",
+      "startMs": 1414,
+      "endMs": 2042,
+      "confidence": null
+    },
+    {
+      "i": 3,
+      "text": "कड़ाही",
+      "norm": "kadahi",
+      "roman": "kadaahee",
+      "startMs": 2042,
+      "endMs": 2985,
+      "confidence": null
+    },
+    {
+      "i": 4,
+      "text": "में",
+      "norm": "men",
+      "roman": "men",
+      "startMs": 2985,
+      "endMs": 3457,
+      "confidence": null
+    },
+    {
+      "i": 5,
+      "text": "थोड़ा",
+      "norm": "thod",
+      "roman": "thodaa",
+      "startMs": 3457,
+      "endMs": 4242,
+      "confidence": null
+    },
+    {
+      "i": 6,
+      "text": "सा",
+      "norm": "sa",
+      "roman": "saa",
+      "startMs": 4242,
+      "endMs": 4557,
+      "confidence": null
+    },
+    {
+      "i": 7,
+      "text": "घी",
+      "norm": "ghi",
+      "roman": "ghee",
+      "startMs": 4557,
+      "endMs": 4871,
+      "confidence": null
+    },
+    {
+      "i": 8,
+      "text": "डालो",
+      "norm": "dalo",
+      "roman": "daalo",
+      "startMs": 4871,
+      "endMs": 5500,
+      "confidence": null
+    },
+    {
+      "i": 9,
+      "text": "बस",
+      "norm": "bas",
+      "roman": "bas",
+      "startMs": 5500,
+      "endMs": 5843,
+      "confidence": null
+    },
+    {
+      "i": 10,
+      "text": "इतना,",
+      "norm": "itan",
+      "roman": "itanaa,",
+      "startMs": 5843,
+      "endMs": 6703,
+      "confidence": null
+    },
+    {
+      "i": 11,
+      "text": "ज़्यादा",
+      "norm": "jyad",
+      "roman": "jyaadaa",
+      "startMs": 6703,
+      "endMs": 7906,
+      "confidence": null
+    },
+    {
+      "i": 12,
+      "text": "नहीं,",
+      "norm": "nahin",
+      "roman": "naheen,",
+      "startMs": 7906,
+      "endMs": 8765,
+      "confidence": null
+    },
+    {
+      "i": 13,
+      "text": "और",
+      "norm": "aur",
+      "roman": "aur",
+      "startMs": 8765,
+      "endMs": 9109,
+      "confidence": null
+    },
+    {
+      "i": 14,
+      "text": "अब",
+      "norm": "ab",
+      "roman": "ab",
+      "startMs": 9109,
+      "endMs": 9453,
+      "confidence": null
+    },
+    {
+      "i": 15,
+      "text": "गाजर",
+      "norm": "gajar",
+      "roman": "gaajar",
+      "startMs": 9453,
+      "endMs": 10140,
+      "confidence": null
+    },
+    {
+      "i": 16,
+      "text": "डाल",
+      "norm": "dal",
+      "roman": "daal",
+      "startMs": 10140,
+      "endMs": 10656,
+      "confidence": null
+    },
+    {
+      "i": 17,
+      "text": "दो",
+      "norm": "do",
+      "roman": "do",
+      "startMs": 10656,
+      "endMs": 11000,
+      "confidence": null
+    },
+    {
+      "i": 18,
+      "text": "अब",
+      "norm": "ab",
+      "roman": "ab",
+      "startMs": 11000,
+      "endMs": 11787,
+      "confidence": null
+    },
+    {
+      "i": 19,
+      "text": "चलाती",
+      "norm": "chalati",
+      "roman": "chalaatee",
+      "startMs": 11787,
+      "endMs": 13757,
+      "confidence": null
+    },
+    {
+      "i": 20,
+      "text": "रहो,",
+      "norm": "raho",
+      "roman": "raho,",
+      "startMs": 13757,
+      "endMs": 15333,
+      "confidence": null
+    },
+    {
+      "i": 21,
+      "text": "धीमी",
+      "norm": "dhimi",
+      "roman": "dheemee",
+      "startMs": 15333,
+      "endMs": 16909,
+      "confidence": null
+    },
+    {
+      "i": 22,
+      "text": "आँच",
+      "norm": "anch",
+      "roman": "aanch",
+      "startMs": 16909,
+      "endMs": 18090,
+      "confidence": null
+    },
+    {
+      "i": 23,
+      "text": "पर,",
+      "norm": "par",
+      "roman": "par,",
+      "startMs": 18090,
+      "endMs": 19272,
+      "confidence": null
+    },
+    {
+      "i": 24,
+      "text": "जब",
+      "norm": "jab",
+      "roman": "jab",
+      "startMs": 19272,
+      "endMs": 20060,
+      "confidence": null
+    },
+    {
+      "i": 25,
+      "text": "तक",
+      "norm": "tak",
+      "roman": "tak",
+      "startMs": 20060,
+      "endMs": 20848,
+      "confidence": null
+    },
+    {
+      "i": 26,
+      "text": "रंग",
+      "norm": "rang",
+      "roman": "rang",
+      "startMs": 20848,
+      "endMs": 22030,
+      "confidence": null
+    },
+    {
+      "i": 27,
+      "text": "न",
+      "norm": "na",
+      "roman": "na",
+      "startMs": 22030,
+      "endMs": 22424,
+      "confidence": null
+    },
+    {
+      "i": 28,
+      "text": "बदले",
+      "norm": "badale",
+      "roman": "badale",
+      "startMs": 22424,
+      "endMs": 24000,
+      "confidence": null
+    },
+    {
+      "i": 29,
+      "text": "फिर",
+      "norm": "fir",
+      "roman": "phir",
+      "startMs": 24000,
+      "endMs": 24620,
+      "confidence": null
+    },
+    {
+      "i": 30,
+      "text": "दूध",
+      "norm": "dudh",
+      "roman": "doodh",
+      "startMs": 24620,
+      "endMs": 25241,
+      "confidence": null
+    },
+    {
+      "i": 31,
+      "text": "डालो,",
+      "norm": "dalo",
+      "roman": "daalo,",
+      "startMs": 25241,
+      "endMs": 26275,
+      "confidence": null
+    },
+    {
+      "i": 32,
+      "text": "एक",
+      "norm": "ek",
+      "roman": "ek",
+      "startMs": 26275,
+      "endMs": 26689,
+      "confidence": null
+    },
+    {
+      "i": 33,
+      "text": "कटोरी,",
+      "norm": "katori",
+      "roman": "katoree,",
+      "startMs": 26689,
+      "endMs": 27931,
+      "confidence": null
+    },
+    {
+      "i": 34,
+      "text": "और",
+      "norm": "aur",
+      "roman": "aur",
+      "startMs": 27931,
+      "endMs": 28344,
+      "confidence": null
+    },
+    {
+      "i": 35,
+      "text": "चलाते",
+      "norm": "chalate",
+      "roman": "chalaate",
+      "startMs": 28344,
+      "endMs": 29379,
+      "confidence": null
+    },
+    {
+      "i": 36,
+      "text": "रहो",
+      "norm": "raho",
+      "roman": "raho",
+      "startMs": 29379,
+      "endMs": 30000,
+      "confidence": null
+    },
+    {
+      "i": 37,
+      "text": "अब",
+      "norm": "ab",
+      "roman": "ab",
+      "startMs": 30000,
+      "endMs": 30410,
+      "confidence": null
+    },
+    {
+      "i": 38,
+      "text": "चीनी",
+      "norm": "chini",
+      "roman": "cheenee",
+      "startMs": 30410,
+      "endMs": 31230,
+      "confidence": null
+    },
+    {
+      "i": 39,
+      "text": "डालो,",
+      "norm": "dalo",
+      "roman": "daalo,",
+      "startMs": 31230,
+      "endMs": 32256,
+      "confidence": null
+    },
+    {
+      "i": 40,
+      "text": "अंदाज़",
+      "norm": "andaj",
+      "roman": "andaaj",
+      "startMs": 32256,
+      "endMs": 33487,
+      "confidence": null
+    },
+    {
+      "i": 41,
+      "text": "से,",
+      "norm": "se",
+      "roman": "se,",
+      "startMs": 33487,
+      "endMs": 34102,
+      "confidence": null
+    },
+    {
+      "i": 42,
+      "text": "ज़्यादा",
+      "norm": "jyad",
+      "roman": "jyaadaa",
+      "startMs": 34102,
+      "endMs": 35538,
+      "confidence": null
+    },
+    {
+      "i": 43,
+      "text": "मीठा",
+      "norm": "mith",
+      "roman": "meethaa",
+      "startMs": 35538,
+      "endMs": 36358,
+      "confidence": null
+    },
+    {
+      "i": 44,
+      "text": "नहीं",
+      "norm": "nahin",
+      "roman": "naheen",
+      "startMs": 36358,
+      "endMs": 37179,
+      "confidence": null
+    },
+    {
+      "i": 45,
+      "text": "करना",
+      "norm": "karan",
+      "roman": "karanaa",
+      "startMs": 37179,
+      "endMs": 38000,
+      "confidence": null
+    },
+    {
+      "i": 46,
+      "text": "चुटकी",
+      "norm": "chutaki",
+      "roman": "chutakee",
+      "startMs": 38000,
+      "endMs": 39212,
+      "confidence": null
+    },
+    {
+      "i": 47,
+      "text": "भर",
+      "norm": "bhar",
+      "roman": "bhar",
+      "startMs": 39212,
+      "endMs": 39696,
+      "confidence": null
+    },
+    {
+      "i": 48,
+      "text": "इलायची",
+      "norm": "ilayachi",
+      "roman": "ilaayachee",
+      "startMs": 39696,
+      "endMs": 41151,
+      "confidence": null
+    },
+    {
+      "i": 49,
+      "text": "डालो",
+      "norm": "dalo",
+      "roman": "daalo",
+      "startMs": 41151,
+      "endMs": 42121,
+      "confidence": null
+    },
+    {
+      "i": 50,
+      "text": "और",
+      "norm": "aur",
+      "roman": "aur",
+      "startMs": 42121,
+      "endMs": 42606,
+      "confidence": null
+    },
+    {
+      "i": 51,
+      "text": "खुशबू",
+      "norm": "khushabu",
+      "roman": "khushaboo",
+      "startMs": 42606,
+      "endMs": 43818,
+      "confidence": null
+    },
+    {
+      "i": 52,
+      "text": "आने",
+      "norm": "ane",
+      "roman": "aane",
+      "startMs": 43818,
+      "endMs": 44545,
+      "confidence": null
+    },
+    {
+      "i": 53,
+      "text": "तक",
+      "norm": "tak",
+      "roman": "tak",
+      "startMs": 44545,
+      "endMs": 45030,
+      "confidence": null
+    },
+    {
+      "i": 54,
+      "text": "भूनो",
+      "norm": "bhuno",
+      "roman": "bhoono",
+      "startMs": 45030,
+      "endMs": 46000,
+      "confidence": null
+    },
+    {
+      "i": 55,
+      "text": "बस",
+      "norm": "bas",
+      "roman": "bas",
+      "startMs": 46000,
+      "endMs": 46250,
+      "confidence": null
+    },
+    {
+      "i": 56,
+      "text": "ऐसे",
+      "norm": "aise",
+      "roman": "aise",
+      "startMs": 46250,
+      "endMs": 46625,
+      "confidence": null
+    },
+    {
+      "i": 57,
+      "text": "गाढ़ा",
+      "norm": "gadh",
+      "roman": "gaadhaa",
+      "startMs": 46625,
+      "endMs": 47250,
+      "confidence": null
+    },
+    {
+      "i": 58,
+      "text": "होने",
+      "norm": "hone",
+      "roman": "hone",
+      "startMs": 47250,
+      "endMs": 47750,
+      "confidence": null
+    },
+    {
+      "i": 59,
+      "text": "तक",
+      "norm": "tak",
+      "roman": "tak",
+      "startMs": 47750,
+      "endMs": 48000,
+      "confidence": null
+    },
+    {
+      "i": 60,
+      "text": "चलाओ,",
+      "norm": "chalao",
+      "roman": "chalaao,",
+      "startMs": 48000,
+      "endMs": 48625,
+      "confidence": null
+    },
+    {
+      "i": 61,
+      "text": "फिर",
+      "norm": "fir",
+      "roman": "phir",
+      "startMs": 48625,
+      "endMs": 49000,
+      "confidence": null
+    },
+    {
+      "i": 62,
+      "text": "उतार",
+      "norm": "utar",
+      "roman": "utaar",
+      "startMs": 49000,
+      "endMs": 49500,
+      "confidence": null
+    },
+    {
+      "i": 63,
+      "text": "लो,",
+      "norm": "lo",
+      "roman": "lo,",
+      "startMs": 49500,
+      "endMs": 49875,
+      "confidence": null
+    },
+    {
+      "i": 64,
+      "text": "ऊपर",
+      "norm": "upar",
+      "roman": "oopar",
+      "startMs": 49875,
+      "endMs": 50250,
+      "confidence": null
+    },
+    {
+      "i": 65,
+      "text": "से",
+      "norm": "se",
+      "roman": "se",
+      "startMs": 50250,
+      "endMs": 50500,
+      "confidence": null
+    },
+    {
+      "i": 66,
+      "text": "कुछ",
+      "norm": "kuch",
+      "roman": "kuchh",
+      "startMs": 50500,
+      "endMs": 50875,
+      "confidence": null
+    },
+    {
+      "i": 67,
+      "text": "काजू",
+      "norm": "kaju",
+      "roman": "kaajoo",
+      "startMs": 50875,
+      "endMs": 51375,
+      "confidence": null
+    },
+    {
+      "i": 68,
+      "text": "डाल",
+      "norm": "dal",
+      "roman": "daal",
+      "startMs": 51375,
+      "endMs": 51750,
+      "confidence": null
+    },
+    {
+      "i": 69,
+      "text": "दो",
+      "norm": "do",
+      "roman": "do",
+      "startMs": 51750,
+      "endMs": 52000,
+      "confidence": null
+    }
+  ],
+  "segments": [
+    {
+      "startMs": 0,
+      "endMs": 5500,
+      "text": "देखो बेटा, पहले कड़ाही में थोड़ा सा घी डालो"
+    },
+    {
+      "startMs": 5500,
+      "endMs": 11000,
+      "text": "बस इतना, ज़्यादा नहीं, और अब गाजर डाल दो"
+    },
+    {
+      "startMs": 11000,
+      "endMs": 24000,
+      "text": "अब चलाती रहो, धीमी आँच पर, जब तक रंग न बदले"
+    },
+    {
+      "startMs": 24000,
+      "endMs": 30000,
+      "text": "फिर दूध डालो, एक कटोरी, और चलाते रहो"
+    },
+    {
+      "startMs": 30000,
+      "endMs": 38000,
+      "text": "अब चीनी डालो, अंदाज़ से, ज़्यादा मीठा नहीं करना"
+    },
+    {
+      "startMs": 38000,
+      "endMs": 46000,
+      "text": "चुटकी भर इलायची डालो और खुशबू आने तक भूनो"
+    },
+    {
+      "startMs": 46000,
+      "endMs": 52000,
+      "text": "बस ऐसे गाढ़ा होने तक चलाओ, फिर उतार लो, ऊपर से कुछ काजू डाल दो"
+    }
+  ],
+  "detectedCues": [
+    {
+      "cueId": "thoda_sa",
+      "kind": "quantity",
+      "text": "थोड़ा सा",
+      "wordIndexStart": 5,
+      "wordIndexEnd": 6,
+      "startMs": 3457,
+      "endMs": 4557,
+      "match": "exact"
+    },
+    {
+      "cueId": "bas_itna",
+      "kind": "quantity",
+      "text": "बस इतना",
+      "wordIndexStart": 9,
+      "wordIndexEnd": 10,
+      "startMs": 5500,
+      "endMs": 6703,
+      "match": "exact"
+    },
+    {
+      "cueId": "chalati_raho",
+      "kind": "pace",
+      "text": "चलाती रहो",
+      "wordIndexStart": 19,
+      "wordIndexEnd": 20,
+      "startMs": 11787,
+      "endMs": 15333,
+      "match": "exact"
+    },
+    {
+      "cueId": "dheemi_aanch",
+      "kind": "pace",
+      "text": "धीमी आँच पर",
+      "wordIndexStart": 21,
+      "wordIndexEnd": 23,
+      "startMs": 15333,
+      "endMs": 19272,
+      "match": "exact"
+    },
+    {
+      "cueId": "jab_tak_rang",
+      "kind": "doneness",
+      "text": "जब तक रंग न बदले",
+      "wordIndexStart": 24,
+      "wordIndexEnd": 28,
+      "startMs": 19272,
+      "endMs": 24000,
+      "match": "exact"
+    },
+    {
+      "cueId": "ek_katori",
+      "kind": "quantity",
+      "text": "एक कटोरी",
+      "wordIndexStart": 32,
+      "wordIndexEnd": 33,
+      "startMs": 26275,
+      "endMs": 27931,
+      "match": "exact"
+    },
+    {
+      "cueId": "chalati_raho",
+      "kind": "pace",
+      "text": "चलाते रहो",
+      "wordIndexStart": 35,
+      "wordIndexEnd": 36,
+      "startMs": 28344,
+      "endMs": 30000,
+      "match": "exact"
+    },
+    {
+      "cueId": "andaaz_se",
+      "kind": "quantity",
+      "text": "अंदाज़ से",
+      "wordIndexStart": 40,
+      "wordIndexEnd": 41,
+      "startMs": 32256,
+      "endMs": 34102,
+      "match": "exact"
+    },
+    {
+      "cueId": "chutki_bhar",
+      "kind": "quantity",
+      "text": "चुटकी भर",
+      "wordIndexStart": 46,
+      "wordIndexEnd": 47,
+      "startMs": 38000,
+      "endMs": 39696,
+      "match": "exact"
+    },
+    {
+      "cueId": "khushboo",
+      "kind": "doneness",
+      "text": "खुशबू आने तक",
+      "wordIndexStart": 51,
+      "wordIndexEnd": 53,
+      "startMs": 42606,
+      "endMs": 45030,
+      "match": "exact"
+    },
+    {
+      "cueId": "bhuno",
+      "kind": "pace",
+      "text": "भूनो",
+      "wordIndexStart": 54,
+      "wordIndexEnd": 54,
+      "startMs": 45030,
+      "endMs": 46000,
+      "match": "exact"
+    },
+    {
+      "cueId": "aise",
+      "kind": "reference",
+      "text": "ऐसे",
+      "wordIndexStart": 56,
+      "wordIndexEnd": 56,
+      "startMs": 46250,
+      "endMs": 46625,
+      "match": "exact"
+    },
+    {
+      "cueId": "gaadha",
+      "kind": "doneness",
+      "text": "गाढ़ा होने तक",
+      "wordIndexStart": 57,
+      "wordIndexEnd": 59,
+      "startMs": 46625,
+      "endMs": 48000,
+      "match": "exact"
+    }
+  ],
+  "cost": {
+    "estimateUsd": 0.0,
+    "billedSeconds": 0
+  },
+  "warnings": [
+    "word times interpolated; aligner tolerance widened to +/-1.5 s",
+    "scripted sample: transcript was written, not recorded"
+  ],
+  "suggestedCues": [
+    {
+      "text": "कुछ काजू",
+      "kind": "quantity",
+      "pattern": "opener_noun",
+      "reason": "a vague quantity word followed by what it measures",
+      "wordIndexStart": 66,
+      "wordIndexEnd": 67,
+      "startMs": 50500,
+      "endMs": 51375,
+      "suggestedLadder": "spoon"
+    }
+  ]
+}

@@ -1,0 +1,507 @@
+{
+  "questId": "q-sample-gajar-halwa",
+  "title": "Gajar ka Halwa",
+  "levels": [
+    {
+      "n": 1,
+      "title": "Pour ghee into the kadhai",
+      "instruction": "Pour ghee into the kadhai",
+      "category": "add",
+      "ingredient": "ghee",
+      "quote": "देखो बेटा, पहले कड़ाही में थोड़ा सा घी डालो",
+      "audioRange": {
+        "startS": 3.457,
+        "endS": 4.557
+      },
+      "visualRange": {
+        "startS": 0.5,
+        "endS": 5.0
+      },
+      "clip": {
+        "startS": 0.0,
+        "endS": 5.5
+      },
+      "timerSec": null,
+      "timerSource": null,
+      "andaazRefs": [
+        "a01"
+      ],
+      "checkpoint": {
+        "cueId": "visual",
+        "text": "ghee shimmering, not smoking",
+        "label": "visual match hint"
+      },
+      "reviewReasons": [
+        "amount needs Dadi's seal"
+      ],
+      "status": "needs_review"
+    },
+    {
+      "n": 2,
+      "title": "Add grated carrots",
+      "instruction": "Add grated carrots",
+      "category": "add",
+      "ingredient": "gajar",
+      "quote": "बस इतना, ज़्यादा नहीं, और अब गाजर डाल दो",
+      "audioRange": {
+        "startS": 5.5,
+        "endS": 6.703
+      },
+      "visualRange": {
+        "startS": 6.0,
+        "endS": 10.5
+      },
+      "clip": {
+        "startS": 5.5,
+        "endS": 11.0
+      },
+      "timerSec": null,
+      "timerSource": null,
+      "andaazRefs": [
+        "a02"
+      ],
+      "checkpoint": {
+        "cueId": "visual",
+        "text": "carrots softened and darker orange, the raw smell gone",
+        "label": "visual match hint"
+      },
+      "reviewReasons": [
+        "amount needs Dadi's seal"
+      ],
+      "status": "needs_review"
+    },
+    {
+      "n": 3,
+      "title": "Stir carrots on low flame",
+      "instruction": "Stir carrots on low flame",
+      "category": "stir",
+      "ingredient": "gajar",
+      "quote": "अब चलाती रहो, धीमी आँच पर, जब तक रंग न बदले",
+      "audioRange": {
+        "startS": 11.787,
+        "endS": 24.0
+      },
+      "visualRange": {
+        "startS": 11.5,
+        "endS": 23.5
+      },
+      "clip": {
+        "startS": 11.0,
+        "endS": 24.0
+      },
+      "timerSec": 12,
+      "timerSource": "dadi_step_length",
+      "andaazRefs": [],
+      "checkpoint": {
+        "cueId": "jab_tak_rang",
+        "text": "जब तक रंग न बदले",
+        "label": "visual match hint",
+        "seen": "carrots softened and darker orange, the raw smell gone"
+      },
+      "reviewReasons": [],
+      "status": "ready"
+    },
+    {
+      "n": 4,
+      "title": "Pour in milk",
+      "instruction": "Pour in milk",
+      "category": "add",
+      "ingredient": "doodh",
+      "quote": "फिर दूध डालो, एक कटोरी, और चलाते रहो",
+      "audioRange": {
+        "startS": 26.275,
+        "endS": 30.0
+      },
+      "visualRange": {
+        "startS": 24.5,
+        "endS": 29.5
+      },
+      "clip": {
+        "startS": 24.0,
+        "endS": 30.0
+      },
+      "timerSec": null,
+      "timerSource": null,
+      "andaazRefs": [
+        "a03"
+      ],
+      "checkpoint": {
+        "cueId": "visual",
+        "text": "milk fully absorbed, mixture glossy",
+        "label": "visual match hint"
+      },
+      "reviewReasons": [
+        "amount needs Dadi's seal"
+      ],
+      "status": "needs_review"
+    },
+    {
+      "n": 5,
+      "title": "Add sugar",
+      "instruction": "Add sugar",
+      "category": "add",
+      "ingredient": "cheeni",
+      "quote": "अब चीनी डालो, अंदाज़ से, ज़्यादा मीठा नहीं करना",
+      "audioRange": {
+        "startS": 32.256,
+        "endS": 34.102
+      },
+      "visualRange": {
+        "startS": 30.5,
+        "endS": 37.5
+      },
+      "clip": {
+        "startS": 30.0,
+        "endS": 38.0
+      },
+      "timerSec": null,
+      "timerSource": null,
+      "andaazRefs": [
+        "a04"
+      ],
+      "checkpoint": null,
+      "reviewReasons": [
+        "amount needs Dadi's seal"
+      ],
+      "status": "needs_review"
+    },
+    {
+      "n": 6,
+      "title": "Add cardamom and stir",
+      "instruction": "Add cardamom and stir",
+      "category": "stir",
+      "ingredient": "elaichi",
+      "quote": "चुटकी भर इलायची डालो और खुशबू आने तक भूनो",
+      "audioRange": {
+        "startS": 38.0,
+        "endS": 46.0
+      },
+      "visualRange": {
+        "startS": 38.5,
+        "endS": 45.5
+      },
+      "clip": {
+        "startS": 38.0,
+        "endS": 46.0
+      },
+      "timerSec": null,
+      "timerSource": null,
+      "andaazRefs": [
+        "a05"
+      ],
+      "checkpoint": {
+        "cueId": "khushboo",
+        "text": "खुशबू आने तक",
+        "label": "visual match hint"
+      },
+      "reviewReasons": [
+        "amount needs Dadi's seal"
+      ],
+      "status": "needs_review"
+    },
+    {
+      "n": 7,
+      "title": "Stir until thick, then take off the heat",
+      "instruction": "Stir until thick, then take off the heat",
+      "category": "wait",
+      "ingredient": null,
+      "quote": "बस ऐसे गाढ़ा होने तक चलाओ, फिर उतार लो, ऊपर से कुछ काजू डाल दो",
+      "audioRange": {
+        "startS": 46.25,
+        "endS": 48.0
+      },
+      "visualRange": {
+        "startS": 46.5,
+        "endS": 51.5
+      },
+      "clip": {
+        "startS": 46.0,
+        "endS": 52.0
+      },
+      "timerSec": null,
+      "timerSource": null,
+      "andaazRefs": [],
+      "checkpoint": {
+        "cueId": "gaadha",
+        "text": "गाढ़ा होने तक",
+        "label": "visual match hint"
+      },
+      "reviewReasons": [],
+      "status": "ready"
+    }
+  ],
+  "andaaz": [
+    {
+      "id": "a01",
+      "n": 1,
+      "cueId": "thoda_sa",
+      "spokenPhrase": "थोड़ा सा",
+      "quote": "देखो बेटा, पहले कड़ाही में थोड़ा सा घी डालो",
+      "audioRange": {
+        "startS": 3.457,
+        "endS": 4.557
+      },
+      "visualRange": {
+        "startS": 0.5,
+        "endS": 5.0
+      },
+      "ingredient": "ghee",
+      "ladderKind": "spoon",
+      "ladder": [
+        {
+          "id": "r1",
+          "label": "½ tbsp",
+          "value": 0.5,
+          "unit": "tbsp"
+        },
+        {
+          "id": "r2",
+          "label": "1 tbsp",
+          "value": 1,
+          "unit": "tbsp"
+        },
+        {
+          "id": "r3",
+          "label": "2 tbsp",
+          "value": 2,
+          "unit": "tbsp"
+        },
+        {
+          "id": "r4",
+          "label": "4 tbsp",
+          "value": 4,
+          "unit": "tbsp"
+        }
+      ],
+      "aiGuess": null,
+      "keeperSealed": null,
+      "status": "needs_seal",
+      "levelN": 1,
+      "origin": "lexicon"
+    },
+    {
+      "id": "a02",
+      "n": 2,
+      "cueId": "bas_itna",
+      "spokenPhrase": "बस इतना",
+      "quote": "बस इतना, ज़्यादा नहीं, और अब गाजर डाल दो",
+      "audioRange": {
+        "startS": 5.5,
+        "endS": 6.703
+      },
+      "visualRange": {
+        "startS": 6.0,
+        "endS": 10.5
+      },
+      "ingredient": "gajar",
+      "ladderKind": "katori",
+      "ladder": [
+        {
+          "id": "r1",
+          "label": "½ katori",
+          "value": 0.5,
+          "unit": "katori"
+        },
+        {
+          "id": "r2",
+          "label": "1 katori",
+          "value": 1,
+          "unit": "katori"
+        },
+        {
+          "id": "r3",
+          "label": "1½ katori",
+          "value": 1.5,
+          "unit": "katori"
+        },
+        {
+          "id": "r4",
+          "label": "2 katori",
+          "value": 2,
+          "unit": "katori"
+        }
+      ],
+      "aiGuess": null,
+      "keeperSealed": null,
+      "status": "needs_seal",
+      "levelN": 2,
+      "origin": "lexicon"
+    },
+    {
+      "id": "a03",
+      "n": 3,
+      "cueId": "ek_katori",
+      "spokenPhrase": "एक कटोरी",
+      "quote": "फिर दूध डालो, एक कटोरी, और चलाते रहो",
+      "audioRange": {
+        "startS": 26.275,
+        "endS": 27.931
+      },
+      "visualRange": {
+        "startS": 24.5,
+        "endS": 29.5
+      },
+      "ingredient": "doodh",
+      "ladderKind": "katori",
+      "ladder": [
+        {
+          "id": "r1",
+          "label": "½ katori",
+          "value": 0.5,
+          "unit": "katori"
+        },
+        {
+          "id": "r2",
+          "label": "1 katori",
+          "value": 1,
+          "unit": "katori"
+        },
+        {
+          "id": "r3",
+          "label": "1½ katori",
+          "value": 1.5,
+          "unit": "katori"
+        },
+        {
+          "id": "r4",
+          "label": "2 katori",
+          "value": 2,
+          "unit": "katori"
+        }
+      ],
+      "aiGuess": null,
+      "keeperSealed": null,
+      "status": "needs_seal",
+      "levelN": 4,
+      "origin": "lexicon"
+    },
+    {
+      "id": "a04",
+      "n": 4,
+      "cueId": "andaaz_se",
+      "spokenPhrase": "अंदाज़ से",
+      "quote": "अब चीनी डालो, अंदाज़ से, ज़्यादा मीठा नहीं करना",
+      "audioRange": {
+        "startS": 32.256,
+        "endS": 34.102
+      },
+      "visualRange": {
+        "startS": 30.5,
+        "endS": 37.5
+      },
+      "ingredient": "cheeni",
+      "ladderKind": "spoon",
+      "ladder": [
+        {
+          "id": "r1",
+          "label": "½ tbsp",
+          "value": 0.5,
+          "unit": "tbsp"
+        },
+        {
+          "id": "r2",
+          "label": "1 tbsp",
+          "value": 1,
+          "unit": "tbsp"
+        },
+        {
+          "id": "r3",
+          "label": "2 tbsp",
+          "value": 2,
+          "unit": "tbsp"
+        },
+        {
+          "id": "r4",
+          "label": "4 tbsp",
+          "value": 4,
+          "unit": "tbsp"
+        }
+      ],
+      "aiGuess": null,
+      "keeperSealed": null,
+      "status": "needs_seal",
+      "levelN": 5,
+      "origin": "lexicon"
+    },
+    {
+      "id": "a05",
+      "n": 5,
+      "cueId": "chutki_bhar",
+      "spokenPhrase": "चुटकी भर",
+      "quote": "चुटकी भर इलायची डालो और खुशबू आने तक भूनो",
+      "audioRange": {
+        "startS": 38.0,
+        "endS": 39.696
+      },
+      "visualRange": {
+        "startS": 38.5,
+        "endS": 45.5
+      },
+      "ingredient": "elaichi",
+      "ladderKind": "pinch",
+      "ladder": [
+        {
+          "id": "r1",
+          "label": "⅛ tsp",
+          "value": 0.125,
+          "unit": "tsp"
+        },
+        {
+          "id": "r2",
+          "label": "¼ tsp",
+          "value": 0.25,
+          "unit": "tsp"
+        },
+        {
+          "id": "r3",
+          "label": "½ tsp",
+          "value": 0.5,
+          "unit": "tsp"
+        },
+        {
+          "id": "r4",
+          "label": "1 tsp",
+          "value": 1,
+          "unit": "tsp"
+        }
+      ],
+      "aiGuess": null,
+      "keeperSealed": null,
+      "status": "needs_seal",
+      "levelN": 6,
+      "origin": "lexicon"
+    }
+  ],
+  "candidates": [
+    {
+      "id": "c01",
+      "text": "कुछ काजू",
+      "pattern": "opener_noun",
+      "reason": "a vague quantity word followed by what it measures",
+      "quote": "बस ऐसे गाढ़ा होने तक चलाओ, फिर उतार लो, ऊपर से कुछ काजू डाल दो",
+      "audioRange": {
+        "startS": 50.5,
+        "endS": 51.375
+      },
+      "levelN": 7,
+      "suggestedLadder": "spoon",
+      "status": "suggested",
+      "addedAs": null
+    }
+  ],
+  "schema": "thodasa.quest.v1",
+  "titleHi": "गाजर का हलवा",
+  "sourceType": "CURATED_SAMPLE",
+  "scripted": true,
+  "provenance": {
+    "transcriptBackend": "manual",
+    "timingGranularity": "cue",
+    "visualSource": "manual"
+  },
+  "warnings": [
+    "word times interpolated; aligner tolerance widened to +/-1.5 s",
+    "scripted sample: transcript was written, not recorded"
+  ],
+  "status": "needs_review",
+  "revision": 1
+}
