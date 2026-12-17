@@ -11,6 +11,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import thodasa.api.engine.Json;
 import thodasa.api.http.Ctx;
+import thodasa.api.http.Http;
 
 /** The automated path: a quest the pipeline published with AI-estimated amounts, Dadi's verification, the arcade and the agreement measure. */
 class ApiArcadeTest {
@@ -200,5 +201,75 @@ class ApiArcadeTest {
         assertEquals(400, h.call(DADI, "POST", "/quests/" + Q + "/andaaz/a01/seal", null).status()); // nothing to confirm
         h.ok(h.call(DADI, "POST", "/quests/" + Q + "/andaaz/a01/seal", Map.of("rungId", "r2")));
         assertEquals("sealed", h.ok(h.call(DADI, "GET", "/quests/" + Q, null)).get("andaaz").get(0).at("/keeperSealed/via").asText());
+    }
+
+    // ---- the first real clip: amounts hung on stirring, and levels called just "add" ---------------------------------
+
+    /** Turn the sample's first step into a stir that someone hung an amount on, the way the real clip's quest ended up. */
+    static Harness stirWithAnAmount() { return stirWithAnAmount(true); }
+
+    static Harness stirWithAnAmount(boolean published) {
+        Harness h = autoQuest();
+        Ctx.QuestDoc d = h.ctx.loadQuest("demo", Q);
+        ObjectNode q = d.quest().deepCopy();
+        ObjectNode l = (ObjectNode) q.get("levels").get(0);
+        l.put("category", "stir");
+        l.put("title", "stir"); l.put("instruction", "stir"); l.putNull("ingredient");
+        if (!published) { q.put("status", "ready"); q.put("autoPublished", false); } // still being reviewed, so the Keeper may edit it
+        h.store.transact(List.of(h.ctx.saveQuest("demo", Q, d, q)));
+        return h;
+    }
+
+    @Test void aStepThatOnlyStirsIsNeverAPourEvenIfAnAmountWasHungOnIt() {
+        Harness h = stirWithAnAmount();
+        JsonNode first = arcade(h, RIYA).get("stages").get(0);
+        assertEquals("stir", first.get("kind").asText());
+        assertEquals(0, first.get("pours").size());
+        // and finishing does not ask for a pour nobody can see
+        pourAll(h, RIYA, 0.5);
+        assertEquals(200, h.call(RIYA, "POST", "/quests/" + Q + "/arcade/finish", Map.of()).status());
+    }
+
+    @Test void aBareVerbFromAnOldQuestIsShownAsASentence() {
+        Harness h = stirWithAnAmount();
+        assertEquals("Keep stirring", arcade(h, RIYA).get("stages").get(0).get("title").asText());
+        assertEquals("Add the ghee", thodasa.api.engine.QuestRules.stepText(Json.M.createObjectNode().put("instruction", "add").put("ingredient", "ghee"), "add"));
+        assertEquals("Pour ghee into the kadhai", thodasa.api.engine.QuestRules.stepText(Json.M.createObjectNode().put("instruction", "Pour ghee into the kadhai"), "add"));
+        assertEquals("Next step", thodasa.api.engine.QuestRules.stepText(Json.M.createObjectNode().put("instruction", "other"), "other"));
+    }
+
+    @Test void theKeeperCannotAddAnAmountToAStepThatOnlyStirs() {
+        Harness h = stirWithAnAmount(false);
+        Http.Response r = h.call(DADI, "POST", "/quests/" + Q + "/andaaz", Map.of("phrase", "rang badla", "levelN", 1, "ladderKind", "spoon", "ingredient", ""));
+        assertEquals(400, r.status());
+        assertTrue(r.body().contains("no amount"));
+    }
+
+    /** The first real clip's quest exactly as the pipeline wrote it: levels called "add" and "stir", the carrot and the sugar without an amount. */
+    static Harness realFirstClip() throws Exception {
+        Harness h = new Harness();
+        Ctx.QuestDoc d = h.ctx.loadQuest("demo", Q);
+        ObjectNode q = (ObjectNode) Json.M.readTree(ApiArcadeTest.class.getResourceAsStream("/real-first-clip.quest.json"));
+        q.put("questId", Q);
+        h.store.transact(List.of(h.ctx.saveQuest("demo", Q, d, q)));
+        return h;
+    }
+
+    @Test void theRealClipPlaysAsPoursOnlyWhereSomethingIsAddedAndStirsAreStirs() throws Exception {
+        Harness h = realFirstClip();
+        JsonNode stages = arcade(h, RIYA).get("stages");
+        assertEquals(10, stages.size());
+        StringBuilder kinds = new StringBuilder();
+        for (JsonNode s : stages) {
+            kinds.append(s.get("kind").asText().charAt(0));
+            assertTrue(s.get("title").asText().split("\\s+").length >= 2, "readable title: " + s.get("title"));
+            if (s.get("category").asText().equals("stir")) assertEquals(0, s.get("pours").size());
+        }
+        assertEquals("pwspswpsps", kinds.toString()); // pour, watch (an add with no amount), stir ...
+        assertEquals("Add the ghee", stages.get(0).get("title").asText());
+        assertEquals("Keep stirring", stages.get(2).get("title").asText());
+        // play it end to end: every pour answered, then finish
+        pourAll(h, RIYA, 0.5);
+        assertEquals(200, h.call(RIYA, "POST", "/quests/" + Q + "/arcade/finish", Map.of()).status());
     }
 }

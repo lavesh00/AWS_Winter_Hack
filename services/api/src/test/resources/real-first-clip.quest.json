@@ -1,0 +1,584 @@
+{
+ "questId": "q-real-first-clip",
+ "title": "8b7d3769-dabf-3280-9eb4-b3a6d1b2aa5d",
+ "levels": [
+  {
+   "n": 1,
+   "title": "add",
+   "instruction": "add",
+   "category": "add",
+   "ingredient": "ghee",
+   "quote": "देखो बेटा पहले कढ़ाई में थोड़ा सा घी डालो । इतना ही अब गाजर डालो",
+   "audioRange": {
+    "startS": 2,
+    "endS": 7
+   },
+   "visualRange": {
+    "startS": 2,
+    "endS": 7
+   },
+   "clip": {
+    "startS": 1.5,
+    "endS": 7.5
+   },
+   "timerSec": null,
+   "timerSource": null,
+   "andaazRefs": [
+    "a01",
+    "a02"
+   ],
+   "checkpoint": null,
+   "reviewReasons": [],
+   "status": "ready"
+  },
+  {
+   "n": 2,
+   "title": "add",
+   "instruction": "add",
+   "category": "add",
+   "ingredient": "carrot",
+   "quote": "अब चलाते-रहो धनी आंच पे जब तक रंग बदल ना जाए ।",
+   "audioRange": {
+    "startS": 8,
+    "endS": 20
+   },
+   "visualRange": {
+    "startS": 8,
+    "endS": 20
+   },
+   "clip": {
+    "startS": 7.5,
+    "endS": 20.5
+   },
+   "timerSec": null,
+   "timerSource": null,
+   "andaazRefs": [],
+   "checkpoint": {
+    "cueId": "visual",
+    "text": "carrot turns orange",
+    "label": "visual match hint"
+   },
+   "reviewReasons": [],
+   "status": "ready"
+  },
+  {
+   "n": 3,
+   "title": "stir",
+   "instruction": "stir",
+   "category": "stir",
+   "ingredient": null,
+   "quote": "अब चलाते-रहो धनी आंच पे जब तक रंग बदल ना जाए ।",
+   "audioRange": {
+    "startS": 13,
+    "endS": 20
+   },
+   "visualRange": {
+    "startS": 13,
+    "endS": 20
+   },
+   "clip": {
+    "startS": 12.5,
+    "endS": 20.5
+   },
+   "timerSec": null,
+   "timerSource": null,
+   "andaazRefs": [],
+   "checkpoint": {
+    "cueId": "jab_tak_rang",
+    "text": "रंग बदल",
+    "label": "visual match hint"
+   },
+   "reviewReasons": [],
+   "status": "ready"
+  },
+  {
+   "n": 4,
+   "title": "add",
+   "instruction": "add",
+   "category": "add",
+   "ingredient": "milk",
+   "quote": "अब दूध डालो एक कटोरी । चलाते-रहो ।",
+   "audioRange": {
+    "startS": 21,
+    "endS": 28
+   },
+   "visualRange": {
+    "startS": 21,
+    "endS": 28
+   },
+   "clip": {
+    "startS": 20.5,
+    "endS": 28.5
+   },
+   "timerSec": null,
+   "timerSource": null,
+   "andaazRefs": [
+    "a03"
+   ],
+   "checkpoint": null,
+   "reviewReasons": [],
+   "status": "ready"
+  },
+  {
+   "n": 5,
+   "title": "stir",
+   "instruction": "stir",
+   "category": "stir",
+   "ingredient": null,
+   "quote": "चलाते-रहो ।",
+   "audioRange": {
+    "startS": 26,
+    "endS": 29
+   },
+   "visualRange": {
+    "startS": 26,
+    "endS": 29
+   },
+   "clip": {
+    "startS": 25.5,
+    "endS": 29.5
+   },
+   "timerSec": null,
+   "timerSource": null,
+   "andaazRefs": [],
+   "checkpoint": null,
+   "reviewReasons": [],
+   "status": "ready"
+  },
+  {
+   "n": 6,
+   "title": "add",
+   "instruction": "add",
+   "category": "add",
+   "ingredient": "sugar",
+   "quote": "अब चीनी डालो 15 से ज्यादा मीठा नहीं करना ।",
+   "audioRange": {
+    "startS": 30,
+    "endS": 37
+   },
+   "visualRange": {
+    "startS": 30,
+    "endS": 37
+   },
+   "clip": {
+    "startS": 29.5,
+    "endS": 37.5
+   },
+   "timerSec": null,
+   "timerSource": null,
+   "andaazRefs": [],
+   "checkpoint": null,
+   "reviewReasons": [],
+   "status": "ready"
+  },
+  {
+   "n": 7,
+   "title": "add",
+   "instruction": "add",
+   "category": "add",
+   "ingredient": "cardamom",
+   "quote": "चुटकी-भर इलायची डालो । खुशबू आने तक बुनो ।",
+   "audioRange": {
+    "startS": 38,
+    "endS": 42
+   },
+   "visualRange": {
+    "startS": 38,
+    "endS": 42
+   },
+   "clip": {
+    "startS": 37.5,
+    "endS": 42.5
+   },
+   "timerSec": null,
+   "timerSource": null,
+   "andaazRefs": [
+    "a04"
+   ],
+   "checkpoint": null,
+   "reviewReasons": [],
+   "status": "ready"
+  },
+  {
+   "n": 8,
+   "title": "stir",
+   "instruction": "stir",
+   "category": "stir",
+   "ingredient": null,
+   "quote": "गाढ़ा होने तो बोलो ।",
+   "audioRange": {
+    "startS": 43,
+    "endS": 49
+   },
+   "visualRange": {
+    "startS": 43,
+    "endS": 49
+   },
+   "clip": {
+    "startS": 42.5,
+    "endS": 49.5
+   },
+   "timerSec": null,
+   "timerSource": null,
+   "andaazRefs": [],
+   "checkpoint": null,
+   "reviewReasons": [],
+   "status": "ready"
+  },
+  {
+   "n": 9,
+   "title": "add",
+   "instruction": "add",
+   "category": "add",
+   "ingredient": "dry fruit",
+   "quote": "थोड़ा ड्राई फ्रूट डाल दो । बस बन गया आपका ।",
+   "audioRange": {
+    "startS": 50,
+    "endS": 56
+   },
+   "visualRange": {
+    "startS": 50,
+    "endS": 56
+   },
+   "clip": {
+    "startS": 49.5,
+    "endS": 56.5
+   },
+   "timerSec": null,
+   "timerSource": null,
+   "andaazRefs": [
+    "a05"
+   ],
+   "checkpoint": null,
+   "reviewReasons": [],
+   "status": "ready"
+  },
+  {
+   "n": 10,
+   "title": "stir",
+   "instruction": "stir",
+   "category": "stir",
+   "ingredient": null,
+   "quote": "बस बन गया आपका ।",
+   "audioRange": {
+    "startS": 54,
+    "endS": 56
+   },
+   "visualRange": {
+    "startS": 54,
+    "endS": 56
+   },
+   "clip": {
+    "startS": 53.5,
+    "endS": 56.5
+   },
+   "timerSec": null,
+   "timerSource": null,
+   "andaazRefs": [],
+   "checkpoint": null,
+   "reviewReasons": [],
+   "status": "ready"
+  }
+ ],
+ "andaaz": [
+  {
+   "id": "a01",
+   "n": 1,
+   "cueId": "thoda_sa",
+   "spokenPhrase": "थोड़ा सा",
+   "quote": "थोड़ा सा",
+   "audioRange": {
+    "startS": 1,
+    "endS": 2
+   },
+   "visualRange": {
+    "startS": 1,
+    "endS": 2
+   },
+   "ingredient": "ghee",
+   "ladderKind": "spoon",
+   "ladder": [
+    {
+     "id": "r1",
+     "label": "½ tbsp",
+     "value": 0.5,
+     "unit": "tbsp"
+    },
+    {
+     "id": "r2",
+     "label": "1 tbsp",
+     "value": 1,
+     "unit": "tbsp"
+    },
+    {
+     "id": "r3",
+     "label": "2 tbsp",
+     "value": 2,
+     "unit": "tbsp"
+    },
+    {
+     "id": "r4",
+     "label": "4 tbsp",
+     "value": 4,
+     "unit": "tbsp"
+    }
+   ],
+   "aiGuess": {
+    "rungId": "r4",
+    "label": "4 tbsp",
+    "confidence": "medium",
+    "source": "visual",
+    "basis": [
+     "read from the video"
+    ],
+    "ladderRungs": 4
+   },
+   "keeperSealed": null,
+   "status": "ai_estimated",
+   "levelN": 1,
+   "origin": "lexicon"
+  },
+  {
+   "id": "a02",
+   "n": 2,
+   "cueId": "bas_itna",
+   "spokenPhrase": "इतना",
+   "quote": "इतना",
+   "audioRange": {
+    "startS": 1,
+    "endS": 2
+   },
+   "visualRange": {
+    "startS": 1,
+    "endS": 2
+   },
+   "ingredient": "ghee",
+   "ladderKind": "spoon",
+   "ladder": [
+    {
+     "id": "r1",
+     "label": "½ tbsp",
+     "value": 0.5,
+     "unit": "tbsp"
+    },
+    {
+     "id": "r2",
+     "label": "1 tbsp",
+     "value": 1,
+     "unit": "tbsp"
+    },
+    {
+     "id": "r3",
+     "label": "2 tbsp",
+     "value": 2,
+     "unit": "tbsp"
+    },
+    {
+     "id": "r4",
+     "label": "4 tbsp",
+     "value": 4,
+     "unit": "tbsp"
+    }
+   ],
+   "aiGuess": {
+    "rungId": "r4",
+    "label": "4 tbsp",
+    "confidence": "medium",
+    "source": "visual",
+    "basis": [
+     "read from the video"
+    ],
+    "ladderRungs": 4
+   },
+   "keeperSealed": null,
+   "status": "ai_estimated",
+   "levelN": 1,
+   "origin": "lexicon"
+  },
+  {
+   "id": "a03",
+   "n": 3,
+   "cueId": "ek_katori",
+   "spokenPhrase": "एक कटोरी",
+   "quote": "एक कटोरी",
+   "audioRange": {
+    "startS": 1,
+    "endS": 2
+   },
+   "visualRange": {
+    "startS": 1,
+    "endS": 2
+   },
+   "ingredient": "milk",
+   "ladderKind": "katori",
+   "ladder": [
+    {
+     "id": "r1",
+     "label": "½ katori",
+     "value": 0.5,
+     "unit": "katori"
+    },
+    {
+     "id": "r2",
+     "label": "1 katori",
+     "value": 1,
+     "unit": "katori"
+    },
+    {
+     "id": "r3",
+     "label": "1½ katori",
+     "value": 1.5,
+     "unit": "katori"
+    },
+    {
+     "id": "r4",
+     "label": "2 katori",
+     "value": 2,
+     "unit": "katori"
+    }
+   ],
+   "aiGuess": {
+    "rungId": "r2",
+    "label": "1 katori",
+    "confidence": "medium",
+    "source": "spoken",
+    "basis": [
+     "read from the video"
+    ],
+    "ladderRungs": 4
+   },
+   "keeperSealed": null,
+   "status": "ai_estimated",
+   "levelN": 4,
+   "origin": "lexicon"
+  },
+  {
+   "id": "a04",
+   "n": 4,
+   "cueId": "chutki_bhar",
+   "spokenPhrase": "चुटकी-भर",
+   "quote": "चुटकी-भर",
+   "audioRange": {
+    "startS": 1,
+    "endS": 2
+   },
+   "visualRange": {
+    "startS": 1,
+    "endS": 2
+   },
+   "ingredient": "cardamom",
+   "ladderKind": "pinch",
+   "ladder": [
+    {
+     "id": "r1",
+     "label": "⅛ tsp",
+     "value": 0.125,
+     "unit": "tsp"
+    },
+    {
+     "id": "r2",
+     "label": "¼ tsp",
+     "value": 0.25,
+     "unit": "tsp"
+    },
+    {
+     "id": "r3",
+     "label": "½ tsp",
+     "value": 0.5,
+     "unit": "tsp"
+    },
+    {
+     "id": "r4",
+     "label": "1 tsp",
+     "value": 1,
+     "unit": "tsp"
+    }
+   ],
+   "aiGuess": {
+    "rungId": "r1",
+    "label": "⅛ tsp",
+    "confidence": "medium",
+    "source": "visual",
+    "basis": [
+     "read from the video"
+    ],
+    "ladderRungs": 4
+   },
+   "keeperSealed": null,
+   "status": "ai_estimated",
+   "levelN": 7,
+   "origin": "lexicon"
+  },
+  {
+   "id": "a05",
+   "n": 5,
+   "cueId": "keeper_added",
+   "spokenPhrase": "थोड़ा ड्राई",
+   "quote": "थोड़ा ड्राई",
+   "audioRange": {
+    "startS": 1,
+    "endS": 2
+   },
+   "visualRange": {
+    "startS": 1,
+    "endS": 2
+   },
+   "ingredient": "dry fruit",
+   "ladderKind": "spoon",
+   "ladder": [
+    {
+     "id": "r1",
+     "label": "½ tbsp",
+     "value": 0.5,
+     "unit": "tbsp"
+    },
+    {
+     "id": "r2",
+     "label": "1 tbsp",
+     "value": 1,
+     "unit": "tbsp"
+    },
+    {
+     "id": "r3",
+     "label": "2 tbsp",
+     "value": 2,
+     "unit": "tbsp"
+    },
+    {
+     "id": "r4",
+     "label": "4 tbsp",
+     "value": 4,
+     "unit": "tbsp"
+    }
+   ],
+   "aiGuess": {
+    "rungId": "r2",
+    "label": "1 tbsp",
+    "confidence": "medium",
+    "source": "default",
+    "basis": [
+     "read from the video"
+    ],
+    "ladderRungs": 4
+   },
+   "keeperSealed": null,
+   "status": "ai_estimated",
+   "levelN": 9,
+   "origin": "suggested"
+  }
+ ],
+ "candidates": [],
+ "schema": "thodasa.quest.v1",
+ "titleHi": null,
+ "sourceType": "LIVE_UPLOAD",
+ "scripted": false,
+ "provenance": {
+  "transcriptBackend": "transcribe",
+  "timingGranularity": "word",
+  "visualSource": "nova"
+ },
+ "warnings": [],
+ "status": "published",
+ "revision": 1,
+ "autoPublished": true
+}

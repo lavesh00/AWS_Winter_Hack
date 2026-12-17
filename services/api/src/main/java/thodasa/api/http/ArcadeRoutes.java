@@ -88,7 +88,7 @@ final class ArcadeRoutes {
     private static List<JsonNode> pourStages(JsonNode q) {
         List<JsonNode> out = new ArrayList<>();
         for (JsonNode l : q.get("levels")) {
-            if (l.path("status").asText().equals("rejected")) continue;
+            if (l.path("status").asText().equals("rejected") || !QuestRules.measurable(l)) continue;
             for (JsonNode ref : l.get("andaazRefs")) {
                 JsonNode a = andaazOf(q, ref.asText());
                 if (a != null && ArcadeRules.target(a) != null) out.add(a);
@@ -117,18 +117,20 @@ final class ArcadeRoutes {
         for (JsonNode l : q.get("levels")) {
             if (l.path("status").asText().equals("rejected")) continue;
             List<Map<String, Object>> pours = new ArrayList<>();
-            for (JsonNode ref : l.get("andaazRefs")) {
+            String cat = l.path("category").asText("other");
+            for (JsonNode ref : QuestRules.measurable(l) ? l.get("andaazRefs") : Json.M.createArrayNode()) { // a step that only stirs or waits is never a pour
                 JsonNode a = andaazOf(q, ref.asText());
                 if (a == null || ArcadeRules.target(a) == null) continue;
                 Map<String, Object> s = scale(a);
                 pours.add(Ctx.attrs("andaazId", a.get("id").asText(), "phrase", a.get("spokenPhrase").asText(), "ingredient", a.path("ingredient").asText(null),
                     "unit", s.get("unit"), "max", s.get("max"), "step", s.get("step")));
             }
-            String cat = l.path("category").asText("other");
-            String kind = !pours.isEmpty() ? "pour" : (cat.equals("stir") || cat.equals("wait")) && l.hasNonNull("timerSec") ? "stir" : "watch";
-            stages.add(Ctx.attrs("n", l.get("n").asInt(), "title", l.path("title").asText(), "instruction", l.path("instruction").asText(), "category", cat,
+            String kind = !pours.isEmpty() ? "pour" : cat.equals("stir") || cat.equals("wait") ? "stir" : "watch";
+            String text = QuestRules.stepText(l, cat);
+            // the look-for cue: what the video showed beats the Hindi cue word
+            stages.add(Ctx.attrs("n", l.get("n").asInt(), "title", text, "instruction", text, "category", cat,
                 "ingredient", l.path("ingredient").asText(null), "quote", l.path("quote").asText(""), "timerSec", l.hasNonNull("timerSec") ? l.get("timerSec").asInt() : null,
-                "checkpoint", l.hasNonNull("checkpoint") ? l.get("checkpoint").path("text").asText(null) : null, "kind", kind, "pours", pours));
+                "checkpoint", l.hasNonNull("checkpoint") ? l.get("checkpoint").path("seen").asText(l.get("checkpoint").path("text").asText(null)) : null, "kind", kind, "pours", pours));
         }
         return Router.ok(Ctx.attrs("questId", qid, "title", q.path("title").asText(), "titleHi", q.path("titleHi").asText(null),
             "autoPublished", q.path("autoPublished").asBoolean(false), "stages", stages, "play", playView(play)));
