@@ -38,6 +38,18 @@ def strip_risky_marks(phrase: str) -> str:
     return phrase.replace("़", "").replace("ँ", "ं")
 
 
+def phrases(seed: list[tuple[str, str | None]] = SEED, drop_risky: bool = False) -> list[str]:
+    """The inline phrase list for CreateVocabulary (list format: no S3 file needed). It has no DisplayAs column,
+    so 'ghee' and 'medium flame' keep their Devanagari spelling; the lexicon matches on a transliterated skeleton."""
+    out: list[str] = []
+    for phrase, _ in seed:
+        p = strip_risky_marks(phrase) if drop_risky else phrase
+        validate_phrase(p)
+        if p not in out:
+            out.append(p)
+    return out
+
+
 def build_tsv(seed: list[tuple[str, str | None]] = SEED, drop_risky: bool = False) -> str:
     rows, seen = [HEADER], set()
     for phrase, display in seed:
