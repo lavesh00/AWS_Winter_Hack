@@ -99,7 +99,7 @@ function StageCard({ stage, play, last, onResult, onNext, isLast }: {
   return (
     <section className="mt-8 grid gap-8 md:grid-cols-[1.1fr_1fr]" aria-labelledby={`stage-${stage.n}`}>
       <div>
-        <p className="font-display text-5xl leading-none text-gajar" aria-hidden="true">{stage.n}</p>
+        <p className="font-display text-5xl leading-none text-mitti" aria-hidden="true">{stage.n}</p>
         <h2 id={`stage-${stage.n}`} className="mt-2 text-3xl">{stage.title}</h2>
         {stage.instruction.trim().toLowerCase() !== stage.title.trim().toLowerCase() && <p className="mt-2 text-lg">{stage.instruction}</p>}
         {stage.quote && (
@@ -245,7 +245,7 @@ function Summary({ play, stages, paid, onAgain }: { play: Play; stages: Stage[];
       <ul className="m-0 mt-5 list-none space-y-3 p-0">
         {stages.flatMap((st) => st.pours.map((p) => ({ st, p, a: byId.get(p.andaazId) }))).map(({ st, p, a }) => a && (
           <li key={p.andaazId} className="grid gap-1 border-t border-steel-deep/50 pt-3 md:grid-cols-[3rem_1fr_auto]">
-            <span className="font-display text-2xl text-gajar" aria-hidden="true">{st.n}</span>
+            <span className="font-display text-2xl text-mitti" aria-hidden="true">{st.n}</span>
             <span><strong>{p.ingredient ?? "Amount"}</strong> &ldquo;{p.phrase}&rdquo;: you {a.poured.value} {a.poured.unit}, {a.target.source === "dadi" ? "Dadi" : "AI estimate"} {describeRung({ label: a.target.label, value: a.target.value, unit: a.target.unit }, s.settings)}</span>
             <span className="font-semibold" style={{ color: BAND_COLOR[a.band] }}>{a.band} +{a.points}</span>
           </li>

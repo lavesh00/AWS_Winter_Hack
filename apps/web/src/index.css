@@ -1,48 +1,117 @@
 @import "tailwindcss";
 
-/* Kohra: the foggy window. Kadhai: the pan. Gajar and ghee: what is cooking.
-   Halwa red is stamp ink and nothing else. Cream exists only where it is literally paper. */
+/*
+ * Dadi's kitchen, filmed. One palette, two moods.
+ * The Tailwind names below are the ones the whole app already uses; they now point at the kitchen:
+ *   kohra = paper (the page)      kadhai = ink (text)          gajar = haldi (the one CTA, the pour stream)
+ *   halwa = mirch (too much)      pudina = patta (success)     steel  = paper edge / brass hairlines
+ * Night mode ("raat ki rasoi") re-tunes every token; it is not an inversion. See docs/design-plan.md.
+ */
 @theme {
-  --color-kohra: #dde5e7;
-  --color-kohra-deep: #c4d0d3;
-  --color-kadhai: #1e2229;
-  --color-kadhai-soft: #3a414b;
-  --color-gajar: #ee6a12;
-  --color-ghee: #f4be3a;
-  --color-halwa: #a1271d;
-  --color-pudina: #256849;
-  --color-steel: #aeb8be;
-  --color-steel-deep: #7f8c94;
-  --color-paper: #fff8e8;
+  --color-kohra: #f3e9d2;        /* paper: the page */
+  --color-kohra-deep: #e2d3ae;   /* paper edge: hairlines, wells */
+  --color-kadhai: #1c1511;       /* ink: kadhai black */
+  --color-kadhai-soft: #5f5347;  /* dhuan, tuned to clear AA on paper and paper-2 */
+  --color-gajar: #e5a11c;        /* haldi */
+  --color-ghee: #f0b72f;         /* haldi, lit from behind: on dark grounds */
+  --color-halwa: #ab2f18;        /* mirch */
+  --color-pudina: #41603b;       /* patta */
+  --color-steel: #cdbd93;        /* paper edge, darker */
+  --color-steel-deep: #96711f;   /* pital: brass, deepened to clear 3:1 as a focus ring */
+  --color-paper: #eaddbe;        /* paper-2: cards and wells */
+  --color-mitti: #a85a32;        /* terracotta: secondary accent */
+  --color-cream: #f3e9d2;        /* fixed paper colour, for text on permanently dark grounds */
+  --color-night: #14100d;        /* fixed: raat ki rasoi */
+  --color-night-2: #211812;
 
-  --font-display: "Yatra One", "Noto Sans Devanagari", serif;
+  --font-display: "Fraunces Variable", "Tiro Devanagari Hindi", "Noto Serif Devanagari", serif;
+  --font-deva: "Tiro Devanagari Hindi", "Noto Serif Devanagari", serif;
+  --font-stamp: "Yatra One", "Tiro Devanagari Hindi", serif;
   --font-hand: "Kalam", "Noto Sans Devanagari", cursive;
-  --font-ui: "Mukta", "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-ui: "Mukta", "Noto Sans Devanagari", sans-serif;
+  --font-mono: "DM Mono", ui-monospace, monospace;
+}
+
+:root {
+  --ease-pour: cubic-bezier(.22, .8, .2, 1);
+  --ease-snap: cubic-bezier(.7, 0, .2, 1);
+  --t-fast: 180ms; --t-base: 420ms; --t-slow: 900ms; --t-film: 1400ms;
+  --grain-opacity: .06;
+  --grain-blend: multiply;
+  color-scheme: light;
+}
+
+/* Raat ki rasoi: the same kitchen at night. Each token re-tuned for contrast, not flipped. */
+:root[data-theme="night"] {
+  --color-kohra: #14100d;
+  --color-kohra-deep: #2a2018;
+  --color-kadhai: #f3e9d2;
+  --color-kadhai-soft: #b9ab94;
+  --color-gajar: #f0b02a;
+  --color-ghee: #f6c555;
+  --color-halwa: #ee7155;
+  --color-pudina: #93b886;
+  --color-steel: #3a2e24;
+  --color-steel-deep: #c79c3d;
+  --color-paper: #221a14;
+  --color-mitti: #d58458;
+  --grain-opacity: .09;
+  --grain-blend: screen;
+  color-scheme: dark;
 }
 
 @layer base {
-html { background: var(--color-kohra); color: var(--color-kadhai); }
-body { font-family: var(--font-ui); font-size: 17px; line-height: 1.55; margin: 0; min-height: 100vh; }
-h1, h2, h3 { font-family: var(--font-display); font-weight: 400; letter-spacing: 0.005em; line-height: 1.12; margin: 0; }
+html { background: var(--color-kohra); color: var(--color-kadhai); -webkit-text-size-adjust: 100%; }
+body { font-family: var(--font-ui); font-size: 17px; line-height: 1.6; margin: 0; min-height: 100vh; text-rendering: optimizeLegibility; }
+:lang(hi), [lang="hi"] { line-height: 1.55; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 560; font-variation-settings: "SOFT" 100; letter-spacing: -0.012em; line-height: 1.08; margin: 0; }
 p { margin: 0; }
 button { font: inherit; color: inherit; cursor: pointer; }
-:focus-visible { outline: 3px solid var(--color-kadhai); outline-offset: 3px; border-radius: 4px; }
+:focus-visible { outline: 3px solid var(--color-steel-deep); outline-offset: 3px; border-radius: 4px; }
+::selection { background: var(--color-gajar); color: #1c1511; }
 }
 
 @layer components {
-/* The window: mullions behind the hero, like glass over a winter morning. */
-.window-panes {
-  background-image:
-    linear-gradient(to right, transparent calc(33.333% - 1px), var(--color-kohra-deep) calc(33.333% - 1px), var(--color-kohra-deep) 33.333%, transparent 33.333%),
-    linear-gradient(to right, transparent calc(66.666% - 1px), var(--color-kohra-deep) calc(66.666% - 1px), var(--color-kohra-deep) 66.666%, transparent 66.666%),
-    linear-gradient(to bottom, transparent calc(50% - 1px), var(--color-kohra-deep) calc(50% - 1px), var(--color-kohra-deep) 50%, transparent 50%);
+/* Paper grain over everything, once. It is the cheapest way to stop a page looking generated. */
+.grain { position: fixed; inset: 0; z-index: 90; pointer-events: none; opacity: var(--grain-opacity); mix-blend-mode: var(--grain-blend);
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .35  0 0 0 0 .27  0 0 0 0 .18  0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.aside { font-family: var(--font-display); font-style: italic; font-variation-settings: "SOFT" 100; font-weight: 400; }
+.deva { font-family: var(--font-deva); font-weight: 400; line-height: 1.25; }
+.note { font-family: var(--font-hand); line-height: 1.3; }
+.hairline { border-color: var(--color-steel-deep); }
+.ledger-rule { height: 1px; background: linear-gradient(to right, var(--color-steel-deep) 0 70%, transparent); opacity: .7; }
+
+/* Warm night: the hero, the preloader and the film's first chapter. */
+.night-sky {
+  background:
+    radial-gradient(60% 55% at 72% 38%, rgba(229, 161, 28, .16), transparent 70%),
+    radial-gradient(90% 70% at 10% 100%, rgba(168, 90, 50, .16), transparent 60%),
+    linear-gradient(180deg, var(--color-night) 0%, var(--color-night-2) 100%);
 }
 
-/* Dadi's handwriting sits on ruled notebook paper. */
-.ruled {
-  background-color: var(--color-paper);
-  background-image: repeating-linear-gradient(to bottom, transparent 0 33px, #e4d6b3 33px 34px);
-  line-height: 34px;
+/* A hand-cut button: no two corners alike, a hard ink shadow, pressed like a stamp. */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  min-height: 48px; padding: .5rem 1.35rem; font-weight: 700; letter-spacing: .005em;
+  border: 2px solid var(--color-kadhai); border-radius: 14px 18px 13px 19px / 18px 13px 19px 14px;
+  background: transparent; box-shadow: 3px 3px 0 0 var(--color-kadhai);
+  transition: transform var(--t-fast) var(--ease-snap), box-shadow var(--t-fast) var(--ease-snap), background-color var(--t-fast);
+}
+.btn:hover:not(:disabled) { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 0 var(--color-kadhai); }
+.btn:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: 0 0 0 0 var(--color-kadhai); }
+.btn:disabled { opacity: .5; cursor: not-allowed; border-style: dashed; box-shadow: none; }
+.btn-gajar { background: var(--color-gajar); color: #1c1511; border-color: #1c1511; box-shadow: 3px 3px 0 0 #1c1511; }
+.btn-kadhai { background: var(--color-kadhai); color: var(--color-kohra); }
+.btn-ghost { box-shadow: none; }
+.btn-ghost:hover:not(:disabled) { background: color-mix(in srgb, var(--color-kadhai) 8%, transparent); box-shadow: none; transform: none; }
+.btn-light { border-color: var(--color-cream); color: var(--color-cream); box-shadow: none; }
+.btn-light:hover:not(:disabled) { background: rgba(243, 233, 210, .14); transform: none; box-shadow: none; }
+
+.chip {
+  display: inline-flex; align-items: center; gap: .35rem; padding: .1rem .65rem; border-radius: 999px 12px 999px 12px;
+  font-size: .82rem; font-weight: 600; border: 1.5px solid currentColor; white-space: nowrap;
 }
 
 /* Ticket stub: round notches cut into the sides. */
@@ -54,32 +123,76 @@ button { font: inherit; color: inherit; cursor: pointer; }
                 radial-gradient(circle var(--r) at 100% 50%, #0000 98%, #000) right / 51% 100% no-repeat;
 }
 
-.btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
-  min-height: 48px; padding: .5rem 1.25rem; border-radius: 999px; font-weight: 700; border: 2px solid var(--color-kadhai);
-  background: transparent; transition: transform .12s ease, background-color .12s ease;
+/* A sheet of ledger paper: ruled lines in brass, a red margin. */
+.ledger {
+  background-color: var(--color-paper);
+  background-image: repeating-linear-gradient(to bottom, transparent 0 35px, color-mix(in srgb, var(--color-steel-deep) 35%, transparent) 35px 36px);
+  line-height: 36px;
 }
-.btn:hover:not(:disabled) { transform: translateY(-1px); }
-.btn:active:not(:disabled) { transform: translateY(1px); }
-.btn:disabled { opacity: .45; cursor: not-allowed; border-style: dashed; }
-.btn-gajar { background: var(--color-gajar); }
-.btn-kadhai { background: var(--color-kadhai); color: var(--color-kohra); }
-.btn-ghost:hover:not(:disabled) { background: rgba(30, 34, 41, .08); }
-
-.chip {
-  display: inline-flex; align-items: center; gap: .35rem; padding: .1rem .65rem; border-radius: 999px;
-  font-size: .82rem; font-weight: 600; border: 1.5px solid currentColor; white-space: nowrap;
+.ruled {
+  background-color: var(--color-paper);
+  background-image: repeating-linear-gradient(to bottom, transparent 0 33px, color-mix(in srgb, var(--color-steel-deep) 38%, transparent) 33px 34px);
+  line-height: 34px;
 }
-
+.torn { --t: 10px; -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(var(--t) * 2) 100%; mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(var(--t) * 2) 100%; padding-bottom: var(--t); }
 .steel-rim { box-shadow: inset 0 0 0 3px var(--color-steel), inset 0 0 0 5px var(--color-kohra), inset 0 0 0 6px var(--color-steel-deep); }
+
+/* Pencil marks that draw themselves on. Set pathLength="1" on the path. */
+.pencil { stroke-dasharray: 1; stroke-dashoffset: 1; animation: pencil var(--t-slow) var(--ease-pour) .2s both; }
+.draw-line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: pencil .9s .9s ease-in-out both; }
+@keyframes pencil { to { stroke-dashoffset: 0; } }
+
+/* Steam and sunlight (kept for the katori band). */
+.window-panes {
+  background-image:
+    linear-gradient(to right, transparent calc(33.333% - 1px), var(--color-kohra-deep) calc(33.333% - 1px), var(--color-kohra-deep) 33.333%, transparent 33.333%),
+    linear-gradient(to right, transparent calc(66.666% - 1px), var(--color-kohra-deep) calc(66.666% - 1px), var(--color-kohra-deep) 66.666%, transparent 66.666%),
+    linear-gradient(to bottom, transparent calc(50% - 1px), var(--color-kohra-deep) calc(50% - 1px), var(--color-kohra-deep) 50%, transparent 50%);
+}
+.steam {
+  position: absolute; bottom: -12%; width: 90px; height: 170px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(243, 233, 210, .5), transparent); filter: blur(14px); opacity: 0;
+  animation: steam-rise 10s ease-in infinite;
+}
+@keyframes steam-rise {
+  0% { transform: translate(0, 0) scale(.7); opacity: 0; }
+  20% { opacity: .5; }
+  100% { transform: translate(28px, -420px) scale(1.5); opacity: 0; }
+}
+
+.caret { display: inline-block; width: 2px; height: 1.1em; margin-left: 2px; vertical-align: text-bottom; background: var(--color-halwa); animation: caret-blink .8s steps(1) infinite; }
+@keyframes caret-blink { 50% { opacity: 0; } }
+
+.marquee { overflow: hidden; }
+.marquee-track { display: flex; width: max-content; animation: marquee 38s linear infinite; }
+.marquee:hover .marquee-track { animation-play-state: paused; }
+@keyframes marquee { to { transform: translateX(-50%); } }
+
+/* Dadi illustration: idle life that runs under the scroll-driven motion. */
+.dadi-bob { animation: dadi-bob 7s ease-in-out infinite; }
+@keyframes dadi-bob { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-9px) rotate(4deg); } }
+.dadi-twinkle { animation: dadi-twinkle 4.5s ease-in-out infinite; }
+@keyframes dadi-twinkle { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+.dadi-wave { animation: dadi-wave 3.2s linear infinite; }
+@keyframes dadi-wave { to { transform: translateX(120px); } }
+.dadi-grain { animation: dadi-grain 2.9s ease-in infinite; transform-box: fill-box; }
+@keyframes dadi-grain { 0% { transform: translate(0, 0); opacity: 0; } 12% { opacity: 1; } 100% { transform: translate(-14px, 120px); opacity: 0; } }
+.dadi-pulse { animation: dadi-pulse 1.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes dadi-pulse { 0%, 100% { transform: scale(.7) rotate(0deg); opacity: .5; } 50% { transform: scale(1.15) rotate(45deg); opacity: 1; } }
+.scroll-cue { animation: scroll-cue 2s ease-in-out infinite; }
+@keyframes scroll-cue { 0% { transform: scaleY(0); transform-origin: top; } 50% { transform: scaleY(1); transform-origin: top; } 51% { transform-origin: bottom; } 100% { transform: scaleY(0); transform-origin: bottom; } }
+.ring-spin { animation: ring-spin 60s linear infinite; }
+@keyframes ring-spin { to { transform: rotate(360deg); } }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+  .draw-line, .pencil { animation-delay: 0s !important; }
 }
 
 @media print {
   body { background: white; }
+  .grain { display: none; }
   .no-print { display: none !important; }
   .print-card { box-shadow: none !important; margin: 0 auto; }
 }

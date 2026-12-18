@@ -60,7 +60,7 @@ export function Cookbook() {
 
       <article className="print-card ruled relative mt-6 border-2 border-kadhai px-6 py-8 shadow-[8px_8px_0_0_rgba(30,34,41,.16)] sm:px-12" aria-label={`${s.quest.title} recipe card`}>
         <h2 className="text-5xl">{s.quest.titleHi}</h2>
-        <p className="font-display text-2xl text-gajar">{s.quest.title}</p>
+        <p className="font-display text-2xl text-mitti">{s.quest.title}</p>
         <p className="mt-1 text-sm text-kadhai-soft">{anyAi ? "Amounts marked * are the app's AI estimate from the video, not yet checked by Dadi." : "Dadi's own measures."}{s.quest.scripted ? " Curated sample, scripted by the team." : ""}</p>
 
         <h3 className="mt-8 text-2xl">दादी का अंदाज़</h3>

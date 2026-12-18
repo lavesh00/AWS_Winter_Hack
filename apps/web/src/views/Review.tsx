@@ -156,7 +156,7 @@ function LevelRow({ L, locked, say }: { L: Level; locked: boolean; say: (r: { ok
   const st = STATUS[L.status];
   return (
     <li className="grid gap-5 border-t border-steel-deep/50 py-6 md:grid-cols-[3.5rem_1fr_1fr]" style={{ opacity: L.status === "rejected" ? 0.55 : 1 }}>
-      <div className="font-display text-4xl leading-none text-gajar" aria-hidden="true">{L.n}</div>
+      <div className="font-display text-4xl leading-none text-mitti" aria-hidden="true">{L.n}</div>
       <div>
         <div className="flex flex-wrap items-center gap-2">
           {edit ? (

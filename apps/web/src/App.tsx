@@ -1,5 +1,9 @@
 import { useEffect, useState } from "react";
 import { Drawer } from "./components/Drawer";
+import { Preloader } from "./components/Preloader";
+import { NavToggles } from "./components/NavToggles";
+import { Wordmark } from "./components/Wordmark";
+import { NotFound } from "./views/NotFound";
 import { Home } from "./views/Home";
 import { Forge } from "./views/Forge";
 import { Upload } from "./views/Upload";
@@ -36,16 +40,16 @@ export default function App() {
 
   return (
     <div className="min-h-screen">
+      <div className="grain" aria-hidden="true" />
+      <Preloader />
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:bg-paper focus:p-2">Skip to content</a>
-      <header className="no-print border-b-2 border-kadhai bg-kohra">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
-          <a href={href("home")} className="font-display text-3xl leading-none text-kadhai no-underline" aria-label="Thoda Sa, home">
-            थोड़ा सा
-          </a>
-          <nav aria-label="Quest path" className="order-3 flex w-full flex-wrap gap-1 md:order-none md:w-auto">
+      <header className="no-print relative border-b border-steel-deep bg-kohra">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-1 px-4 py-2.5">
+          <a href={href("home")} className="no-underline" aria-label="Thoda Sa, home"><Wordmark /></a>
+          <nav aria-label="Quest path" className="order-3 -mx-1 flex w-full flex-wrap gap-x-1 md:order-none md:mx-0 md:w-auto">
             {PATH.map(({ r, label }) => (
               <a key={r} href={href(r)} aria-current={route === r ? "page" : undefined}
-                className={`rounded-full px-3 py-1.5 font-semibold no-underline ${route === r ? "bg-kadhai text-kohra" : "text-kadhai hover:bg-kadhai/10"}`}>
+                className={`inline-flex min-h-11 items-center border-b-[3px] px-2.5 text-[0.95rem] font-semibold no-underline transition-colors ${route === r ? "border-gajar text-kadhai" : "border-transparent text-kadhai-soft hover:text-kadhai"}`}>
                 {label}
               </a>
             ))}
@@ -75,14 +79,15 @@ export default function App() {
               </select>
             </label>}
             <div className="text-right leading-tight" aria-live="polite">
-              <div className="font-bold tabular-nums">{xp} XP</div>
+              <div className="mono text-sm font-medium">{xp} XP</div>
               <div className="text-xs text-kadhai-soft">{rank.name}</div>
             </div>
-            <button className="btn btn-ghost !min-h-11" onClick={() => setDrawer(true)}>Under the hood</button>
+            <button className="btn btn-ghost !min-h-11 !text-sm" onClick={() => setDrawer(true)}>Under the hood</button>
+            <NavToggles />
           </div>
         </div>
         <div className="bg-kadhai text-kohra">
-          <p className="mx-auto max-w-6xl px-4 py-1.5 text-sm">
+          <p className="mono mx-auto max-w-6xl px-4 py-1.5 text-[0.78rem] leading-snug">
             {LIVE ? (DEV_AUTH ? <><strong>Local API</strong> on this computer, in memory, with stand-in sign-in. Not AWS.</> : <><strong>Live.</strong> Connected to {l?.apiHost ?? "the API"}. What you do here is saved to the family&rsquo;s own account.</>)
               : <>Judge Demo sandbox. <strong>Curated sample</strong>, scripted by the team (footage pending). Saved in this browser. AWS backend not connected.</>}
           </p>
@@ -93,6 +98,7 @@ export default function App() {
         {gated ? <LiveGate /> : (
           <>
             {route === "home" && <Home />}
+            {route === "notfound" && <NotFound />}
             {route === "upload" && <Upload />}
             {route === "family" && <Family />}
             {LIVE && needsQuest && !l?.hasQuest ? <NoQuest /> : (
