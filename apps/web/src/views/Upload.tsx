@@ -45,6 +45,7 @@ export function Upload() {
   const [working, setWorking] = useState(false);
   const [reading, setReading] = useState(false);
   const [msg, setMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+  const [confirmDel, setConfirmDel] = useState<{ id: string; why: "delete" | "revoke" } | null>(null);
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => { setMsg(null); }, [who.sub]);
@@ -206,10 +207,18 @@ export function Upload() {
                   </div>
                   <span className="chip" style={{ color: st.color }}>{st.text}</span>
                   {live && (
-                    <div className="flex gap-2">
-                      <button className="btn btn-ghost !min-h-10" onClick={() => { void deleteMedia(m.id, "delete").then((r) => setMsg(r.ok ? { kind: "ok", text: "Clip deleted." } : { kind: "err", text: "Only the person who added it, or the Keeper, can delete this clip." })); }}>Delete</button>
-                      <button className="btn btn-ghost !min-h-10" onClick={() => { void deleteMedia(m.id, "revoke").then((r) => setMsg(r.ok ? { kind: "ok", text: "Consent withdrawn and the clip removed." } : { kind: "err", text: "Only the person who added it, or the Keeper, can withdraw consent." })); }}>Withdraw consent</button>
-                    </div>
+                    confirmDel?.id === m.id ? (
+                      <div role="group" aria-label="Confirm" className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-semibold">{confirmDel.why === "delete" ? "Delete this clip for good?" : "Withdraw consent and remove the clip?"}</span>
+                        <button className="btn btn-kadhai !min-h-10" onClick={() => { const why = confirmDel.why; setConfirmDel(null); void deleteMedia(m.id, why).then((r) => setMsg(r.ok ? { kind: "ok", text: why === "delete" ? "Clip deleted." : "Consent withdrawn and the clip removed." } : { kind: "err", text: why === "delete" ? "Only the person who added it, or the Keeper, can delete this clip." : "Only the person who added it, or the Keeper, can withdraw consent." })); }}>{confirmDel.why === "delete" ? "Yes, delete" : "Yes, withdraw"}</button>
+                        <button className="btn btn-ghost !min-h-10" onClick={() => setConfirmDel(null)}>Keep it</button>
+                      </div>
+                    ) : (
+                      <div className="flex gap-2">
+                        <button className="btn btn-ghost !min-h-10" onClick={() => setConfirmDel({ id: m.id, why: "delete" })}>Delete</button>
+                        <button className="btn btn-ghost !min-h-10" onClick={() => setConfirmDel({ id: m.id, why: "revoke" })}>Withdraw consent</button>
+                      </div>
+                    )
                   )}
                 </li>
               );

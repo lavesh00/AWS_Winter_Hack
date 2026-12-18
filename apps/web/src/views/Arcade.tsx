@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { LockedPage } from "../components/ui/LockedPage";
 import { motion, useReducedMotion } from "framer-motion";
 import { PourStage, Reveal } from "../components/PourStage";
 import { HandNote } from "../components/ui/HandNote";
@@ -32,12 +33,11 @@ export function Arcade() {
   if (!view) return <div className="mx-auto max-w-3xl px-4 py-14"><p role="status" className="aside text-2xl">Katori dhoo rahe hain...</p></div>;
   if (!view.ok) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-14">
-        <h1 className="text-4xl">Rasoi Arcade</h1>
-        <p role="alert" className="mt-4 rounded-[14px_20px_12px_18px] border-2 border-halwa bg-paper px-4 py-3 text-halwa">{view.error}</p>
-        <p className="aside mt-4 text-2xl text-kadhai-soft">Abhi katori khaali hai.</p>
-        <button className="btn btn-gajar mt-6" onClick={() => go("upload")}>Video daalo</button>
-      </div>
+      <LockedPage kicker="THE POURING GAME" title={<>Rasoi <span className="aside text-ghee">Arcade</span></>} tone="alert"
+        action={<button className="btn btn-gajar" onClick={() => go("upload")}>Video daalo</button>}>
+        <p className="text-halwa">{view.error}</p>
+        <p className="aside mt-2 text-2xl text-kadhai-soft">Abhi katori khaali hai.</p>
+      </LockedPage>
     );
   }
 

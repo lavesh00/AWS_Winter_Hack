@@ -238,10 +238,11 @@ function CookOff() {
           <p className="font-semibold">Start a cook-off for {s.quest.title || "this quest"}</p>
           <div className="mt-2 flex flex-wrap gap-3">
             {cooks.map((m) => (
-              <label key={m.sub} className="flex items-center gap-2"><input type="checkbox" checked={pick.includes(m.sub)} onChange={(e) => setPick(e.target.checked ? [...pick, m.sub] : pick.filter((x) => x !== m.sub))} />{m.name || m.sub}</label>
+              <label key={m.sub} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full border-[3px] border-kadhai bg-paper px-4 font-semibold accent-[#22112f] has-[:checked]:bg-gajar has-[:checked]:text-[#22112f]"><input type="checkbox" className="h-5 w-5" checked={pick.includes(m.sub)} onChange={(e) => setPick(e.target.checked ? [...pick, m.sub] : pick.filter((x) => x !== m.sub))} />{m.name || m.sub}</label>
             ))}
           </div>
-          <button className="btn btn-gajar mt-3" disabled={pick.length < 2 || pick.length > 6 || !qid} onClick={() => void create()}>Start cook-off</button>
+          <button className="btn btn-gajar mt-3" disabled={pick.length < 2 || pick.length > 6 || !qid || s.quest.status !== "published"} onClick={() => void create()}>Start cook-off</button>
+          {s.quest.status !== "published" && <p className="mt-2 text-sm text-kadhai-soft">Dadi has to publish the quest first (Review page).</p>}
           {msg && <p role={msg.ok ? "status" : "alert"} className={`mt-2 font-semibold ${msg.ok ? "text-pudina" : "text-halwa"}`}>{msg.text}</p>}
         </div>
       )}
@@ -292,7 +293,7 @@ function Race({ id, keeper, onJudged }: { id: string; keeper: boolean; onJudged:
             <select className={field} value={winner} onChange={(e) => setWinner(e.target.value)}>
               <option value="">Choose...</option>{finished.map((e) => <option key={e.sub} value={e.sub}>{e.name}</option>)}</select></label>
           <div className="flex flex-wrap gap-3"><span className="font-semibold">Shabaash stamp</span>
-            {finished.map((e) => <label key={e.sub} className="flex items-center gap-1"><input type="checkbox" checked={stamps.includes(e.sub)} onChange={(x) => setStamps(x.target.checked ? [...stamps, e.sub] : stamps.filter((y) => y !== e.sub))} />{e.name}</label>)}</div>
+            {finished.map((e) => <label key={e.sub} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full border-[3px] border-kadhai bg-paper px-4 font-semibold accent-[#22112f] has-[:checked]:bg-gajar has-[:checked]:text-[#22112f]"><input type="checkbox" className="h-5 w-5" checked={stamps.includes(e.sub)} onChange={(x) => setStamps(x.target.checked ? [...stamps, e.sub] : stamps.filter((y) => y !== e.sub))} />{e.name}</label>)}</div>
           <button className="btn btn-gajar w-fit" disabled={!winner} onClick={() => void judge()}>Judge</button>
         </div>
       )}

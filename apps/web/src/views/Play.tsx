@@ -9,6 +9,7 @@ import { publicView } from "../engine/room";
 import { nameOf, useSandbox, useWho } from "../store/sandbox";
 import { createRoom, send } from "../store/actions";
 import { LIVE } from "../live/config";
+import { go } from "../lib/router";
 
 export function Play() {
   const s = useSandbox();
@@ -46,7 +47,13 @@ export function Play() {
               <button className="btn btn-gajar mt-5" onClick={() => { void createRoom().then((r) => setMsg(r.ok ? null : r.error)); }}>Create the game room</button>
             </div>
           ) : <p className="card px-6 py-6 text-lg">Waiting for Dadi to create the game room. This page checks every few seconds.</p>}
-          {msg && <p role="alert" className="card mt-4 !border-halwa px-4 py-3 text-halwa">{msg}</p>}
+          {msg && /already sealed/i.test(msg) ? (
+            <div role="status" className="card mt-4 px-5 py-4">
+              <p className="font-display text-xl">Nothing left to guess.</p>
+              <p className="mt-1 text-kadhai-soft">Dadi has already sealed every amount, so there are no rounds to play. Pour them in the arcade instead.</p>
+              <button className="btn btn-gajar mt-3" onClick={() => go("arcade")}>Go to the arcade</button>
+            </div>
+          ) : msg && <p role="alert" className="card mt-4 !border-halwa px-4 py-3 text-halwa">{msg}</p>}
         </div>
       </div>
     );

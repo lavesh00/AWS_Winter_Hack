@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { LockedPage } from "../components/ui/LockedPage";
 import { Boss } from "../components/Boss";
 import { Stamp } from "../components/Stamp";
 import type { Level } from "../data/types";
@@ -45,11 +46,11 @@ export function Cook() {
 
   if (s.quest.status !== "published") {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-14">
-        <h1 className="text-4xl">The cook-along is locked</h1>
-        <p className="mt-4 text-lg">A quest opens for cooking only after Dadi has sealed every amount and published it. That keeps the recipe hers.</p>
-        <button className="btn btn-gajar mt-6" onClick={() => go("review")}>Go to review</button>
-      </div>
+      <LockedPage kicker="COOK-ALONG" title={<>Abhi <span className="aside text-ghee">thoda ruko</span></>}
+        action={<button className="btn btn-gajar" onClick={() => go("review")}>Go to review</button>}>
+        <p className="font-display text-2xl">The cook-along is locked</p>
+        <p className="mt-1 text-kadhai-soft">A quest opens for cooking only after Dadi has sealed every amount and published it. That keeps the recipe hers.</p>
+      </LockedPage>
     );
   }
 

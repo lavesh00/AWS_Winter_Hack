@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { LockedPage } from "../components/ui/LockedPage";
 import { Stamp } from "../components/Stamp";
 import { amountOf } from "../engine/quest";
 import { buildDictionary, describe as describeUnit, type UnitSample } from "../engine/units";
@@ -35,17 +36,11 @@ export function Cookbook() {
 
   if (!unlocked) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-14">
-        <h1 className="text-[clamp(2.4rem,6vw,4rem)]">Family <span className="aside text-mitti">cookbook</span></h1>
-        <div className="card dots mt-8 flex items-center gap-5 !bg-[#0b6f7a] px-8 py-8 text-cream">
-          <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full border-[3px] border-kadhai bg-paper font-display text-3xl text-kadhai shadow-[3px_3px_0_0_#22112f]">गा</div>
-          <div>
-            <h2 className="text-2xl">{s.quest.title} card is locked</h2>
-            <p className="mt-1">Finish every step in the cook-along to unlock Dadi&rsquo;s verified card.</p>
-          </div>
-        </div>
-        <button className="btn btn-gajar mt-6" onClick={() => go("cook")}>Go cook</button>
-      </div>
+      <LockedPage kicker="DADI'S VERIFIED CARD" title={<>Family <span className="aside text-ghee">cookbook</span></>}
+        action={<button className="btn btn-gajar" onClick={() => go("cook")}>Go cook</button>}>
+        <p className="font-display text-2xl">{s.quest.title} card is locked</p>
+        <p className="mt-1 text-kadhai-soft">Finish every step in the cook-along to unlock Dadi&rsquo;s verified card.</p>
+      </LockedPage>
     );
   }
 

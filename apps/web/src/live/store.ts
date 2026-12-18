@@ -251,7 +251,15 @@ async function ensureRun() {
 }
 export const startLevel = (n: number) => guard(async () => { await ensureRun(); await api("POST", `/runs/${qid()}/levels/${n}/start`, {}); return done(); });
 export const completeLevel = (n: number): Promise<Result & { xp?: number }> => guard(async () => {
-  const r = await api<{ xpGranted: number }>("POST", `/runs/${qid()}/levels/${n}/complete`, {});
+  const complete = () => api<{ xpGranted: number }>("POST", `/runs/${qid()}/levels/${n}/complete`, {});
+  // A step without a timer has no "Start" button, so nobody has started a run or the step yet. Start them here, then complete.
+  // The server still decides the time: a timed step started this instant is refused by its own timer rule.
+  const r = await complete().catch(async (e) => {
+    if (!(e instanceof ApiError) || (e.status !== 404 && e.status !== 409)) throw e;
+    await ensureRun();
+    await api("POST", `/runs/${qid()}/levels/${n}/start`, {});
+    return complete();
+  });
   await refresh();
   return { ok: true, xp: r.xpGranted } as Result & { xp: number };
 });
