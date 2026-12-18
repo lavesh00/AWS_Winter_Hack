@@ -45,7 +45,7 @@ export default function App() {
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:bg-paper focus:p-2">Skip to content</a>
       <header className="no-print relative border-b border-steel-deep bg-kohra">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-1 px-4 py-2.5">
-          <a href={href("home")} className="no-underline" aria-label="Thoda Sa, home"><Wordmark /></a>
+          <a href={href("home")} className="inline-flex min-h-11 items-center no-underline" aria-label="Thoda Sa, home"><Wordmark /></a>
           <nav aria-label="Quest path" className="order-3 -mx-1 flex w-full flex-wrap gap-x-1 md:order-none md:mx-0 md:w-auto">
             {PATH.map(({ r, label }) => (
               <a key={r} href={href(r)} aria-current={route === r ? "page" : undefined}

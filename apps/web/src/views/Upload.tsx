@@ -21,10 +21,10 @@ function readDuration(file: File): Promise<number | null> {
 }
 
 const STATUS_LABEL: Record<MediaRecord["status"], { text: string; color: string }> = {
-  ready_to_upload: { text: LIVE ? "waiting for the file" : "held in this browser", color: "#1b7a49" },
-  uploaded: { text: "uploaded, being made into a quest", color: "#1b7a49" },
-  deleted: { text: "deleted", color: "#5b4670" },
-  expired: { text: "expired after 7 days", color: "#5b4670" },
+  ready_to_upload: { text: LIVE ? "waiting for the file" : "held in this browser", color: "var(--color-pudina)" },
+  uploaded: { text: "uploaded, being made into a quest", color: "var(--color-pudina)" },
+  deleted: { text: "deleted", color: "var(--color-kadhai-soft)" },
+  expired: { text: "expired after 7 days", color: "var(--color-kadhai-soft)" },
 };
 
 function daysLeft(iso: string) {
@@ -113,9 +113,9 @@ export function Upload() {
           {STEPS.map((x, i) => (
             <li key={x.t} className={`${x.c} relative rounded-[16px_24px_14px_22px] border-[3px] border-kadhai p-4 shadow-[5px_5px_0_0_#22112f]`} style={{ transform: `rotate(${[-1.2, 0.8, -0.6, 1, -0.9][i]}deg)` }}>
               <span aria-hidden="true" className="deva font-display text-3xl leading-none opacity-90">{x.hi}</span>
-              <p className="mono mt-2 text-xs opacity-90">{i + 1} OF {STEPS.length}</p>
+              <p className="mono mt-2 text-xs">{i + 1} OF {STEPS.length}</p>
               <p className="mt-1 font-semibold leading-tight">{x.t}</p>
-              <p className="mt-1 text-sm leading-snug opacity-95">{x.d}</p>
+              <p className="mt-1 text-sm leading-snug">{x.d}</p>
             </li>
           ))}
         </ol>
@@ -170,7 +170,7 @@ export function Upload() {
               <ul className="m-0 list-none space-y-1 p-0 text-sm">
                 <li className="font-semibold">{cand.name}</li>
                 <li>{(cand.sizeBytes / 1_048_576).toFixed(1)} MB, {cand.durationSec === null ? "length unknown" : `${Math.round(cand.durationSec)} s`}</li>
-                {check && check.ok ? <li style={{ color: "#1b7a49" }}>Passes the size, length and type checks.</li>
+                {check && check.ok ? <li style={{ color: "var(--color-pudina)" }}>Passes the size, length and type checks.</li>
                   : check && check.reasons.map((r) => <li key={r} className="border-l-4 border-halwa pl-2 text-halwa">{r}</li>)}
               </ul>
             )}
@@ -184,7 +184,7 @@ export function Upload() {
             </p>
           )}
           {msg && <p role={msg.kind === "err" ? "alert" : "status"} className="mt-3 rounded-lg border-2 bg-paper px-4 py-3"
-            style={{ borderColor: msg.kind === "err" ? "#d3202f" : "#1b7a49" }}>{msg.text}</p>}
+            style={{ borderColor: msg.kind === "err" ? "var(--color-halwa)" : "var(--color-pudina)" }}>{msg.text}</p>}
         </div>
       </div>
 

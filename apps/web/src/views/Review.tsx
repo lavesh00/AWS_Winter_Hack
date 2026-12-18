@@ -17,9 +17,9 @@ import { editLevelAs, publish, sealDirect, verifyAll, verifyAmount } from "../st
 import { LIVE } from "../live/config";
 
 const STATUS = {
-  ready: { text: "ready", color: "#1b7a49" },
-  needs_review: { text: "needs review", color: "#d3202f" },
-  rejected: { text: "rejected", color: "#5b4670" },
+  ready: { text: "ready", color: "var(--color-pudina)" },
+  needs_review: { text: "needs review", color: "var(--color-halwa)" },
+  rejected: { text: "rejected", color: "var(--color-kadhai-soft)" },
 } as const;
 
 export function Review() {
@@ -94,7 +94,7 @@ export function Review() {
                         <EstimateBasis a={a} />
                       </div>
                     </div>
-                  ) : <span className="chip mt-2" style={{ color: "#d3202f" }}>needs Dadi&rsquo;s seal</span>}
+                  ) : <span className="chip mt-2" style={{ color: "var(--color-halwa)" }}>needs Dadi&rsquo;s seal</span>}
                 </div>
                 <div>
                   <AmountPicker legend={`Amount for ${a.spokenPhrase}`} ladder={a.ladder} ingredient={a.ingredient}
@@ -190,7 +190,7 @@ function LevelRow({ L, locked, say }: { L: Level; locked: boolean; say: (r: { ok
         ) : <p className="mt-1">{L.instruction}</p>}
         {L.checkpoint ? <p className="mt-2 text-sm"><span className="chip text-pudina">checkpoint</span> &ldquo;{L.checkpoint.text}&rdquo; becomes a {L.checkpoint.label}, never a doneness guarantee.</p> : null}
         {L.reviewReasons.length > 0 && L.status !== "rejected" && (
-          <ul className="m-0 mt-2 list-disc pl-5 text-sm" style={{ color: "#d3202f" }}>{L.reviewReasons.map((r) => <li key={r}>{r}</li>)}</ul>
+          <ul className="m-0 mt-2 list-disc pl-5 text-sm" style={{ color: "var(--color-halwa)" }}>{L.reviewReasons.map((r) => <li key={r}>{r}</li>)}</ul>
         )}
         {!locked && (
           <div className="mt-3 flex flex-wrap gap-2">

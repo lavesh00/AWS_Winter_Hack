@@ -71,7 +71,7 @@ export function Home() {
             <p className="mt-5 max-w-[34ch] font-display text-[clamp(1.4rem,2.6vw,1.9rem)] leading-tight text-ghee">Dadi says thoda sa. Can you learn what she means?</p>
             <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
               <Magnetic><SparkButton className="btn-gajar !min-h-14 !px-8 !text-lg" onClick={() => go("upload")}>Video daalo</SparkButton></Magnetic>
-              <a href="#/arcade" className="aside text-xl text-cream underline decoration-ghee decoration-2 underline-offset-[6px] hover:text-ghee">Pehle sample dekho</a>
+              <a href="#/arcade" className="aside inline-flex min-h-11 items-center text-xl text-cream underline decoration-ghee decoration-2 underline-offset-[6px] hover:text-ghee">Pehle sample dekho</a>
             </div>
             <p className="mt-6 max-w-[52ch] text-lg text-cream/90">
               Dadi never measured. Film her once and the app listens to her words, watches her hands, estimates every &ldquo;thoda sa&rdquo;,
@@ -150,14 +150,14 @@ export function Home() {
       </section>
 
       {/* ───── Close the loop ───── */}
-      <section className="sunburst relative overflow-hidden bg-mitti text-cream">
+      <section className="sunburst relative overflow-hidden bg-[#c4175f] text-cream">
         <Bunting className="absolute inset-x-0 top-0 h-10 sm:h-12" />
         <div className="relative mx-auto max-w-4xl px-4 pb-20 pt-24 text-center">
           <motion.h2 className="text-[clamp(2.8rem,9vw,6.5rem)] leading-[0.98]" {...rise(0)}>Ab Dadi ki <span className="aside text-ghee">baari.</span></motion.h2>
           <p className="mx-auto mt-4 max-w-[40ch] text-lg">One video of her cooking is all it takes. She only has to check.</p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
             <SparkButton className="btn-gajar !min-h-14 !px-8 !text-lg" onClick={() => go("upload")}>Video daalo</SparkButton>
-            <a href="#/arcade" className="aside text-xl underline decoration-ghee decoration-2 underline-offset-[6px]">Pehle sample dekho</a>
+            <a href="#/arcade" className="aside inline-flex min-h-11 items-center text-xl underline decoration-ghee decoration-2 underline-offset-[6px]">Pehle sample dekho</a>
           </div>
         </div>
       </section>

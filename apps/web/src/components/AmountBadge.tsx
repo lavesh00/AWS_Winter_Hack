@@ -13,20 +13,20 @@ export function AmountBadge({ a }: { a: Pick<Andaaz, "aiGuess" | "keeperSealed" 
   if (a.keeperSealed) {
     const via = a.keeperSealed.via;
     return (
-      <span className="chip" style={{ color: "#256849" }}>
+      <span className="chip" style={{ color: "var(--color-pudina)" }}>
         Dadi verified{via === "corrected_ai" ? " (she changed the AI's amount)" : via === "confirmed_ai" ? " (matches the AI)" : ""}
       </span>
     );
   }
   if (a.aiGuess) {
     return (
-      <span className="chip" style={{ color: a.aiGuess.confidence === "low" ? "#a1271d" : "#7a5200" }}
+      <span className="chip" style={{ color: a.aiGuess.confidence === "low" ? "var(--color-halwa)" : "var(--warn)" }}
         title={a.aiGuess.basis.join(". ")}>
         AI estimate, {CONF[a.aiGuess.confidence]}
       </span>
     );
   }
-  return <span className="chip" style={{ color: "#a1271d" }}>needs Dadi&rsquo;s seal</span>;
+  return <span className="chip" style={{ color: "var(--color-halwa)" }}>needs Dadi&rsquo;s seal</span>;
 }
 
 /** The plain-language reasons behind an estimate, so Dadi checks it against the video instead of trusting it. */

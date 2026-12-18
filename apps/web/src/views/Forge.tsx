@@ -17,11 +17,11 @@ const JOB: Record<string, string> = {
 };
 const HUE = ["#c4175f", "#ff9f1c", "#0b6f7a", "#1b7a49", "#e0307c", "#ffb300", "#6a2c91"];
 const STATUS: Record<ForgeStep["status"], { text: string; ring: string; note: string }> = {
-  ran_local: { text: "ran here", ring: "#1b7a49", note: "Real code, run locally" },
-  ran_aws: { text: "ran on AWS", ring: "#8a5a00", note: "Real AWS call" },
-  fixture: { text: "scripted stand-in", ring: "#d3202f", note: "Fixture, no AWS call" },
-  fallback: { text: "fallback", ring: "#d3202f", note: "Fell back to template" },
-  not_run: { text: "not run", ring: "#5b4670", note: "Did not run" },
+  ran_local: { text: "ran here", ring: "var(--color-pudina)", note: "Real code, run locally" },
+  ran_aws: { text: "ran on AWS", ring: "var(--color-steel-deep)", note: "Real AWS call" },
+  fixture: { text: "scripted stand-in", ring: "var(--color-halwa)", note: "Fixture, no AWS call" },
+  fallback: { text: "fallback", ring: "var(--color-halwa)", note: "Fell back to template" },
+  not_run: { text: "not run", ring: "var(--color-kadhai-soft)", note: "Did not run" },
 };
 
 export function Forge() {

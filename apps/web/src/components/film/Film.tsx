@@ -176,7 +176,7 @@ export default function Film({ rows, title }: { rows: FilmRow[]; title: string }
               </svg>
               <div className="relative mt-2 h-20 w-full">
                 <p className="cap cap-1 aside absolute inset-x-0 text-[clamp(2.2rem,5vw,3.6rem)]">thoda sa...</p>
-                <p className="cap cap-2 aside absolute inset-x-0 text-[clamp(2.2rem,5vw,3.6rem)] text-mitti">ruko...</p>
+                <p className="cap cap-2 aside absolute inset-x-0 text-[clamp(2.2rem,5vw,3.6rem)] text-[#8f0f45]">ruko...</p>
                 <p className="cap cap-3 aside absolute inset-x-0 text-[clamp(2.2rem,5vw,3.6rem)]">bas. <span className="text-halwa">Itna.</span></p>
               </div>
               <button className="go btn btn-gajar !min-h-14 !px-8 !text-lg" onClick={() => go("arcade")}>Daal ke dekho</button>

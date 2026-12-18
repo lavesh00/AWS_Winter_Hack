@@ -134,7 +134,7 @@ export function Cook() {
             <span aria-hidden="true" className="deva pointer-events-none absolute -right-2 -top-6 select-none font-display text-[9rem] leading-none opacity-20 sm:text-[13rem]">{i + 1}</span>
             <div className="relative">
               <div className="flex flex-wrap items-center gap-3">
-                <p className="mono text-sm opacity-90">STEP {i + 1}</p>
+                <p className="mono text-sm">STEP {i + 1}</p>
                 {done && <span className="chip !bg-paper !text-pudina">done</span>}
               </div>
               <h2 className="mt-1 max-w-[18ch] text-[clamp(2.2rem,6.5vw,4.6rem)] leading-[1.02]">{L.title}</h2>
@@ -245,7 +245,7 @@ function LevelMap({ levels, done, sel, onSel }: { levels: Level[]; done: number[
   return (
     <nav aria-label="Level map" className="relative mx-auto w-full max-w-[22rem]" style={{ height: H }}>
       <svg viewBox={`0 0 100 ${H}`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden="true">
-        <path d={d} fill="none" stroke="#8a5a00" strokeWidth="3" strokeDasharray="1 9" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+        <path d={d} fill="none" stroke="var(--color-steel-deep)" strokeWidth="3" strokeDasharray="1 9" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
       </svg>
       {levels.map((L, i) => {
         const isDone = done.includes(L.n);
