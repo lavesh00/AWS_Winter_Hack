@@ -17,8 +17,8 @@ This is an early build. Read this before the rest.
 | Works today (verified, see `docs/verification-log.md`) | Designed or written, **not run on AWS** | Not started |
 |---|---|---|
 | Java 21 API (`services/api`, 64 operations incl. the AI-estimate verify routes, Rasoi Arcade, Dadi Units calibration, Rasoi Live, Cook-Off, streaks, 16 badges, Sardi Pass, festival packs, family digest): every rule server-side; run over an in-memory store and over **DynamoDB Local**. Web **live mode** against it (sign-in stand-in on localhost only). Judge Demo sandbox in the browser: consent-gated clip check (nothing is uploaded), forge replay, evidence review, Thoda Sa? rounds with blind guesses, seal and reveal, idempotent XP, publish gate, cook-along with timers and combo, Dadi Approval photo step, cookbook card, share image, delete and withdraw consent, a Keeper safety net for vague phrases the detector's list does not know, amounts shown in ml and litres with a settable katori size, and Keeper-added choices beyond the first four | Cognito (hosted UI + PKCE client), S3 presigned upload, EventBridge trigger, Step Functions QuestForge, the API Lambda and HTTP API with a JWT authorizer, Polly narration and Guardrail check (Java adapters tested for the request they build, never called), Transcribe parsing, Nova adapter (fake model only), CostGuard. The CDK stack synthesises and passes 23 assertions; **never deployed** | AppSync Events push, Cedar, scheduled nudges, Strands agent, Sonic, Rekognition, cross-family league |
-| Web: 178 tests (incl. arcade and verification) (rules, upload, boss, unlisted-phrase, measures, live client, PKCE, state mirror, narration chain, voice commands). Java API: 165 tests + the HTTP tests rerun over DynamoDB Local (74), including 120 concurrent votes scored once | | Real footage (the sample quest is **scripted**, labelled as such) |
-| Pipeline core: 178 tests (amount estimator, auto-publish, lexicon, aligner, quest builder, schema, handlers on local files, accuracy evaluator) | | Gate 0 (no AWS credentials in the build session) |
+| Web: 188 tests (incl. arcade and verification) (rules, upload, boss, unlisted-phrase, measures, live client, PKCE, state mirror, narration chain, voice commands). Java API: 241 test results, 0 failures (`mvn test`, 18 Dec; the HTTP tests run twice, in memory and over DynamoDB Local), including 120 concurrent votes scored once | | Real footage (the sample quest is **scripted**, labelled as such) |
+| Pipeline core: 190 tests (18 Dec, `python -m pytest`; amount estimator, auto-publish, lexicon, aligner, quest builder, schema, handlers on local files, accuracy evaluator) | | Gate 0 (no AWS credentials in the build session) |
 
 Everything in the UI that is a stand-in says so: "Curated sample", "scripted stand-in", "footage pending", "AWS backend not connected".
 
@@ -54,14 +54,24 @@ Open a second browser tab as a different person: the state syncs between tabs.
 | `eval` | How to label a clip, and the label template. No results yet. |
 | `docs` | `phrases.md` (every phrase the app knows), `decisions.md`, `verification-log.md`, `ai-usage.md`, `privacy-and-cost.md`, `architecture.mmd`, `demo.md`, `submission.md` (checklist), `writeup.md` (draft with blanks) |
 
+## What this does not do yet
+
+Written on 18 Dec so a reader does not have to find these out. The audit that found them is in `docs/audit/REPORT.md`.
+
+- **No model has looked at a video yet.** Bedrock (Nova) is blocked on our AWS account, so every real run so far is transcript-only. The video-reading code exists and passes tests with a fake model; its accuracy is unmeasured.
+- **No Strands agent exists.** The pipeline is a Step Functions state machine of plain Lambdas (`docs/decisions.md` D-060).
+- **No accuracy number on real footage.** The evaluation harness is in `eval/harness/` with unit tests; the ground truth has to be labelled by a person. Until then, treat any amount shown as an *AI estimate* (the app labels it as one).
+- The sample quest is scripted and labelled "Curated sample". One real 59 s clip went through Transcribe on AWS; its transcript is private.
+- Commit history: many commits carry the same timestamp because the early work was committed in bulk. Planning documents are dated 16 Dec; build work for the event is in the later commits.
+
 ## Test commands
 
 ```powershell
-cd services/pipeline; python -m pytest          # 165 tests
-cd apps/web;          npm test                  # 152 tests
+cd services/pipeline; python -m pytest          # 190 tests (18 Dec)
+cd apps/web;          npm test                  # 188 tests (18 Dec)
 cd apps/web;          npx tsc -b                # type check
 cd infra;             npm test                  # 25 CDK assertions
-cd services/api;      mvn -B test               # 153 tests, then the HTTP tests again over DynamoDB Local (74)
+cd services/api;      mvn -B test               # 241 results with JDK 21 (HTTP tests run in memory and over DynamoDB Local)
 python scripts/seed_demo_quests.py              # regenerate the sample quest from the pipeline code
 ```
 

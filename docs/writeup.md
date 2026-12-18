@@ -14,7 +14,23 @@ her answer replaces the AI's, and the family's guessing rounds score against it.
 ## How it works
 Upload (with consent) -> S3 -> EventBridge -> Step Functions (QuestForge) -> Transcribe (Hindi, custom vocabulary) -> deterministic
 Andaaz lexicon -> Bedrock Nova on the video -> deterministic aligner -> quest the Keeper reviews and publishes.
+Observed on AWS on a real 59 s clip: S3, EventBridge, Step Functions, Transcribe (hi-IN, custom vocabulary), Lambda, DynamoDB, Cognito. **Not yet run:** Bedrock Nova on the video (blocked on our account), a Strands agent (not built), Polly in the app.
 [Replace with the services actually shown in the video, and only those.]
+
+## Where AWS fits (fill from what is shown on screen)
+| Service | What it does here | Ran for real? |
+|---|---|---|
+| S3 | Private, KMS-encrypted raw clip, deleted after 7 days | Yes |
+| EventBridge | Upload starts the pipeline | Yes |
+| Step Functions | Runs the stages in order | Yes |
+| Transcribe | Hindi transcript with word timings and a cooking vocabulary | Yes (one clip) |
+| Lambda, DynamoDB, Cognito | Stages, storage, sign-in | Yes |
+| Bedrock Nova | Reads the video for gestures and amounts | [No, blocked: say so, or replace once it runs] |
+| Strands Agents | [Not built: remove this row, or add the agent and its trace] | [No] |
+
+## AI tools used
+Claude Code (Claude Sonnet 5.5) wrote and edited a large part of the code, tests and docs under the team's direction. [Add every other tool any teammate used, e.g. Copilot, ChatGPT. Detail in `docs/ai-usage.md`.]
+
 
 ## What we built during the event
 - A rules engine with golden test vectors (idempotent XP, a blind guessing room that never leaks the sealed amount, a publish gate)
