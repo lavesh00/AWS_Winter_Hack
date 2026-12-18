@@ -73,7 +73,7 @@ function draw(g: CanvasRenderingContext2D, s: Sim) {
     const y = levelY(level), t = (y - RIM_Y) / (BOTTOM - RIM_Y), hw = RX * Math.sqrt(Math.max(0.01, 1 - t * t)) + 16;
     g.save(); g.globalAlpha = alpha; g.strokeStyle = "#ffd66b"; g.lineWidth = 4; g.lineCap = "round"; g.setLineDash(dashed ? [9, 8] : []);
     g.beginPath(); g.moveTo(CX - hw, y); g.lineTo(CX - hw + 2 * hw * reveal, y); g.stroke();
-    g.setLineDash([]); g.fillStyle = "#ffd66b"; g.beginPath(); g.arc(CX + hw, y, 5 * reveal, 0, Math.PI * 2); g.fill(); g.beginPath(); g.arc(CX - hw, y, 5, 0, Math.PI * 2); g.fill();
+    g.setLineDash([]); g.fillStyle = "#ffd66b"; g.beginPath(); g.arc(CX + hw, y, 5 * Math.max(0, reveal), 0, Math.PI * 2); g.fill(); g.beginPath(); g.arc(CX - hw, y, 5, 0, Math.PI * 2); g.fill();
     g.restore();
   };
   if (s.ghost && s.target === null) lineAt(s.ghost.level, s.ghost.alpha, true);
