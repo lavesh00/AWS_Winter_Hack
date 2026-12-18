@@ -221,3 +221,6 @@ Why: the team reported that the step video was missing after an upload, that amo
 
 ## Not verified (explicit)
 Everything that needs an AWS account: the API Lambda actually running (cold start, memory, the 20 s limit), API Gateway and the JWT authorizer, Cognito hosted UI and token groups, S3 presigned PUT with SSE-KMS, EventBridge trigger, Step Functions execution (the `RecordFailure` intrinsic functions were checked only as a graph), Transcribe, Nova, Polly, Bedrock Guardrails, DynamoDB IAM and throttling, X-Ray, Budgets. AppSync Events and Cedar are not built. `cdk deploy` has never been run and Gate 0 has never been run.
+
+## Rasoi Live, two-way (local only, not yet on AWS)
+Checked on the local Java API with the stand-in sign-in, in the browser: Riya (learner) tapped "It is smoking" and asked "Is this the right colour?"; Dadi's screen showed the question under "Questions for you", Riya's card sorted to the top with her report and the suggested replies ringed. Dadi's answer was sent from the UI; the cook-side read-back of the answer, the Got-it tap and the sounds were covered by the Java tests (180 + 89 over DynamoDB Local) and the 218 web tests, not by two real people. Not deployed, so it has not run on AWS.
