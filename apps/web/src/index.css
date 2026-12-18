@@ -21,6 +21,7 @@
   --color-paper: #eaddbe;        /* paper-2: cards and wells */
   --color-mitti: #a85a32;        /* terracotta: secondary accent */
   --color-cream: #f3e9d2;        /* fixed paper colour, for text on permanently dark grounds */
+  --warn: #7a5200;               /* amber text that clears AA on paper */
   --color-night: #14100d;        /* fixed: raat ki rasoi */
   --color-night-2: #211812;
 
@@ -55,6 +56,7 @@
   --color-steel-deep: #c79c3d;
   --color-paper: #221a14;
   --color-mitti: #d58458;
+  --warn: #f0b02a;
   --grain-opacity: .09;
   --grain-blend: screen;
   color-scheme: dark;

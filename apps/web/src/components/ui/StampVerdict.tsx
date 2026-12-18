@@ -1,7 +1,7 @@
 import { motion, useReducedMotion } from "framer-motion";
 
 export type VerdictTone = "good" | "near" | "far";
-const COLOR: Record<VerdictTone, string> = { good: "var(--color-pudina)", near: "#8a5a00", far: "var(--color-halwa)" };
+const COLOR: Record<VerdictTone, string> = { good: "var(--color-pudina)", near: "var(--warn)", far: "var(--color-halwa)" };
 
 /** A rubber stamp, struck onto the page. Text only: the words carry the verdict, the colour only agrees. No emoji. */
 export function StampVerdict({ text, hi, tone, size = 150, tilt = -9 }: { text: string; hi?: string; tone: VerdictTone; size?: number; tilt?: number }) {

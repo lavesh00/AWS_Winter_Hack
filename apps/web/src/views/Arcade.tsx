@@ -1,12 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Katori, tintFor } from "../components/Katori";
+import { motion, useReducedMotion } from "framer-motion";
+import { PourStage, Reveal } from "../components/PourStage";
+import { HandNote } from "../components/ui/HandNote";
+import { Stain } from "../components/ui/Marks";
+import { VesselGlyph, vesselFor } from "../components/ui/VesselGlyph";
+import { TINT, tintFor } from "../components/Katori";
+import { drawScoreTicket, type TicketRow } from "../lib/scoreTicket";
+import { rustle, sizzle } from "../lib/sound";
 import type { Answer, Play, Stage } from "../engine/arcade";
-import { describeRung, formatVolume, toLiters } from "../engine/measures";
+import { describeRung } from "../engine/measures";
 import { go } from "../lib/router";
 import { useSandbox, useWho } from "../store/sandbox";
 import * as A from "../store/arcade";
 
-const BAND_COLOR: Record<string, string> = { Perfect: "#256849", Shabaash: "#256849", Close: "#7a5200", Andaaz: "#a1271d", Far: "#a1271d" };
+const BAND_COLOR: Record<string, string> = { Perfect: "var(--color-pudina)", Shabaash: "var(--color-pudina)", Close: "var(--warn)", Andaaz: "var(--color-halwa)", Far: "var(--color-halwa)" };
 
 /** Rasoi Arcade: the same recipe, one stage at a time, played with the right amounts. The score comes from the amounts, not from speed. */
 export function Arcade() {
@@ -22,13 +29,14 @@ export function Arcade() {
   const reload = useCallback(async () => { setView(await A.load()); }, []);
   useEffect(() => { setAt(0); setLast(null); setPaid(null); void reload(); }, [reload, who.sub, s.quest.questId, s.live?.activeQuestId]);
 
-  if (!view) return <div className="mx-auto max-w-3xl px-4 py-14"><p role="status">Loading the arcade...</p></div>;
+  if (!view) return <div className="mx-auto max-w-3xl px-4 py-14"><p role="status" className="aside text-2xl">Katori dhoo rahe hain...</p></div>;
   if (!view.ok) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-14">
         <h1 className="text-4xl">Rasoi Arcade</h1>
-        <p role="alert" className="mt-4 rounded-lg border-2 border-halwa bg-paper px-4 py-3 text-halwa">{view.error}</p>
-        <button className="btn btn-gajar mt-6" onClick={() => go("upload")}>Add a clip</button>
+        <p role="alert" className="mt-4 rounded-[14px_20px_12px_18px] border-2 border-halwa bg-paper px-4 py-3 text-halwa">{view.error}</p>
+        <p className="aside mt-4 text-2xl text-kadhai-soft">Abhi katori khaali hai.</p>
+        <button className="btn btn-gajar mt-6" onClick={() => go("upload")}>Video daalo</button>
       </div>
     );
   }
@@ -51,12 +59,14 @@ export function Arcade() {
   const canFinish = stages.filter((st) => st.kind === "pour").every(answered);
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10">
-      <h1 className="text-4xl">Rasoi Arcade</h1>
-      <p className="mt-3 max-w-[64ch] text-lg">
+    <div className="relative mx-auto max-w-5xl overflow-hidden px-4 py-10">
+      <Stain className="-right-16 -top-10 h-56 w-64" seed={2} />
+      <p className="mono relative text-sm text-kadhai-soft">RASOI ARCADE · {view.titleHi ?? view.title}</p>
+      <h1 className="relative mt-1 text-[clamp(2.8rem,8vw,5.5rem)]">Daal ke <span className="aside text-mitti">dekho</span></h1>
+      <p className="relative mt-3 max-w-[64ch] text-lg">
         {view.title}, played stage by stage. Pour what Dadi would pour. You are scored on the amount, never on speed.
       </p>
-      <p className="mt-2 max-w-[64ch] text-sm text-kadhai-soft">
+      <p className="relative mt-2 max-w-[64ch] text-sm text-kadhai-soft">
         Each amount is checked against <strong>Dadi&rsquo;s own</strong> answer where she has verified it, and otherwise against the app&rsquo;s{" "}
         <strong>AI estimate</strong>. The result always says which.{view.autoPublished ? " This recipe was made automatically from the uploaded video." : ""}
       </p>
@@ -66,14 +76,14 @@ export function Arcade() {
           const ok = st.kind === "pour" ? answered(st) : i < firstOpen || done;
           return (
             <li key={st.n}>
-              <button className={`flex h-11 w-11 items-center justify-center rounded-full border-2 font-display text-xl ${i === at ? "border-gajar bg-gajar text-kohra" : ok ? "border-kadhai bg-paper text-kadhai" : "border-steel-deep bg-kohra text-kadhai-soft"}`}
-                aria-label={`Stage ${st.n}: ${st.title}${ok ? ", done" : ""}`} aria-current={i === at ? "step" : undefined} onClick={() => { setAt(i); setLast(null); }}>{st.n}</button>
+              <button className={`flex h-12 w-12 items-center justify-center rounded-[14px_18px_13px_19px] border-2 mono text-lg font-medium ${i === at ? "border-kadhai bg-gajar text-[#1c1511] shadow-[3px_3px_0_0_var(--color-kadhai)]" : ok ? "border-kadhai bg-paper text-kadhai" : "border-steel-deep border-dashed bg-kohra text-kadhai-soft"}`}
+                aria-label={`Stage ${st.n}: ${st.title}${ok ? ", done" : ""}`} aria-current={i === at ? "step" : undefined} onClick={() => { rustle(); setAt(i); setLast(null); }}>{ok ? <>{st.n}<span className="sr-only"> done</span></> : st.n}</button>
             </li>
           );
         })}
       </ol>
 
-      {err && <p role="alert" className="mt-4 rounded-lg border-2 border-halwa bg-paper px-4 py-3 text-halwa">{err}</p>}
+      {err && <p role="alert" className="mt-4 rounded-[14px_20px_12px_18px] border-2 border-halwa bg-paper px-4 py-3 text-halwa">{err}</p>}
 
       {done ? <Summary play={play} stages={stages} paid={paid} onAgain={again} /> : (
         <StageCard key={`${play.run}-${stage.n}`} stage={stage} play={play} last={last}
@@ -82,8 +92,8 @@ export function Arcade() {
       )}
 
       {!done && (
-        <div className="mt-8 flex flex-wrap items-center gap-3 border-t-2 border-kadhai pt-5">
-          <button className="btn btn-gajar" disabled={!canFinish || busy} onClick={finish}>{busy ? "Scoring..." : "Finish the recipe"}</button>
+        <div className="relative mt-8 flex flex-wrap items-center gap-3 border-t border-steel-deep pt-5">
+          <button className="btn btn-kadhai" disabled={!canFinish || busy} onClick={() => { void finish(); sizzle(); }}>{busy ? "Scoring..." : "Finish the recipe"}</button>
           {!canFinish && <p className="text-sm text-kadhai-soft">Pour for every amount stage first. Stage {firstOpen + 1} is still open.</p>}
         </div>
       )}
@@ -97,87 +107,40 @@ function StageCard({ stage, play, last, onResult, onNext, isLast }: {
   const mine = stage.pours.map((p) => play.answers.find((a) => a.andaazId === p.andaazId)).filter(Boolean) as Answer[];
   const shown = last ?? (mine.length === stage.pours.length ? mine[mine.length - 1] ?? null : null);
   return (
-    <section className="mt-8 grid gap-8 md:grid-cols-[1.1fr_1fr]" aria-labelledby={`stage-${stage.n}`}>
+    <section className="relative mt-8 grid gap-8 md:grid-cols-[1fr_1.05fr]" aria-labelledby={`stage-${stage.n}`}>
       <div>
-        <p className="font-display text-5xl leading-none text-mitti" aria-hidden="true">{stage.n}</p>
-        <h2 id={`stage-${stage.n}`} className="mt-2 text-3xl">{stage.title}</h2>
+        <p className="aside text-[5.5rem] leading-none text-mitti" aria-hidden="true">{String(stage.n).padStart(2, "0")}</p>
+        <h2 id={`stage-${stage.n}`} className="mt-1 text-[clamp(1.8rem,4vw,2.6rem)]">{stage.title}</h2>
         {stage.instruction.trim().toLowerCase() !== stage.title.trim().toLowerCase() && <p className="mt-2 text-lg">{stage.instruction}</p>}
         {stage.quote && (
-          <blockquote className="ruled m-0 mt-4 -rotate-[0.4deg] border-l-4 border-gajar px-3 py-1">
-            <p className="font-hand text-xl">{stage.quote}</p>
-            <footer className="text-xs text-kadhai-soft">what Dadi said, original Hindi</footer>
+          <blockquote className="ruled m-0 mt-5 -rotate-[0.6deg] border-l-[5px] border-gajar px-4 py-2 shadow-[4px_4px_0_0_color-mix(in_srgb,var(--color-kadhai)_18%,transparent)]">
+            <p className="note text-[1.55rem]">{stage.quote}</p>
+            <footer className="mono text-xs text-kadhai-soft">what Dadi said, original Hindi</footer>
           </blockquote>
         )}
         {stage.checkpoint && (
-          <p className="mt-4 rounded-lg border-2 border-kadhai bg-paper px-3 py-2 text-sm">
+          <p className="mt-5 border-l-2 border-steel-deep pl-3 text-sm">
             <strong>Look for this before the next step:</strong> {stage.checkpoint}. A cue from Dadi&rsquo;s video, not a promise that it is done or safe.
           </p>
         )}
       </div>
       <div>
-        {stage.kind === "pour" && stage.pours.map((p) => (
-          <Pour key={p.andaazId} pour={p} done={play.answers.find((a) => a.andaazId === p.andaazId) ?? null} onResult={onResult} />
-        ))}
+        {stage.kind === "pour" && stage.pours.map((p) => {
+          const done = play.answers.find((a) => a.andaazId === p.andaazId) ?? null;
+          return (
+            <div key={p.andaazId} className="mb-6 rounded-[16px_24px_14px_22px] border-2 border-kadhai bg-paper p-5 shadow-[5px_5px_0_0_var(--color-kadhai)]">
+              <p className="text-sm text-kadhai-soft">{p.ingredient ?? "Amount"}: Dadi said</p>
+              <p className="note text-[2rem] leading-snug text-halwa">&ldquo;{p.phrase}&rdquo;</p>
+              <div className="mt-3"><PourStage pour={p} done={done} runKey={play.run} onResult={onResult} /></div>
+            </div>
+          );
+        })}
         {stage.kind === "stir" && <Stir stage={stage} done={String(stage.n) in play.stirs ? play.stirs[String(stage.n)] : null} />}
-        {stage.kind === "watch" && <p className="rounded-lg border-2 border-kadhai bg-paper px-4 py-3">No amount in this step. Read it, then move on.</p>}
-        {shown && <Result a={shown} />}
-        <button className="btn btn-ghost mt-5" onClick={onNext} disabled={isLast}>{isLast ? "Last stage" : "Next stage"}</button>
+        {stage.kind === "watch" && <p className="rounded-[14px_20px_12px_18px] border-2 border-kadhai bg-paper px-4 py-3">No amount in this step. Read it, then move on.</p>}
+        {shown && stage.kind === "pour" && <Reveal a={shown} />}
+        <button className="btn btn-ghost mt-5" onClick={() => { rustle(); onNext(); }} disabled={isLast}>{isLast ? "Last stage" : "Agla step"}</button>
       </div>
     </section>
-  );
-}
-
-function Pour({ pour, done, onResult }: { pour: Stage["pours"][number]; done: Answer | null; onResult: (a: Answer) => void }) {
-  const s = useSandbox();
-  const [value, setValue] = useState(0);
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-  const timer = useRef<number | null>(null);
-  const stop = () => { if (timer.current !== null) { window.clearInterval(timer.current); timer.current = null; } };
-  useEffect(() => stop, []);
-  const set = (v: number) => setValue(Math.max(0, Math.min(pour.max, Math.round(v * 100) / 100)));
-  const start = () => { if (done || timer.current !== null) return; timer.current = window.setInterval(() => setValue((v) => Math.min(pour.max, Math.round((v + pour.step / 2) * 100) / 100)), 90); };
-  const litres = toLiters(value, pour.unit, s.settings);
-  const submit = async () => {
-    setBusy(true); setErr(null);
-    const r = await A.pour(pour.andaazId, value);
-    setBusy(false);
-    if (r.ok) onResult(r.result); else setErr(r.error);
-  };
-  const level = (done ? done.poured.value : value) / pour.max;
-  return (
-    <div className="ticket bg-paper p-5">
-      <p className="text-sm text-kadhai-soft">{pour.ingredient ?? "Amount"}: Dadi said</p>
-      <p className="font-hand text-3xl leading-snug">&ldquo;{pour.phrase}&rdquo;</p>
-      <div className="mx-auto mt-3 w-48"><Katori level={level} tint={tintFor(pour.ingredient)} title={`${pour.ingredient ?? "Amount"} poured so far`} /></div>
-      <p className="mt-2 text-center text-xl" aria-live="polite"><strong>{done ? done.poured.value : value} {pour.unit}</strong>{litres !== null ? <span className="text-kadhai-soft"> · {formatVolume(litres)}</span> : null}</p>
-      <label className="mt-3 block text-sm font-semibold" htmlFor={`pour-${pour.andaazId}`}>Amount in {pour.unit}</label>
-      <input id={`pour-${pour.andaazId}`} type="range" className="w-full" min={0} max={pour.max} step={pour.step} value={done ? done.poured.value : value}
-        disabled={Boolean(done)} onChange={(e) => set(Number(e.target.value))} />
-      {!done && (
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <button className="btn btn-kadhai !min-h-11" onPointerDown={start} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop}
-            onKeyDown={(e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); set(value + pour.step); } }}>Hold to pour</button>
-          <button className="btn btn-ghost !min-h-11" onClick={() => set(value - pour.step)} aria-label={`Less, minus ${pour.step} ${pour.unit}`}>Less</button>
-          <button className="btn btn-ghost !min-h-11" onClick={() => set(value + pour.step)} aria-label={`More, plus ${pour.step} ${pour.unit}`}>More</button>
-          <button className="btn btn-gajar !min-h-11" disabled={busy} onClick={submit}>{busy ? "Checking..." : "Add it"}</button>
-        </div>
-      )}
-      {err && <p role="alert" className="mt-2 text-sm text-halwa">{err}</p>}
-    </div>
-  );
-}
-
-function Result({ a }: { a: Answer }) {
-  const s = useSandbox();
-  const t = a.target;
-  const pretty = describeRung({ label: t.label, value: t.value, unit: t.unit }, s.settings);
-  return (
-    <div className="mt-4 rounded-lg border-2 border-kadhai bg-paper px-4 py-3" role="status">
-      <p className="font-display text-3xl" style={{ color: BAND_COLOR[a.band] }}>{a.band}{a.band === "Shabaash" ? "!" : ""} <span className="text-xl" lang="hi">{a.bandHi}</span> <span className="text-xl text-kadhai-soft">+{a.points}</span></p>
-      <p className="mt-1">You poured <strong>{a.poured.value} {a.poured.unit}</strong>. {t.source === "dadi" ? "Dadi's amount" : "The AI's estimate"}: <strong>{pretty}</strong>.</p>
-      <p className="mt-1">{t.source === "dadi" ? <span className="chip" style={{ color: "#256849" }}>Dadi verified</span> : <span className="chip" style={{ color: "#7a5200" }}>AI estimate, not yet checked by Dadi</span>}</p>
-    </div>
   );
 }
 
@@ -212,12 +175,12 @@ function Stir({ stage, done }: { stage: Stage; done: number | null }) {
   }, [on, left, stage.n]);
   const band = heat >= 0.35 && heat <= 0.65;
   return (
-    <div className="ticket bg-paper p-5">
+    <div className="rounded-[16px_24px_14px_22px] border-2 border-kadhai bg-paper p-5 shadow-[5px_5px_0_0_var(--color-kadhai)]">
       <p className="text-sm text-kadhai-soft">Keep the flame steady</p>
       <p className="mt-1">Dadi stirred for {stage.timerSec ?? "a while"} seconds. Here it is {total} seconds: tap <strong>Stir</strong> to cool the pan and keep the heat in the green band.</p>
       <div className="relative mt-4 h-8 rounded-full border-2 border-kadhai bg-kohra" role="meter" aria-label="Heat" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(heat * 100)}>
-        <div className="absolute inset-y-0 rounded-full bg-[#256849]/30" style={{ left: "35%", width: "30%" }} />
-        <div className="absolute top-0 h-full w-2 rounded-full" style={{ left: `calc(${heat * 100}% - 4px)`, background: band ? "#256849" : "#a1271d" }} />
+        <div className="absolute inset-y-0 rounded-full bg-pudina/30" style={{ left: "35%", width: "30%" }} />
+        <div className="absolute top-0 h-full w-2 rounded-full" style={{ left: `calc(${heat * 100}% - 4px)`, background: band ? "var(--color-pudina)" : "var(--color-halwa)" }} />
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         {pct === null ? (
@@ -233,29 +196,94 @@ function Stir({ stage, done }: { stage: Stage; done: number | null }) {
 
 function Summary({ play, stages, paid, onAgain }: { play: Play; stages: Stage[]; paid: number | null; onAgain: () => void }) {
   const s = useSandbox();
+  const calm = useReducedMotion();
+  const who = useWho();
   const byId = useMemo(() => new Map(play.answers.map((a) => [a.andaazId, a])), [play.answers]);
   const pct = play.max ? Math.round((100 * play.total) / play.max) : 100;
+  const [msg, setMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const rows = stages.flatMap((st) => st.pours.map((p) => ({ st, p, a: byId.get(p.andaazId) }))).filter((r): r is { st: Stage; p: Stage["pours"][number]; a: Answer } => Boolean(r.a));
+  const mastered = rows.filter((r) => r.a.band === "Perfect" || r.a.band === "Shabaash").length;
+  useEffect(() => { sizzle(); }, []);
+
+  const ticket = async (): Promise<Blob> => {
+    const trows: TicketRow[] = rows.map(({ p, a }) => ({
+      ingredient: p.ingredient ?? "Amount", phrase: p.phrase, poured: `${a.poured.value} ${a.poured.unit}`,
+      target: `${a.target.value} ${a.target.unit}`, fromDadi: a.target.source === "dadi", band: a.band,
+      mastered: a.band === "Perfect" || a.band === "Shabaash", fill: a.target.value / p.max,
+    }));
+    return drawScoreTicket(s.quest.title, pct, `${play.total} of ${play.max} points`, trows, who.name);
+  };
+  const download = async () => {
+    setBusy(true); setMsg(null);
+    try { const url = URL.createObjectURL(await ticket()); const a = document.createElement("a"); a.href = url; a.download = "dadi-score.png"; a.click(); URL.revokeObjectURL(url); }
+    catch { setMsg("Arre, kuch gadbad ho gayi. The ticket could not be drawn."); }
+    setBusy(false);
+  };
+  const share = async () => {
+    setBusy(true); setMsg(null);
+    try {
+      const file = new File([await ticket()], "dadi-score.png", { type: "image/png" });
+      if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: "Dadi score", text: `${pct}% of Dadi's amounts in ${s.quest.title}` });
+      else { await download(); setMsg("This browser cannot share directly, so the ticket was downloaded."); }
+    } catch (e) { if ((e as Error).name !== "AbortError") setMsg("Arre, kuch gadbad ho gayi. Sharing did not work."); }
+    setBusy(false);
+  };
+
   return (
-    <section className="mt-8" aria-labelledby="arc-done">
-      <h2 id="arc-done" className="text-3xl">Recipe done: {pct}% of Dadi&rsquo;s amounts</h2>
-      <p className="mt-2 text-lg">
-        {play.total} of {play.max} points.{" "}
-        {paid === null ? "" : paid > 0 ? <strong>+{paid} XP, paid once for this recipe.</strong> : "XP for this recipe was already paid on your first finish. Replays are for fun."}
-      </p>
-      <ul className="m-0 mt-5 list-none space-y-3 p-0">
-        {stages.flatMap((st) => st.pours.map((p) => ({ st, p, a: byId.get(p.andaazId) }))).map(({ st, p, a }) => a && (
-          <li key={p.andaazId} className="grid gap-1 border-t border-steel-deep/50 pt-3 md:grid-cols-[3rem_1fr_auto]">
-            <span className="font-display text-2xl text-mitti" aria-hidden="true">{st.n}</span>
-            <span><strong>{p.ingredient ?? "Amount"}</strong> &ldquo;{p.phrase}&rdquo;: you {a.poured.value} {a.poured.unit}, {a.target.source === "dadi" ? "Dadi" : "AI estimate"} {describeRung({ label: a.target.label, value: a.target.value, unit: a.target.unit }, s.settings)}</span>
-            <span className="font-semibold" style={{ color: BAND_COLOR[a.band] }}>{a.band} +{a.points}</span>
-          </li>
-        ))}
-      </ul>
-      <div className="mt-6 flex flex-wrap gap-3">
-        <button className="btn btn-gajar" onClick={onAgain}>Play again</button>
-        <button className="btn btn-ghost" onClick={() => go("cook")}>Cook it for real</button>
-        <button className="btn btn-ghost" onClick={() => go("cookbook")}>Open the cookbook</button>
+    <section className="mt-8 grid gap-8 md:grid-cols-[1.1fr_1fr]" aria-labelledby="arc-done">
+      <div>
+        <p className="mono text-sm text-kadhai-soft">RECIPE DONE</p>
+        <h2 id="arc-done" className="text-[clamp(2rem,5vw,3.2rem)]">{pct}% of Dadi&rsquo;s amounts</h2>
+        <p className="mt-2 text-lg">
+          <span className="mono">{play.total} of {play.max} points.</span>{" "}
+          {paid === null ? "" : paid > 0 ? <strong>+{paid} XP, paid once for this recipe.</strong> : "XP for this recipe was already paid on your first finish. Replays are for fun."}
+        </p>
+        <ul className="m-0 mt-5 list-none space-y-0 p-0">
+          {rows.map(({ st, p, a }) => (
+            <li key={p.andaazId} className="grid gap-x-3 border-t border-steel-deep/60 py-3 grid-cols-[2.2rem_1fr_auto]">
+              <span className="aside text-xl text-mitti" aria-hidden="true">{String(st.n).padStart(2, "0")}</span>
+              <span><strong>{p.ingredient ?? "Amount"}</strong> <span className="note text-halwa">&ldquo;{p.phrase}&rdquo;</span><br />
+                <span className="mono text-sm text-kadhai-soft">you {a.poured.value} {a.poured.unit} · {a.target.source === "dadi" ? "Dadi" : "AI estimate"} {describeRung({ label: a.target.label, value: a.target.value, unit: a.target.unit }, s.settings)}</span></span>
+              <span className="mono text-sm font-medium" style={{ color: BAND_COLOR[a.band] }}>{a.band} +{a.points}</span>
+            </li>
+          ))}
+        </ul>
+        <div className="mt-6 flex flex-wrap gap-3">
+          <button className="btn btn-gajar" onClick={onAgain}>Ek baar aur</button>
+          <button className="btn btn-ghost" onClick={() => go("cook")}>Cook it for real</button>
+          <button className="btn btn-ghost" onClick={() => go("cookbook")}>Open the cookbook</button>
+        </div>
       </div>
+
+      {/* The Dadi score: a stamped kitchen receipt. */}
+      <motion.aside aria-label="Your Dadi score ticket" className="torn relative h-fit rotate-[1.2deg] border-x-2 border-t-2 border-steel-deep bg-kohra px-6 pb-6 pt-5 shadow-[6px_8px_0_0_color-mix(in_srgb,var(--color-kadhai)_16%,transparent)]"
+        initial={calm ? false : { y: 40, opacity: 0, rotate: -3 }} animate={{ y: 0, opacity: 1, rotate: 1.2 }} transition={{ type: "spring", stiffness: 140, damping: 18 }}>
+        <p className="mono text-xs text-kadhai-soft">THODA SA · RASOI ARCADE · {who.name.toUpperCase()}</p>
+        <p className="aside mt-1 text-3xl">{s.quest.title}</p>
+        <div className="ledger-rule my-3" />
+        <ul className="m-0 grid list-none grid-cols-4 gap-x-2 gap-y-3 p-0 sm:grid-cols-5">
+          {rows.map(({ p, a }) => (
+            <li key={p.andaazId} className="relative flex flex-col items-center text-center">
+              <VesselGlyph vessel={vesselFor(p.unit)} fill={a.target.value / p.max} tint={TINT[tintFor(p.ingredient)].fill} dashed={a.target.source !== "dadi"} size={52} title={`${p.ingredient ?? "Amount"}, ${a.band}`} />
+              <span className="mt-0.5 w-full truncate text-[0.7rem] leading-tight">{p.ingredient ?? "Amount"}</span>
+              {(a.band === "Perfect" || a.band === "Shabaash") && (
+                <svg aria-label="mastered" role="img" viewBox="0 0 24 24" className="absolute -right-0.5 -top-1 h-5 w-5 text-pudina"><path d="M4 13l5 5L20 6" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              )}
+            </li>
+          ))}
+        </ul>
+        <div className="ledger-rule my-3" />
+        <p className="mono text-sm text-kadhai-soft">{mastered} of {rows.length} learned within 25%. Dashed vessel = AI estimate, not yet checked by Dadi.</p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button className="btn btn-gajar !min-h-11" disabled={busy} onClick={() => void share()}>Share</button>
+          <button className="btn btn-ghost !min-h-11" disabled={busy} onClick={() => void download()}>{busy ? "Drawing..." : "Download image"}</button>
+        </div>
+        {msg && <p role="alert" className="mt-2 text-sm text-halwa">{msg}</p>}
+        <div className="pointer-events-none absolute -right-3 -top-4 rotate-[10deg] opacity-90" aria-hidden="true">
+          <HandNote tilt={0} className="text-2xl">{pct >= 80 ? "shabaash!" : pct >= 50 ? "aur practice" : "dobara?"}</HandNote>
+        </div>
+      </motion.aside>
     </section>
   );
 }
