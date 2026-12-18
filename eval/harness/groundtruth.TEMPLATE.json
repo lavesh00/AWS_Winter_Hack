@@ -1,0 +1,19 @@
+{
+  "schema": "thodasa.groundtruth.v2",
+  "clipId": "REPLACE-gajar-halwa-01",
+  "labeller": "REPLACE-initials-of-a-person-who-watched-and-listened",
+  "provenance": "hand_labelled",
+  "language": "hi-en",
+  "katoriMl": 150,
+  "referenceTranscript": "Optional. Type the words exactly as said, in the order said. Used only for word error rate.",
+  "ingredients": [
+    { "name": "ghee", "quantityKind": "explicit", "quantity": { "value": 2, "unit": "tbsp" }, "atS": 3.0 },
+    { "name": "cheeni", "quantityKind": "gesture", "spokenPhrase": "thoda sa", "gesture": "pour", "measuredMl": 45, "atS": 31.0 },
+    { "name": "elaichi", "quantityKind": "gesture", "spokenPhrase": "chutki bhar", "gesture": "pinch", "measuredMl": 0.6, "atS": 52.0 }
+  ],
+  "steps": [
+    { "order": 1, "text": "Heat ghee in the kadhai", "startS": 0.0, "endS": 6.0, "cues": [] },
+    { "order": 2, "text": "Add grated carrots and stir", "startS": 6.0, "endS": 22.0,
+      "cues": [ { "text": "carrots shrunk, deep red-orange and glossy", "atS": 18.0, "lookFor": "before the milk goes in" } ] }
+  ]
+}
