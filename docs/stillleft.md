@@ -19,8 +19,8 @@ Account IDs, invite codes, URLs and addresses are deliberately not written here.
 ### In the code
 - Only steps that add an ingredient have amounts, and every such step has exactly one (D-063), enforced in the pipeline, the Java API and the web app, with tests built from the real transcript and the real Nova reply.
 - The guardrail screens the words the model writes and the lines read aloud (D-064).
-- Tests: pipeline 206, web 213, Java 175 (then the HTTP tests again over DynamoDB Local: 84), infra 26. All pass.
-- Real step videos, fitted amount ladders, role-based screens, a game-feel arcade, an animated front page and push-to-deploy workflows (D-065 to D-069) are in the code and checked locally. **They are not on AWS or Vercel yet**; see section 3.
+- Tests: pipeline 212, web 213, Java 175 (then the HTTP tests again over DynamoDB Local: 84), infra 26. All pass.
+- Real step videos, fitted amount ladders, role-based screens, a game-feel arcade, an animated front page and push-to-deploy workflows (D-065 to D-069) are in the code and checked locally. **They are deployed (stack and Vercel) and were checked on the real clip; see the verification log. Amounts are still the weak spot: Nova under-reads heaps and varies on sugar (section 5).
 
 ---
 
@@ -36,7 +36,6 @@ Account IDs, invite codes, URLs and addresses are deliberately not written here.
 
 ## 3. Left: verification still to do on the live stack
 
-- **Deploy this build** (stack and site) and then call Nova once on the real clip to see whether the new prompt and ladders give amounts near what the footage shows. Until then the amount fix is proven by unit tests only.
 - **Run the GitHub workflows once.** They have never executed. Add the secrets and variables in `docs/auto-deploy.md`, create the role from `infra/github-oidc.yml` (an IAM change for the team to approve), then push and watch the Actions tab.
 - Play the arcade with sound on a real phone: the sounds are synthesised in the browser and were not heard by whoever built them.
 
@@ -58,6 +57,9 @@ Account IDs, invite codes, URLs and addresses are deliberately not written here.
 | Cross-family winter league | Deliberately not built (D-043): showing children to other families needs a privacy decision. |
 
 ## 5. Left: quality issues seen on the real run
+
+- **Nova's amounts for bulky food and sugar are unreliable.** On the real clip it reads the carrots as 1 katori (the footage shows a big heap) and sugar as 5, then 2 tbsp across runs. The scale now reaches the true amount and Dadi's check decides, but the AI guess is wrong. Ideas not tried: ask for a pan-fullness fraction and convert it in code; sample frames and ask a second time; show Dadi the estimate as a range.
+- The live family's saved amounts come from test sealing, so its history is not realistic. Delete the test recipes and families, or start a fresh family, before recording the demo.
 
 - Nova did not return a "turn off the gas" step or a separate stir for the carrots, so the recipe has one stir step. Dadi can add steps in Review.
 - Sugar's estimate (4 tbsp) comes from a mis-heard number ("15 से ज्यादा") that the estimator snapped to a plausible amount. The estimator is honest about it ("medium"), but it is a guess.

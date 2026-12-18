@@ -329,7 +329,7 @@ Then build the web app with the stack outputs: `VITE_API_URL` (ApiUrl), `VITE_CO
 ## Tests
 
 ```powershell
-cd services/pipeline; python -m pytest          # 206 tests
+cd services/pipeline; python -m pytest          # 212 tests
 cd apps/web;          npm test                  # 213 tests
 cd apps/web;          npx tsc -b                # type check
 cd infra;             npm test                  # 26 CDK assertions
