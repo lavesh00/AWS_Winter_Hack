@@ -3,6 +3,7 @@ package thodasa.api.http;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.UnaryOperator;
@@ -36,12 +37,18 @@ final class QuestRoutes {
     private static Http.Response list(Ctx c, Http.Request r) {
         Caller me = c.memberFromHeader(r);
         List<Map<String, Object>> out = new ArrayList<>();
+        // When each recipe's clip was added, so people can tell recipes apart by name and time instead of by an id.
+        Map<String, String> addedAt = new HashMap<>();
+        for (Map<String, Object> m : c.store.query(Store.family(me.familyId()), "MEDIA#")) {
+            if (m.get("doc") instanceof String d) addedAt.put(((String) m.get("SK")).substring("MEDIA#".length()), Ctx.parse(d).path("addedAt").asText(null));
+        }
         for (Map<String, Object> item : c.store.query(Store.family(me.familyId()), "QUEST#")) {
             String id = ((String) item.get("SK")).substring("QUEST#".length());
-            String title = null;
-            if (item.get("doc") instanceof String d) title = Ctx.parse(d).path("title").asText(null);
+            // The working copy has the title once Dadi has edited; before that the pipeline stored it on the record itself.
+            String title = item.get("title") instanceof String t0 ? t0 : null;
+            if (item.get("doc") instanceof String d) title = Ctx.parse(d).path("title").asText(title);
             boolean auto = item.get("doc") instanceof String d2 && Ctx.parse(d2).path("autoPublished").asBoolean(false);
-            out.add(Ctx.attrs("questId", id, "title", title, "autoPublished", auto, "status", item.get("status"), "visualSource", item.get("visualSource"), "revision", item.get("revision"), "roomCode", item.get("roomCode")));
+            out.add(Ctx.attrs("questId", id, "title", title, "addedAt", addedAt.get(id.startsWith("q-") ? id.substring(2) : id), "autoPublished", auto, "status", item.get("status"), "visualSource", item.get("visualSource"), "revision", item.get("revision"), "roomCode", item.get("roomCode")));
         }
         return Router.ok(Map.of("quests", out));
     }

@@ -68,6 +68,18 @@ class ApiArcadeTest {
         for (JsonNode s : a.get("stages")) assertTrue(List.of("pour", "stir", "watch").contains(s.get("kind").asText()));
     }
 
+    @Test void everyStageSaysWhichSecondsOfTheClipShowThatStepSoThePlayerCanLoopJustThem() {
+        Harness h = autoQuest();
+        int withClip = 0;
+        for (JsonNode s : arcade(h, RIYA).get("stages")) {
+            JsonNode c = s.get("clip");
+            if (c == null || c.isNull()) continue;
+            withClip++;
+            assertTrue(c.get("startS").asDouble() >= 0 && c.get("endS").asDouble() > c.get("startS").asDouble(), "a range that can be played: " + c);
+        }
+        assertTrue(withClip > 0, "the sample has moments tied to its footage");
+    }
+
     @Test void aLearnerNeverSeesTheEstimateOfAnUnpublishedQuest() {
         Harness h = new Harness();
         JsonNode q = h.ok(h.call(DADI, "GET", "/quests/" + Q, null));

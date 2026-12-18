@@ -129,7 +129,7 @@ final class ArcadeRoutes {
             String text = QuestRules.stepText(l, cat);
             // the look-for cue: what the video showed beats the Hindi cue word
             stages.add(Ctx.attrs("n", l.get("n").asInt(), "title", text, "instruction", text, "category", cat,
-                "ingredient", l.path("ingredient").asText(null), "quote", l.path("quote").asText(""), "timerSec", l.hasNonNull("timerSec") ? l.get("timerSec").asInt() : null,
+                "ingredient", l.path("ingredient").asText(null), "quote", l.path("quote").asText(""), "clip", clipOf(l), "timerSec", l.hasNonNull("timerSec") ? l.get("timerSec").asInt() : null,
                 "checkpoint", l.hasNonNull("checkpoint") ? l.get("checkpoint").path("seen").asText(l.get("checkpoint").path("text").asText(null)) : null, "kind", kind, "pours", pours));
         }
         return Router.ok(Ctx.attrs("questId", qid, "title", q.path("title").asText(), "titleHi", q.path("titleHi").asText(null),
@@ -218,5 +218,12 @@ final class ArcadeRoutes {
         fresh.questId = qid; fresh.sub = me.sub(); fresh.run = ld.play().run + (ld.play().answers.isEmpty() && ld.play().stirs.isEmpty() ? 0 : 1);
         c.commit(List.of(save(me.familyId(), qid, fresh, ld.v())));
         return Router.ok(Ctx.attrs("play", playView(fresh)));
+    }
+
+    /** Where in the clip this step happens, so the game can show Dadi's hands for it. Null when no range was found. */
+    static Map<String, Object> clipOf(JsonNode l) {
+        JsonNode r = l.hasNonNull("clip") ? l.get("clip") : l.path("visualRange");
+        if (!r.hasNonNull("startS") || !r.hasNonNull("endS")) return null;
+        return Ctx.attrs("startS", r.get("startS").asDouble(), "endS", r.get("endS").asDouble());
     }
 }
