@@ -6,6 +6,7 @@ import type { Level } from "../data/types";
 import { describeRung } from "../engine/measures";
 import { amountOf } from "../engine/quest";
 import { AmountBadge } from "../components/AmountBadge";
+import { EvidenceMoment } from "../components/EvidenceMoment";
 import { combo } from "../engine/rules";
 import { go } from "../lib/router";
 import { canSpeak, speak } from "../lib/speech";
@@ -164,6 +165,7 @@ export function Cook() {
               not a guarantee of doneness. If unsure, ask Dadi.
             </p>
           )}
+          {L.checkpoint && <div className="mt-3 max-w-[34rem]"><EvidenceMoment L={L} scripted={s.quest.scripted} label={`Dadi's pan, step ${L.n}`} /></div>}
 
           {L.timerSec ? (
             <div className="mt-6 flex flex-wrap items-center gap-4">
