@@ -239,7 +239,11 @@ def build_quest(quest_id: str, title: str, transcript: dict, cues: list[dict], e
 
 def _apply_estimate(item: dict, hint: dict | None, priors: dict | None, katori_l: float) -> None:
     """Fill the AI estimate. The item stays unsealed: only Dadi's tap makes it sealed."""
-    item["aiGuess"] = estimator.estimate(item, hint, priors, katori_l)
+    guess = estimator.estimate(item, hint, priors, katori_l)
+    rebuilt = guess.pop("ladder", None)
+    if rebuilt:  # five round numbers around what the video shows, so a big amount can be written down and Dadi can correct either way
+        item["ladder"] = rebuilt
+    item["aiGuess"] = guess
     item["status"] = "ai_estimated"
 
 

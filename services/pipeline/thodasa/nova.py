@@ -59,6 +59,7 @@ class AmountHint:
     value: float
     unit: str
     confidence: str = "low"
+    how: str | None = None   # what the model saw, in a few words ("three spoonfuls from the steel ladle"); shown as the reason
 
     @classmethod
     def parse(cls, d) -> "AmountHint":
@@ -70,7 +71,7 @@ class AmountHint:
         conf = d.get("confidence") or "low"
         if conf not in CONFIDENCE:
             raise ValidationError("amountHint.confidence must be low, medium or high")
-        return cls(_num(d.get("value"), "amountHint.value", gt=0, hi=1000), unit, conf)
+        return cls(_num(d.get("value"), "amountHint.value", gt=0, hi=1000), unit, conf, _text(d.get("how"), "amountHint.how", 0, 120))
 
 
 @dataclass
@@ -111,7 +112,7 @@ class VisualEvent:
         out = {"action": self.action, "startS": self.startS, "endS": self.endS, "category": self.category, "ingredient": self.ingredient,
                "cue": self.cue, "confidence": self.confidence, "unknownReason": self.unknownReason, "lookFor": self.lookFor,
                "amountHint": None if self.amountHint is None else {"value": self.amountHint.value, "unit": self.amountHint.unit,
-                                                                    "confidence": self.amountHint.confidence}}
+                                                                    "confidence": self.amountHint.confidence, "how": self.amountHint.how}}
         return out
 
 
@@ -159,7 +160,7 @@ def build_prompt(transcript: dict, cues: list[dict]) -> str:
           '{"dish":str|null,"events":[{"action":str,"startS":number,"endS":number,'
           '"category":"prep|add|stir|wait|serve|other","ingredient":str|null,'
           '"cue":str|null,"confidence":"low|medium|high"|null,"unknownReason":str|null,'
-          '"amountHint":{"value":number,"unit":"tsp|tbsp|katori|ml|pinch|handful","confidence":"low|medium|high"}|null,'
+          '"amountHint":{"value":number,"unit":"tsp|tbsp|katori|ml|pinch|handful","confidence":"low|medium|high","how":str}|null,'
           '"lookFor":str|null}]}.\n'
           "Rules: timestamps are seconds from the start of the clip and are approximate. "
           "dish: the name of the recipe in plain English, for example \"Gajar ka halwa\" (null when you cannot tell). "
@@ -170,9 +171,16 @@ def build_prompt(transcript: dict, cues: list[dict]) -> str:
           "separate events for stirring, waiting, turning the flame off and serving. "
           "ingredient: the name of what is being added in this event, null for steps that add nothing (stirring, waiting, serving). "
           "category add means an ingredient goes into the pan or bowl. Stirring, chopping, grating and waiting are never add. "
-          "For a step that ADDS an ingredient, estimate how much goes in from the hand, the spoon or bowl and how full it is, "
-          "as amountHint (your best number with a kitchen unit; low confidence when you cannot see well; null when nothing is added). "
-          "Never give an amountHint for a step that adds nothing. "
+          "For a step that ADDS an ingredient, estimate the TOTAL that goes into the pan during that step as amountHint: your best "
+          "number with a kitchen unit, low confidence when you cannot see well, null when nothing is added. Never give an amountHint "
+          "for a step that adds nothing. Measure against things you can see. Size guide: 1 tablespoon = 15 ml; a steel ladle or "
+          "serving spoon holds about 3 tablespoons (45 ml); a katori (small steel bowl) holds about 150 ml; a cup is 240 ml; a "
+          "large kadhai or pan is about 30 cm wide and holds about 3 litres. If the cook pours or spoons several times, COUNT them "
+          "and give the sum, not the size of one scoop. For bulky food (grated carrots, milk, flour, water, vegetables) say how many "
+          "katori or ml, judged against how full the pan or bowl gets, for example a pan two thirds full of grated carrot is about "
+          "1 litre, which is about 7 katori. Use tsp or pinch for spices, tbsp for ghee, oil and sugar, handful for nuts. Do not "
+          "under-estimate: a heap is much more than it looks. In how, write what you saw in under 15 words, for example "
+          "\"three ladle pours of ghee\". "
           "lookFor: what the food visibly looks like at the END of this step (colour, texture, how much it has reduced), in plain words, "
           "only when you can see it; this is what a first-time cook should compare against. "
           "Never state a temperature, a cook time or a safety claim, and never say food is safe or done. "
@@ -202,7 +210,7 @@ def analyse(invoke: Callable[[str], str], transcript: dict, cues: list[dict],
 
 
 def screen_events(events: list[dict], blocked: Callable[[str], bool]) -> tuple[list[dict], int]:
-    """Run the words the model wrote (action and lookFor) through a safety check before anything is built from them.
+    """Run the words the model wrote (action, lookFor and the "how" behind an amount) through a safety check before anything is built from them.
 
     blocked(text) -> True when the check refuses the text. A refused action becomes the plain label of its category and a
     refused lookFor is dropped, so a step is never lost and nothing the check refused reaches the family. If the check cannot
@@ -215,6 +223,9 @@ def screen_events(events: list[dict], blocked: Callable[[str], bool]) -> tuple[l
             ev["action"] = ev.get("category", "other"); replaced += 1   # a bare label: the builder turns it into "Add the <ingredient>"
         if ev.get("lookFor") and blocked(ev["lookFor"]):
             ev["lookFor"] = None; replaced += 1
+        hint = ev.get("amountHint")
+        if isinstance(hint, dict) and hint.get("how") and blocked(hint["how"]):
+            ev["amountHint"] = {**hint, "how": None}; replaced += 1   # the number stays: it is checked in code, only the model's words are refused
         out.append(ev)
     return out, replaced
 

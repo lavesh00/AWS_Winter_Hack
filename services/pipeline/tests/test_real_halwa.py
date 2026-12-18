@@ -158,3 +158,22 @@ def test_a_spoken_phrase_next_to_a_step_that_already_has_its_amount_does_not_bec
     assert len(dry["andaazRefs"]) == 1, "one amount per adding step"
     assert [c["status"] for c in q["candidates"]] == ["dismissed"]   # settled on the record, so it never blocks the automatic publish
     assert q["status"] == "published" and q["autoPublished"] is True
+
+
+def test_amounts_the_size_of_the_real_clip_can_be_written_down_and_stay_valid():
+    """In the real clip the ghee is a few ladle pours, the carrots fill a big kadhai and the sugar is about half a cup. The old ladders
+    topped out at 4 tbsp and 2 katori, so the AI's amounts were wrong by construction. Hints at the real sizes must now be kept."""
+    real = [dict(e) for e in TERSE]
+    real[0] = ev("add", 2, 5, "add", "ghee", H(4, "tbsp"))
+    real[1] = ev("add", 6, 10, "add", "carrot", H(7, "katori"))
+    real[5] = ev("add", 30, 36, "add", "sugar", H(8, "tbsp"))
+    q = build(real)
+    Draft202012Validator(SCHEMA).validate(q)
+    by_ing = {a["ingredient"]: a for a in q["andaaz"] if a["ingredient"]}
+    assert by_ing["ghee"]["aiGuess"]["label"] == "4 tbsp"
+    assert by_ing["carrot"]["aiGuess"]["label"] in ("6 katori", "8 katori")  # 7 katori sits between two round numbers
+    assert by_ing["sugar"]["aiGuess"]["label"] == "8 tbsp"
+    for a in by_ing.values():
+        labels = {r["id"]: r["label"] for r in a["ladder"]}
+        assert a["aiGuess"]["rungId"] in labels and 4 <= len(a["ladder"]) <= 8
+        assert a["aiGuess"]["label"] == labels[a["aiGuess"]["rungId"]]

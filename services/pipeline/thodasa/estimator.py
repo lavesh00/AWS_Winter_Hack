@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import math
 import re
+import zlib
 
 from .measures import DEFAULT_KATORI_L, to_liters
 
@@ -25,6 +26,17 @@ from .measures import DEFAULT_KATORI_L, to_liters
 PINCH_L = 0.000625  # about 1/8 tsp
 HANDFUL_L = 0.075   # about half a katori
 HINT_UNITS = ("tsp", "tbsp", "katori", "ml", "pinch", "handful")
+
+# Answer scales for a ladder built around a video estimate. The fixed ladders top out at 4 tbsp or 2 katori, so a heap of grated
+# carrots or half a cup of sugar could not even be written down. A ladder built around the estimate always contains it, with room
+# on both sides for Dadi to correct it, and is made of round numbers a person can picture.
+TSP_SCALE = (0.125, 0.25, 0.5, 0.75, 1, 1.5, 2, 3)
+TBSP_SCALE = (0.5, 1, 2, 3, 4, 6, 8, 10)
+KATORI_SCALE = (0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8)
+WINDOW = 5
+# The most a ladder of each kind can plausibly hold, litres. A spice answer of 2 litres is the model being wrong, not Dadi being generous.
+BOUNDS_L = {"pinch": 0.06, "handful": 0.6, "spoon": 0.6, "katori": 5.0}
+_FRAC = {0.125: "\u215b", 0.25: "\u00bc", 0.5: "\u00bd", 0.75: "\u00be", 1.5: "1\u00bd"}
 
 # How far outside a ladder's own range a number can be before we call it implausible and ignore it.
 PLAUSIBLE_FACTOR = 3.0
@@ -75,6 +87,33 @@ def _snap(litres: float, ladder: list[dict], katori_l: float, factor: float = PL
     return rung, size
 
 
+def _fmt(x: float) -> str:
+    return _FRAC.get(x) or f"{x:g}"
+
+
+def pick_unit(kind: str, litres: float) -> str:
+    """The unit a person would say this amount in: teaspoons for a little, spoons for some, katoris for a lot."""
+    if litres < 0.012:
+        return "tsp"
+    return "tbsp" if litres < (0.075 if kind in ("katori", "handful") else 0.16) else "katori"
+
+
+def ladder_around(kind: str, litres: float, katori_l: float, seed: int = 0) -> list[dict] | None:
+    """Five rungs of round numbers that contain `litres`. Where the estimate sits among them depends on `seed` (1st to 4th place), so
+    in the game the right answer is not always in the middle. None when the number is outside what this kind of amount can be."""
+    if not litres or litres <= 0 or litres > BOUNDS_L.get(kind, 5.0):
+        return None
+    unit = pick_unit(kind, litres)
+    scale = {"tsp": TSP_SCALE, "tbsp": TBSP_SCALE, "katori": KATORI_SCALE}[unit]
+    unit_l = {"tsp": 0.005, "tbsp": 0.015, "katori": katori_l}[unit]
+    v = litres / unit_l
+    if v < scale[0] / 1.6 or v > scale[-1] * 1.6:
+        return None
+    i = min(range(len(scale)), key=lambda k: abs(math.log(v / scale[k])))
+    lo = max(0, min(i - (1 + seed % 3), len(scale) - WINDOW))
+    return [{"id": f"r{n + 1}", "label": f"{_fmt(x)} {unit}", "value": x, "unit": unit} for n, x in enumerate(scale[lo:lo + WINDOW])]
+
+
 def hint_litres(hint: dict, katori_l: float = DEFAULT_KATORI_L) -> float | None:
     unit, value = hint.get("unit"), hint.get("value")
     if unit not in HINT_UNITS or not isinstance(value, (int, float)) or value <= 0:
@@ -107,9 +146,12 @@ def parse_spoken(text: str, ladder_kind: str, near: tuple[int, int] | None = Non
     return value, unit, m.group(0)
 
 
-def _result(rung: dict, confidence: str, source: str, basis: list[str], ladder: list[dict]) -> dict:
-    return {"rungId": rung["id"], "label": rung["label"], "confidence": confidence, "source": source, "basis": basis,
-            "ladderRungs": len(ladder)}
+def _result(rung: dict, confidence: str, source: str, basis: list[str], ladder: list[dict], rebuilt: bool = False) -> dict:
+    out = {"rungId": rung["id"], "label": rung["label"], "confidence": confidence, "source": source, "basis": basis,
+           "ladderRungs": len(ladder)}
+    if rebuilt:
+        out["ladder"] = ladder  # the caller swaps it in and removes this key: the quest stores the ladder on the amount, not on the guess
+    return out
 
 
 def estimate(item: dict, hint: dict | None = None, priors: dict | None = None, katori_l: float = DEFAULT_KATORI_L) -> dict:
@@ -136,25 +178,31 @@ def estimate(item: dict, hint: dict | None = None, priors: dict | None = None, k
     if priors:
         key_i = f"{item.get('cueId')}|{(item.get('ingredient') or '').lower()}"
         family_l = priors.get(key_i) or priors.get(f"{item.get('cueId')}|")
-    fam_snap = _snap(family_l, ladder, katori_l) if family_l else None
 
     if hint:
         hl = hint_litres(hint, katori_l)
-        snapped = _snap(hl, ladder, katori_l) if hl else None
+        seed = zlib.crc32(f"{item.get('id')}|{item.get('ingredient')}|{item.get('levelN')}".encode()) if item.get("id") else 0
+        built = ladder_around(item["ladderKind"], hl, katori_l, seed) if hl else None
+        use = built or ladder
+        snapped = _snap(hl, use, katori_l) if hl else None
         if snapped:
             rung, _size = snapped
+            fam_snap = _snap(family_l, use, katori_l) if family_l else None
             conf = min(_ORDER.get(hint.get("confidence") or "low", 0), 1)
             basis.append(f"the video model read about {hint['value']:g} {hint['unit']} from the hands and the spoon or bowl "
                          f"({hint.get('confidence') or 'low'} confidence)")
+            if hint.get("how"):
+                basis.append(f"it saw: {hint['how']}")
             if fam_snap and family_l and hl and max(hl, family_l) / min(hl, family_l) <= AGREE_FACTOR:
                 conf = 2
                 basis.append("this family's own measurements agree")
             elif fam_snap and fam_snap[0]["id"] != rung["id"]:
                 basis.append(f"this family has measured it as {fam_snap[0]['label']}, which differs")
                 conf = min(conf, 1)
-            return _result(rung, _NAME[conf], "visual", basis, ladder)
+            return _result(rung, _NAME[conf], "visual", basis, use, rebuilt=built is not None)
         basis.append("the video model's number was missing or not plausible for this ingredient, so it was ignored")
 
+    fam_snap = _snap(family_l, ladder, katori_l) if family_l else None
     if fam_snap:
         basis.append("this family has measured this phrase before")
         return _result(fam_snap[0], "medium", "family", basis, ladder)
