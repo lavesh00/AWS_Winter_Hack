@@ -33,12 +33,13 @@ interface Sim {
 
 function draw(g: CanvasRenderingContext2D, s: Sim) {
   g.clearRect(0, 0, W, H);
-  const ink = s.night ? "#f3e9d2" : "#1c1511";
-  // counter
-  const wood = g.createLinearGradient(0, 262, 0, H); wood.addColorStop(0, s.night ? "#3a2a1c" : "#b9783f"); wood.addColorStop(1, s.night ? "#241810" : "#8e552b");
-  g.fillStyle = wood; g.fillRect(0, 262, W, H - 262);
-  g.strokeStyle = s.night ? "rgba(0,0,0,.35)" : "rgba(60,30,10,.3)"; g.lineWidth = 1.5;
-  for (const y of [284, 304]) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+  const ink = "#22112f";
+  // the table: a gingham cloth
+  g.fillStyle = "#fff3dc"; g.fillRect(0, 262, W, H - 262);
+  g.fillStyle = "rgba(211,32,47,.55)";
+  for (let x = 0; x < W; x += 24) if ((x / 24) % 2 === 0) g.fillRect(x, 262, 24, H - 262);
+  for (let y = 262; y < H; y += 24) if (((y - 262) / 24) % 2 === 0) g.fillRect(0, y, W, 24);
+  g.fillStyle = "#22112f"; g.fillRect(0, 259, W, 4);
   g.fillStyle = "rgba(0,0,0,.22)"; g.beginPath(); g.ellipse(CX, 270, RX + 10, 9, 0, 0, Math.PI * 2); g.fill();
   // bowl body
   const steel = g.createLinearGradient(CX - RX, 0, CX + RX, 0);
@@ -69,9 +70,9 @@ function draw(g: CanvasRenderingContext2D, s: Sim) {
   // brass target line: only once Dadi's (or the AI's) amount has been revealed
   const lineAt = (level: number, alpha: number, dashed: boolean, reveal = 1) => {
     const y = levelY(level), t = (y - RIM_Y) / (BOTTOM - RIM_Y), hw = RX * Math.sqrt(Math.max(0.01, 1 - t * t)) + 16;
-    g.save(); g.globalAlpha = alpha; g.strokeStyle = "#96711f"; g.lineWidth = 4; g.lineCap = "round"; g.setLineDash(dashed ? [9, 8] : []);
+    g.save(); g.globalAlpha = alpha; g.strokeStyle = "#ffd66b"; g.lineWidth = 4; g.lineCap = "round"; g.setLineDash(dashed ? [9, 8] : []);
     g.beginPath(); g.moveTo(CX - hw, y); g.lineTo(CX - hw + 2 * hw * reveal, y); g.stroke();
-    g.setLineDash([]); g.fillStyle = "#96711f"; g.beginPath(); g.arc(CX + hw, y, 5 * reveal, 0, Math.PI * 2); g.fill(); g.beginPath(); g.arc(CX - hw, y, 5, 0, Math.PI * 2); g.fill();
+    g.setLineDash([]); g.fillStyle = "#ffd66b"; g.beginPath(); g.arc(CX + hw, y, 5 * reveal, 0, Math.PI * 2); g.fill(); g.beginPath(); g.arc(CX - hw, y, 5, 0, Math.PI * 2); g.fill();
     g.restore();
   };
   if (s.ghost && s.target === null) lineAt(s.ghost.level, s.ghost.alpha, true);
@@ -235,17 +236,17 @@ export function PourStage({ pour, done, runKey, onResult }: { pour: PourDef; don
 
   return (
     <div className="relative">
-      <div className="relative mx-auto w-full max-w-[26rem]">
+      <div className="dots relative mx-auto w-full max-w-[26rem] overflow-hidden rounded-[18px_26px_16px_24px] border-[3px] border-kadhai bg-[#0b6f7a] shadow-[5px_5px_0_0_#22112f]">
         <canvas ref={canvas} className="block h-auto w-full touch-none select-none" style={{ aspectRatio: `${W} / ${H}` }}
           role="img" aria-label={`${pour.ingredient ?? "Amount"} poured so far: ${value} ${pour.unit}`}
           onPointerDown={(e) => { (e.target as HTMLElement).setPointerCapture?.(e.pointerId); begin(); }} onPointerUp={end} onPointerCancel={end} />
         {done && targetPct !== null && (
-          <div className="pointer-events-none absolute right-0 flex -translate-y-1/2 items-center gap-1" style={{ top: `${targetPct}%` }}>
-            <HandNote tilt={-4} className="text-lg">{done.target.source === "dadi" ? "Dadi" : "AI ~"}</HandNote>
+          <div className="pointer-events-none absolute right-1 flex -translate-y-1/2 items-center gap-1" style={{ top: `${targetPct}%` }}>
+            <HandNote tilt={-4} className="rounded bg-paper px-1.5 text-lg">{done.target.source === "dadi" ? "Dadi" : "AI ~"}</HandNote>
           </div>
         )}
-        {!done && sy.ghost && <p className="note pointer-events-none absolute right-1 text-sm text-kadhai-soft" style={{ top: `${(levelY(sy.ghost.level) / H) * 100}%`, opacity: sy.ghost.alpha + 0.3 }}>pichli baar</p>}
-        <div className="absolute left-1 top-1 flex flex-col items-center" aria-hidden="true"><VesselGlyph vessel={vessel} fill={Math.min(1, value / pour.max)} tint={color} size={46} /><span className="deva text-xs text-kadhai-soft">{VESSEL_HI[vessel]}</span></div>
+        {!done && sy.ghost && <p className="note pointer-events-none absolute right-1 rounded bg-paper px-1 text-sm text-kadhai-soft" style={{ top: `${(levelY(sy.ghost.level) / H) * 100}%`, opacity: sy.ghost.alpha + 0.3 }}>pichli baar</p>}
+        <div className="absolute left-1 top-1 flex flex-col items-center" aria-hidden="true"><span className="rounded bg-paper/90 px-1"><VesselGlyph vessel={vessel} fill={Math.min(1, value / pour.max)} tint={color} size={42} /></span><span className="deva text-xs text-cream">{VESSEL_HI[vessel]}</span></div>
       </div>
 
       <p className="mono mt-2 text-center text-xl" aria-hidden="true">

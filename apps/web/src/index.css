@@ -8,22 +8,24 @@
  * Night mode ("raat ki rasoi") re-tunes every token; it is not an inversion. See docs/design-plan.md.
  */
 @theme {
-  --color-kohra: #f3e9d2;        /* paper: the page */
-  --color-kohra-deep: #e2d3ae;   /* paper edge: hairlines, wells */
-  --color-kadhai: #1c1511;       /* ink: kadhai black */
-  --color-kadhai-soft: #5f5347;  /* dhuan, tuned to clear AA on paper and paper-2 */
-  --color-gajar: #e5a11c;        /* haldi */
-  --color-ghee: #f0b72f;         /* haldi, lit from behind: on dark grounds */
-  --color-halwa: #ab2f18;        /* mirch */
-  --color-pudina: #41603b;       /* patta */
-  --color-steel: #cdbd93;        /* paper edge, darker */
-  --color-steel-deep: #96711f;   /* pital: brass, deepened to clear 3:1 as a focus ring */
-  --color-paper: #eaddbe;        /* paper-2: cards and wells */
-  --color-mitti: #a85a32;        /* terracotta: secondary accent */
-  --color-cream: #f3e9d2;        /* fixed paper colour, for text on permanently dark grounds */
-  --warn: #7a5200;               /* amber text that clears AA on paper */
-  --color-night: #14100d;        /* fixed: raat ki rasoi */
-  --color-night-2: #211812;
+  --color-kohra: #fff3dc;        /* the page: warm cream */
+  --color-kohra-deep: #f1d79c;   /* hairlines, wells */
+  --color-kadhai: #22112f;       /* ink: aubergine-black */
+  --color-kadhai-soft: #5b4670;  /* secondary text (AA on page and cards) */
+  --color-gajar: #ffb300;        /* haldi: the one CTA, the pour stream */
+  --color-ghee: #ffcb3d;         /* haldi, lit from behind: on dark grounds */
+  --color-halwa: #d3202f;        /* mirch: too much, stamps, errors */
+  --color-pudina: #1b7a49;       /* mehendi green: success */
+  --color-steel: #e8c987;        /* paper edge */
+  --color-steel-deep: #8a5a00;   /* brass: hairlines and the focus ring */
+  --color-paper: #fffaf0;        /* cards: a lifted sheet */
+  --color-mitti: #c4175f;        /* rani pink: the accent word */
+  --color-peacock: #0b6f7a;
+  --color-marigold: #ff8a1f;
+  --color-cream: #fff3dc;        /* fixed, for text on permanently dark or saturated grounds */
+  --color-night: #0b1a35;        /* fixed: the night kitchen */
+  --color-night-2: #12284d;
+  --warn: #7a4a00;
 
   --font-display: "Fraunces Variable", "Tiro Devanagari Hindi", "Noto Serif Devanagari", serif;
   --font-deva: "Tiro Devanagari Hindi", "Noto Serif Devanagari", serif;
@@ -37,40 +39,41 @@
   --ease-pour: cubic-bezier(.22, .8, .2, 1);
   --ease-snap: cubic-bezier(.7, 0, .2, 1);
   --t-fast: 180ms; --t-base: 420ms; --t-slow: 900ms; --t-film: 1400ms;
-  --grain-opacity: .06;
+  --grain-opacity: .035;
   --grain-blend: multiply;
   color-scheme: light;
 }
 
 /* Raat ki rasoi: the same kitchen at night. Each token re-tuned for contrast, not flipped. */
 :root[data-theme="night"] {
-  --color-kohra: #14100d;
-  --color-kohra-deep: #2a2018;
-  --color-kadhai: #f3e9d2;
-  --color-kadhai-soft: #b9ab94;
-  --color-gajar: #f0b02a;
-  --color-ghee: #f6c555;
-  --color-halwa: #ee7155;
-  --color-pudina: #93b886;
-  --color-steel: #3a2e24;
-  --color-steel-deep: #c79c3d;
-  --color-paper: #221a14;
-  --color-mitti: #d58458;
-  --warn: #f0b02a;
-  --grain-opacity: .09;
+  --color-kohra: #160d27;
+  --color-kohra-deep: #2d1e4a;
+  --color-kadhai: #fff3dc;
+  --color-kadhai-soft: #cdbbe3;
+  --color-gajar: #ffbf1f;
+  --color-ghee: #ffd24d;
+  --color-halwa: #ff6b78;
+  --color-pudina: #6fd09a;
+  --color-steel: #3b2a5c;
+  --color-steel-deep: #ffc94d;
+  --color-paper: #241640;
+  --color-mitti: #ff6fa8;
+  --warn: #ffbf1f;
+  --grain-opacity: .06;
   --grain-blend: screen;
   color-scheme: dark;
 }
 
 @layer base {
-html { background: var(--color-kohra); color: var(--color-kadhai); -webkit-text-size-adjust: 100%; }
+html { background: var(--color-kohra); color: var(--color-kadhai); -webkit-text-size-adjust: 100%; overflow-x: clip; }
+body { overflow-x: clip; }
 body { font-family: var(--font-ui); font-size: 17px; line-height: 1.6; margin: 0; min-height: 100vh; text-rendering: optimizeLegibility; }
 :lang(hi), [lang="hi"] { line-height: 1.55; }
 h1, h2, h3 { font-family: var(--font-display); font-weight: 560; font-variation-settings: "SOFT" 100; letter-spacing: -0.012em; line-height: 1.08; margin: 0; }
 p { margin: 0; }
 button { font: inherit; color: inherit; cursor: pointer; }
 :focus-visible { outline: 3px solid var(--color-steel-deep); outline-offset: 3px; border-radius: 4px; }
-::selection { background: var(--color-gajar); color: #1c1511; }
+::selection { background: var(--color-gajar); color: #22112f; }
 }
 
 @layer components {
@@ -85,11 +88,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .hairline { border-color: var(--color-steel-deep); }
 .ledger-rule { height: 1px; background: linear-gradient(to right, var(--color-steel-deep) 0 70%, transparent); opacity: .7; }
 
-/* Warm night: the hero, the preloader and the film's first chapter. */
+/* The night kitchen: the hero, the preloader and the film's first chapter. */
 .night-sky {
   background:
-    radial-gradient(60% 55% at 72% 38%, rgba(229, 161, 28, .16), transparent 70%),
-    radial-gradient(90% 70% at 10% 100%, rgba(168, 90, 50, .16), transparent 60%),
+    radial-gradient(60% 55% at 72% 38%, rgba(255, 179, 0, .14), transparent 70%),
+    radial-gradient(90% 70% at 10% 100%, rgba(224, 48, 124, .12), transparent 60%),
     linear-gradient(180deg, var(--color-night) 0%, var(--color-night-2) 100%);
 }
 
@@ -104,7 +107,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .btn:hover:not(:disabled) { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 0 var(--color-kadhai); }
 .btn:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: 0 0 0 0 var(--color-kadhai); }
 .btn:disabled { opacity: .5; cursor: not-allowed; border-style: dashed; box-shadow: none; }
-.btn-gajar { background: var(--color-gajar); color: #1c1511; border-color: #1c1511; box-shadow: 3px 3px 0 0 #1c1511; }
+.btn-gajar { background: var(--color-gajar); color: #22112f; border-color: #22112f; box-shadow: 3px 3px 0 0 #22112f; }
 .btn-kadhai { background: var(--color-kadhai); color: var(--color-kohra); }
 .btn-ghost { box-shadow: none; }
 .btn-ghost:hover:not(:disabled) { background: color-mix(in srgb, var(--color-kadhai) 8%, transparent); box-shadow: none; transform: none; }
@@ -138,6 +141,20 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .torn { --t: 10px; -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(var(--t) * 2) 100%; mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(var(--t) * 2) 100%; padding-bottom: var(--t); }
 .steel-rim { box-shadow: inset 0 0 0 3px var(--color-steel), inset 0 0 0 5px var(--color-kohra), inset 0 0 0 6px var(--color-steel-deep); }
+
+/* Gingham tablecloth: the table everything is played on. */
+.check { background-color: var(--color-kohra); background-image: linear-gradient(90deg, rgba(211, 32, 47, .5) 50%, transparent 50%), linear-gradient(rgba(211, 32, 47, .5) 50%, transparent 50%); background-size: 44px 44px; }
+.check-teal { background-color: #e6f7f5; background-image: linear-gradient(90deg, rgba(11, 111, 122, .45) 50%, transparent 50%), linear-gradient(rgba(11, 111, 122, .45) 50%, transparent 50%); background-size: 36px 36px; }
+.dots { background-image: radial-gradient(rgba(255, 243, 220, .28) 2.5px, transparent 3px); background-size: 26px 26px; }
+.sunburst { background: repeating-conic-gradient(from 0deg at 50% 62%, rgba(255, 255, 255, .22) 0 7.5deg, transparent 7.5deg 15deg); }
+/* A neon sign: a hot core and a coloured halo. For the one sign on the landing page. */
+.neon { color: #fff6d6; text-shadow: 0 0 4px #fff, 0 0 14px #ffb300, 0 0 34px #ff8a1f, 0 0 70px #e0307c; }
+.neon-pink { color: #ffe3ef; text-shadow: 0 0 4px #fff, 0 0 12px #ff4f9a, 0 0 30px #e0307c; }
+@keyframes neon-flicker { 0%, 19%, 22%, 62%, 64%, 100% { opacity: 1; } 20%, 21%, 63% { opacity: .78; } }
+.neon-flicker { animation: neon-flicker 6s linear infinite; }
+@keyframes sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+.flag { transform-box: fill-box; transform-origin: 50% 0; animation: sway 3.6s ease-in-out infinite; }
+.card { border: 2.5px solid var(--color-kadhai); border-radius: 16px 24px 14px 22px; background: var(--color-paper); box-shadow: 5px 5px 0 0 var(--color-kadhai); }
 
 /* Pencil marks that draw themselves on. Set pathLength="1" on the path. */
 .pencil { stroke-dasharray: 1; stroke-dashoffset: 1; animation: pencil var(--t-slow) var(--ease-pour) .2s both; }

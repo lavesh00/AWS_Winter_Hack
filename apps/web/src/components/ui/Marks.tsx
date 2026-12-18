@@ -46,3 +46,26 @@ export function Scribble({ className = "", color = "#e5a11c", delay = 0.9 }: { c
     </svg>
   );
 }
+
+const FLAG = ["#e0307c", "#ffb300", "#0b6f7a", "#ff8a1f", "#3e9b4f", "#d3202f"];
+/** Paper bunting strung across the top of a scene, swaying. Decorative: it says "a celebration", nothing else. */
+export function Bunting({ className = "", flags = 26 }: { className?: string; flags?: number }) {
+  const W = 1200, seg = 3;
+  const items = Array.from({ length: flags }, (_, i) => {
+    const x = ((i + 0.5) * W) / flags, t = ((x % (W / seg)) / (W / seg));
+    const y = 6 + Math.sin(Math.PI * t) * 20;
+    return { x, y, c: FLAG[i % FLAG.length], i };
+  });
+  const string = Array.from({ length: seg }, (_, k) => `M${(k * W) / seg} 6 Q ${((k + 0.5) * W) / seg} 46 ${((k + 1) * W) / seg} 6`).join(" ");
+  return (
+    <svg aria-hidden="true" viewBox="0 0 1200 78" preserveAspectRatio="none" className={`pointer-events-none block w-full ${className}`}>
+      <path d={string} fill="none" stroke="#22112f" strokeWidth="2.4" />
+      {items.map((f) => (
+        <g key={f.i} className="flag" style={{ animationDelay: `${(f.i % 7) * -0.5}s` }}>
+          <path d={`M${f.x - 17} ${f.y} H${f.x + 17} L${f.x} ${f.y + 40} Z`} fill={f.c} stroke="#22112f" strokeWidth="2.2" strokeLinejoin="round" />
+          <circle cx={f.x} cy={f.y + 12} r="4" fill="#fff3dc" opacity=".85" />
+        </g>
+      ))}
+    </svg>
+  );
+}
