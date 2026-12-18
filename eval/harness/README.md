@@ -17,6 +17,8 @@ Copy `groundtruth.TEMPLATE.json` and fill it in for 3 to 5 clips (the report ref
 For **at least one clip**, measure a "thoda sa" on camera: pour it into a measuring jug or weigh it, and write `measuredMl`. That single number is the only
 real ground truth for the hard part of the problem. Label before you look at what the system says.
 
+`provenance` values: `hand_labelled` (a person watched and listened; the only value that can ever be claimable), `assistant_draft` (a head start made from frames, needs review), `synthetic` (tests). Anything else is never claimable.
+
 ## Metric definitions (what `metrics.py` computes)
 | Metric | Definition |
 |---|---|
