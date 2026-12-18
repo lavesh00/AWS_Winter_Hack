@@ -59,7 +59,7 @@ export function Cook() {
   const streak = run?.onPaceStreak ?? 0;
 
   const finish = async () => {
-    const r = await completeLevel(L.n, elapsed);
+    const r = await completeLevel(L.n, elapsed, !L.timerSec);
     setMsg(r.ok ? { ok: true, text: r.xp ? `+${r.xp} XP` : "Already counted. Nothing changed." } : { ok: false, text: r.error });
     if (r.ok) { const next = levels.find((x) => x.n > L.n && !(run?.done ?? []).includes(x.n)); if (next) setSel(next.n); }
   };

@@ -262,7 +262,9 @@ async function ensureRun() {
   try { await api("GET", `/runs/${qid()}`); } catch (e) { if (e instanceof ApiError && e.status === 404) await api("POST", "/runs", { questId: qid() }); else throw e; }
 }
 export const startLevel = (n: number) => guard(async () => { await ensureRun(); await api("POST", `/runs/${qid()}/levels/${n}/start`, {}); return done(); });
-export const completeLevel = (n: number): Promise<Result & { xp?: number }> => guard(async () => {
+/** A step with no timer has no "Start" button, so finishing it starts the run (and the step) first. A timed step must be started on purpose. */
+export const completeLevel = (n: number, autoStart = false): Promise<Result & { xp?: number }> => guard(async () => {
+  if (autoStart) { await ensureRun(); await api("POST", `/runs/${qid()}/levels/${n}/start`, {}); }
   const r = await api<{ xpGranted: number }>("POST", `/runs/${qid()}/levels/${n}/complete`, {});
   await refresh();
   return { ok: true, xp: r.xpGranted } as Result & { xp: number };
@@ -274,6 +276,7 @@ export const reviewBoss = (sub: string, stars: number): Promise<Result & { xp?: 
   return { ok: true, xp: r.xpGranted } as Result & { xp: number };
 });
 export const submitBossPhoto = (file: File) => guard(async () => {
+  await ensureRun();
   const r = await api<{ url: string; method: string }>("POST", `/runs/${qid()}/boss/photo`, { name: file.name, mime: file.type, sizeBytes: file.size });
   const put = await fetch(r.url, { method: "PUT", headers: { "content-type": file.type }, body: file });
   if (!put.ok) throw new ApiError(put.status, "UPLOAD_FAILED", "The photo did not upload. Try again.", true);
