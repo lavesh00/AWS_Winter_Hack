@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion } from "framer-motion";
 import { DadiScene } from "./DadiScene";
+import { Bunting } from "./ui/Marks";
 
 const SEEN = "thodasa.preloader.seen";
 const MS = 3200; // long enough to watch the ghee rise, short enough never to trap anyone
@@ -38,21 +39,22 @@ export function Preloader() {
         <motion.div key="preloader" role="status" aria-label="Loading Thoda Sa"
           className="night-sky fixed inset-0 z-[100] overflow-hidden text-cream"
           initial={{ opacity: 1 }} exit={{ opacity: 0, scale: 1.06, transition: { duration: 0.7, ease: "easeInOut" } }}>
-          <DadiScene scroll={drift} fill={fill} className="absolute inset-x-0 bottom-0 mx-auto h-[84%] w-full max-w-[56rem]" />
+          <Bunting className="absolute inset-x-0 top-0 z-10 h-10 sm:h-14" />
+          <DadiScene scroll={drift} fill={fill} className="absolute inset-x-0 bottom-0 mx-auto h-[76%] w-full max-w-[56rem]" />
           <div className="pointer-events-none absolute inset-x-0 top-0 h-2/5 bg-gradient-to-b from-night to-transparent" />
           <div className="absolute inset-x-0 top-[8%] text-center">
-            <motion.p className="font-display text-[clamp(2.6rem,9vw,5rem)] leading-none text-ghee"
+            <motion.p className="deva neon neon-flicker pt-6 text-[clamp(3rem,11vw,6.5rem)] leading-[1.1]"
               initial={{ y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.2, duration: 0.8, ease: [0.22, 0.8, 0.3, 1] }}>
               थोड़ा सा
             </motion.p>
-            <motion.p className="mt-3 font-hand text-xl text-cream" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.8 }}>
+            <motion.p className="note mt-2 text-2xl text-cream" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.8 }}>
               Dadi is warming the kadhai...
             </motion.p>
-            <div className="mx-auto mt-4 h-1 w-44 overflow-hidden rounded-full bg-cream/25" aria-hidden="true">
+            <div className="mx-auto mt-4 h-3 w-52 overflow-hidden rounded-full border-2 border-cream/70 bg-night" aria-hidden="true">
               <motion.div className="h-full origin-left bg-gajar" style={{ scaleX: fill }} />
             </div>
           </div>
-          <button type="button" onClick={done} className="absolute bottom-4 right-4 rounded-full px-3 py-1 text-sm text-cream/70 underline-offset-4 hover:text-cream hover:underline">Skip</button>
+          <button type="button" onClick={done} className="absolute bottom-4 right-4 min-h-11 rounded-full px-4 py-1 text-sm text-cream/80 underline-offset-4 hover:text-cream hover:underline">Skip</button>
         </motion.div>
       )}
     </AnimatePresence>
