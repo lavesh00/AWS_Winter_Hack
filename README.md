@@ -53,6 +53,10 @@ Until Dadi taps, every amount is labelled **AI estimate**.
 
 XP is paid once per quest per player. Stirring steps are never scored. Family members guess blind, Dadi reveals, and over time the family learns what "thoda sa" means in *her* kitchen.
 
+It is built to feel like a game: Dadi reacts to every pour (and says so in Hindi and English), hold-to-pour speeds up the longer you hold, a drum roll precedes each reveal, you earn stars and a streak, and a finish screen keeps your personal best. Every step also shows **Dadi's own video** looping just the seconds that step was filmed, so you can watch her hands before you guess. Sounds are synthesised in the browser (no audio files) and can be muted.
+
+**Who sees what.** Each person only sees the screens their role can use: a Learner plays, guesses, cooks and reads the cookbook; the Keeper (Dadi) also checks the recipe; the Admin also adds videos and runs the family. The server enforces every one of these rules; the menu simply stops offering doors that would be locked. Recipes are named by dish and date ("Gajar ka Halwa, 18 Dec, 7:41 pm"), newest first.
+
 ## How it works
 
 ```mermaid
@@ -238,6 +242,7 @@ Optional features (Polly, Guardrails, SNS, Bedrock) are switched off by default 
 - **Raw video is the most private thing we touch.** It goes to a private, KMS-encrypted bucket, expires in 7 days, can be deleted or withdrawn at any time, and footage is hands-only and consented. There is no public leaderboard of minors.
 - **Spend is a design constraint.** Caps live in Parameter Store, `CostGuard` runs before every job, the workflow role is denied expensive APIs, and budget alerts email the team. We run on new-customer credits only.
 - **One trigger path.** S3 to EventBridge to Step Functions. Nothing else can start the pipeline, so there is one place to look when something goes wrong.
+- **The amount scale fits the amount.** The choices Dadi sees for a "thoda sa" are built around the estimate (five round numbers that contain it, in teaspoons, tablespoons or katoris as the size demands), so a heap of carrots is never offered as "½ katori". The video model is told to count the pours and say how it got the number; that reasoning is shown under "Why this amount?".
 - **The server keeps the answer.** In the arcade the true amount never reaches the browser. It is compared on the server, so a clever player cannot read it from the network tab.
 - **Every stand-in says so.** The sample recipe in the sandbox is scripted and labelled *Curated sample*. Nothing pretends to be footage.
 
@@ -317,14 +322,18 @@ Switch on the paid features only when you mean to (the hosted demo runs with all
 
 Then build the web app with the stack outputs: `VITE_API_URL` (ApiUrl), `VITE_COGNITO_DOMAIN` (CognitoDomainUrl) and `VITE_COGNITO_CLIENT_ID` (UserPoolClientId).
 
+### Push to `main`, and it deploys
+
+`.github/workflows/ci.yml` runs all four test suites on every branch and pull request. `.github/workflows/deploy.yml` runs them again on every push to `main` and, only if they pass, runs `cdk deploy` and publishes the website to Vercel. It uses no stored AWS key (GitHub's short-lived token is exchanged for a role, template in `infra/github-oidc.yml`), and a deploy step that is not set up says so and does nothing. Setup is ten minutes: [`docs/auto-deploy.md`](docs/auto-deploy.md).
+
 ## Tests
 
 ```powershell
-cd services/pipeline; python -m pytest          # 199 tests
-cd apps/web;          npm test                  # 199 tests
+cd services/pipeline; python -m pytest          # 206 tests
+cd apps/web;          npm test                  # 213 tests
 cd apps/web;          npx tsc -b                # type check
 cd infra;             npm test                  # 26 CDK assertions
-cd services/api;      mvn -B test               # 173 tests, then the HTTP tests again over DynamoDB Local (82)
+cd services/api;      mvn -B test               # 175 tests, then the HTTP tests again over DynamoDB Local (84)
 python scripts/seed_demo_quests.py              # rebuild the sample quest from the pipeline code
 ```
 
@@ -335,6 +344,7 @@ python scripts/seed_demo_quests.py              # rebuild the sample quest from 
 | `apps/web` | React 19, TypeScript, Vite, Tailwind, Framer Motion. `src/engine` is the rules engine |
 | `services/pipeline` | Python: Andaaz lexicon, Transcribe parser, Nova adapter, aligner, amount estimator, family history, quest builder, CostGuard, MP4 reader, Lambda handlers |
 | `services/api` | Java 21 (Maven): rules, routes, DynamoDB store, S3, Cognito, Polly and Bedrock adapters, one Lambda handler, a local dev server |
+| `.github/workflows` | `ci.yml` (tests on every push and PR) and `deploy.yml` (tested, then deployed, on push to `main`) |
 | `infra` | CDK (TypeScript): buckets, table, Cognito, API, pipeline Lambdas, Step Functions (`asl/questforge.asl.json`), EventBridge, Budgets, SSM flags |
 | `contracts` | `quest.schema.json`, `engine-vectors.json` (shared by TypeScript and Java), `openapi.yaml` (64 routes) |
 | `fixtures/synthetic` | The scripted sample recipe |

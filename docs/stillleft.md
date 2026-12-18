@@ -19,7 +19,8 @@ Account IDs, invite codes, URLs and addresses are deliberately not written here.
 ### In the code
 - Only steps that add an ingredient have amounts, and every such step has exactly one (D-063), enforced in the pipeline, the Java API and the web app, with tests built from the real transcript and the real Nova reply.
 - The guardrail screens the words the model writes and the lines read aloud (D-064).
-- Tests: pipeline 199, web 199, Java 173 (then the HTTP tests again over DynamoDB Local: 82), infra 26. All pass.
+- Tests: pipeline 206, web 213, Java 175 (then the HTTP tests again over DynamoDB Local: 84), infra 26. All pass.
+- Real step videos, fitted amount ladders, role-based screens, a game-feel arcade, an animated front page and push-to-deploy workflows (D-065 to D-069) are in the code and checked locally. **They are not on AWS or Vercel yet**; see section 3.
 
 ---
 
@@ -34,6 +35,10 @@ Account IDs, invite codes, URLs and addresses are deliberately not written here.
 | 5 | **Clean up test clips** | Three test uploads of the same clip, and two duplicate families from an early double-click, are in the live family list. Decide which to keep, then delete the rest from the app. |
 
 ## 3. Left: verification still to do on the live stack
+
+- **Deploy this build** (stack and site) and then call Nova once on the real clip to see whether the new prompt and ladders give amounts near what the footage shows. Until then the amount fix is proven by unit tests only.
+- **Run the GitHub workflows once.** They have never executed. Add the secrets and variables in `docs/auto-deploy.md`, create the role from `infra/github-oidc.yml` (an IAM change for the team to approve), then push and watch the Actions tab.
+- Play the arcade with sound on a real phone: the sounds are synthesised in the browser and were not heard by whoever built them.
 
 - Sign in through the hosted site with this build and walk the whole flow in a browser: upload, Review, the arcade against the real quest, "Hear Dadi" with Polly playing, Cook-along, Dadi Approval.
 - API Gateway and the authorizer with this build (the checks on 2026-12-18 called the Lambda directly).
