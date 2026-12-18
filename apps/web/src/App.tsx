@@ -16,7 +16,7 @@ import { Arcade } from "./views/Arcade";
 import { href, useRoute, type Route } from "./lib/router";
 import { PERSONAS, reset, setPersona, useSandbox, usePersona, xpFor, type PersonaId } from "./store/sandbox";
 import { LIVE, DEV_AUTH } from "./live/config";
-import { leave, selectQuest, startLive, switchDevUser, useStatus } from "./live/store";
+import { leave, selectQuest, startLive, switchDevUser, useStatus, signIn } from "./live/store";
 import { LiveGate, NoQuest } from "./views/Live";
 import { rankFor } from "./engine/rules";
 
@@ -55,6 +55,9 @@ export default function App() {
             ))}
           </nav>
           <div className="ml-auto flex flex-wrap items-center gap-3">
+            {LIVE && !DEV_AUTH && st.phase === "signed_out" && (
+              <button className="btn btn-gajar !min-h-11 !text-sm" onClick={() => void signIn()}>Sign in</button>
+            )}
             {LIVE && !DEV_AUTH && l && (
               <div className="flex items-center gap-3 text-sm">
                 <span><strong>{l.me.name || "You"}</strong> <span className="text-kadhai-soft">({l.me.role === "KEEPER" ? "Keeper" : l.me.role === "LEARNER" ? "Learner" : l.me.role.toLowerCase().replace("_", " ")}{l.familyName ? `, ${l.familyName}` : ""})</span></span>
