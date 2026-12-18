@@ -7,8 +7,9 @@ export interface EvidenceTime { at: number; basis: EvidenceBasis }
 const mid = (r: Range) => Math.round(((r.startS + r.endS) / 2) * 10) / 10;
 
 /** The second to show for a step. Prefers what the hands did (visualRange), then when she said it, then the step's clip. Null if nothing is timed. */
-export function evidenceAt(L: Pick<Level, "audioRange" | "visualRange" | "clip">): EvidenceTime | null {
-  if (L.visualRange) return { at: mid(L.visualRange), basis: "seen" };
+export function evidenceAt(L: Pick<Level, "audioRange" | "visualRange" | "clip">, visualSource: "nova" | "template" | "manual" = "nova"): EvidenceTime | null {
+  // With the transcript-only fallback ("template") a visual range is only the speech segment's own timing: no video was read, so it is not "seen".
+  if (L.visualRange && visualSource !== "template") return { at: mid(L.visualRange), basis: "seen" };
   if (L.audioRange) return { at: L.audioRange.startS, basis: "spoken" };
   if (L.clip) return { at: L.clip.startS, basis: "clip" };
   return null;

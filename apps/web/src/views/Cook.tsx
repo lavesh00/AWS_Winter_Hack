@@ -165,7 +165,7 @@ export function Cook() {
               not a guarantee of doneness. If unsure, ask Dadi.
             </p>
           )}
-          {L.checkpoint && <div className="mt-3 max-w-[34rem]"><EvidenceMoment L={L} scripted={s.quest.scripted} label={`Dadi's pan, step ${L.n}`} /></div>}
+          {L.checkpoint && <div className="mt-3 max-w-[34rem]"><EvidenceMoment L={L} scripted={s.quest.scripted} visualSource={s.quest.provenance.visualSource} label={`Dadi's pan, step ${L.n}`} /></div>}
 
           {L.timerSec ? (
             <div className="mt-6 flex flex-wrap items-center gap-4">

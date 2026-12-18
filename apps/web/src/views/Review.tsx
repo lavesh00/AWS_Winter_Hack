@@ -2,6 +2,7 @@ import { useState } from "react";
 import { AmountPicker } from "../components/AmountPicker";
 import { AddChoice } from "../components/AddChoice";
 import { EvidenceMoment } from "../components/EvidenceMoment";
+import { LoadQuest } from "../components/LoadQuest";
 import { KitchenMeasures } from "../components/KitchenMeasures";
 import { Stamp } from "../components/Stamp";
 import { AskDadi } from "../components/AskDadi";
@@ -50,6 +51,7 @@ export function Review() {
       <div className="mx-auto max-w-6xl px-4 pb-10 pt-8">
       <Agreement />
       <AskDadi quest={s.quest} />
+      <LoadQuest current={s.quest} />
       {!isKeeper && (
         <p role="status" className="card mt-4 max-w-[64ch] px-4 py-3">
           {LIVE ? <>You are signed in as {who.name}. Only the family&rsquo;s <strong>Keeper</strong> can edit, seal or publish.</> : <>You are viewing as {who.name}. Switch to <strong>Dadi (Keeper)</strong> at the top to edit, seal or publish.</>}
@@ -58,7 +60,7 @@ export function Review() {
       {msg && <p role="alert" className="card mt-4 !border-halwa px-4 py-3 text-halwa">{msg}</p>}
 
       <ol className="m-0 mt-8 list-none space-y-5 p-0">
-        {s.quest.levels.map((L) => <LevelRow key={L.n} L={L} locked={!isKeeper || published} scripted={s.quest.scripted} say={say} />)}
+        {s.quest.levels.map((L) => <LevelRow key={L.n} L={L} locked={!isKeeper || published} scripted={s.quest.scripted} visualSource={s.quest.provenance.visualSource} say={say} />)}
       </ol>
 
       <section className="mt-12 border-t-[3px] border-kadhai pt-8" aria-labelledby="amounts">
@@ -171,7 +173,7 @@ function Agreement() {
   );
 }
 
-function LevelRow({ L, locked, scripted, say }: { L: Level; locked: boolean; scripted: boolean; say: (r: { ok: boolean; error?: string }) => void }) {
+function LevelRow({ L, locked, scripted, visualSource, say }: { L: Level; locked: boolean; scripted: boolean; visualSource: "nova" | "template" | "manual"; say: (r: { ok: boolean; error?: string }) => void }) {
   const [edit, setEdit] = useState(false);
   const [title, setTitle] = useState(L.title);
   const [text, setText] = useState(L.instruction);
@@ -213,7 +215,7 @@ function LevelRow({ L, locked, scripted, say }: { L: Level; locked: boolean; scr
         )}
       </div>
       <div>
-        <EvidenceMoment L={L} scripted={scripted} label={`Step ${L.n} clip`} />
+        <EvidenceMoment L={L} scripted={scripted} visualSource={visualSource} label={`Step ${L.n} clip`} />
         <blockquote className="ruled m-0 mt-3 -rotate-[0.6deg] rounded-sm border-2 border-kadhai px-3 py-1 shadow-[3px_3px_0_0_#22112f]">
           <p className="note text-xl">{L.quote}</p>
           <footer className="text-xs text-kadhai-soft">transcript, original Hindi</footer>

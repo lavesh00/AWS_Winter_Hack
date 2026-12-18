@@ -10,6 +10,11 @@ describe("evidence moment", () => {
     expect(evidenceAt({ visualRange: null, audioRange: null, clip: r(2, 4) })).toEqual({ at: 2, basis: "clip" });
     expect(evidenceAt({ visualRange: null, audioRange: null, clip: null })).toBeNull();
   });
+  it("does not call a transcript-only timing 'seen'", () => {
+    const L = { visualRange: r(6, 10.5), audioRange: r(5.5, 6.7), clip: r(5.5, 11) };
+    expect(evidenceAt(L, "template")).toEqual({ at: 5.5, basis: "spoken" });
+    expect(evidenceAt(L, "nova")?.basis).toBe("seen");
+  });
   it("refuses a time outside the loaded clip, and an unreadable length", () => {
     expect(insideClip(24, 59.2)).toBe(true);
     expect(insideClip(80, 59.2)).toBe(false);

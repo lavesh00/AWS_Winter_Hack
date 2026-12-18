@@ -79,8 +79,12 @@ function load(): Sandbox {
 function emit() { listeners.forEach((l) => l()); }
 function commit(next: Sandbox) {
   state = { ...next, rev: state.rev + 1 };
-  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* private mode: still works in memory */ }
-  channel?.postMessage(state);
+  // A quest loaded from a file lives in this tab only: never saved, never sent to other tabs, gone on reload.
+  const sample = state.quest.questId === (questJson as unknown as Quest).questId;
+  if (sample) {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* private mode: still works in memory */ }
+    channel?.postMessage(state);
+  }
   emit();
 }
 channel?.addEventListener("message", (e: MessageEvent<Sandbox>) => {
@@ -122,6 +126,13 @@ export function nameOf(sub: string): string {
   return PERSONAS[sub as PersonaId]?.name ?? sub;
 }
 export function actor(p: PersonaId = persona): Actor { return { sub: PERSONAS[p].sub, role: PERSONAS[p].role, familyId: FAMILY_ID }; }
+/** Show a quest file made on this machine (for example by scripts/forge_real.py). In this tab only; a reload brings the sample back. */
+export function loadQuestInTab(q: Quest) {
+  if (LIVE) return;
+  const rounds = q.andaaz.map((a) => ({ andaazId: a.id, spokenPhrase: a.spokenPhrase, ladder: a.ladder }));
+  state = { ...initial(), quest: q, room: newRoom("HALWA7", FAMILY_ID, rounds, emptyLedger()), rev: state.rev + 1 };
+  emit();
+}
 export function reset() { state = { ...initial(), rev: state.rev + 1 }; localStorage.setItem(KEY, JSON.stringify(state)); channel?.postMessage(state); emit(); }
 
 const now = () => new Date().toISOString();

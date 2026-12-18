@@ -10,9 +10,9 @@ const t = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4
  * A still from the family's own video at the second this step was timed, and a button that plays her voice there.
  * Runs entirely in the browser. If the quest is a scripted sample, the times are not from this video, and it says so.
  */
-export function EvidenceMoment({ L, scripted, label }: { L: Pick<Level, "n" | "audioRange" | "visualRange" | "clip">; scripted: boolean; label?: string }) {
+export function EvidenceMoment({ L, scripted, visualSource, label }: { L: Pick<Level, "n" | "audioRange" | "visualRange" | "clip">; scripted: boolean; visualSource: "nova" | "template" | "manual"; label?: string }) {
   const clip = useLocalClip();
-  const ev = evidenceAt(L);
+  const ev = evidenceAt(L, visualSource);
   const video = useRef<HTMLVideoElement>(null);
   const stopAt = useRef<number | null>(null);
   const [dur, setDur] = useState(0);
