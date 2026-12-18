@@ -191,6 +191,7 @@ test("state machine: the quest is written where the API reads it, with a version
   assert.match(item.SK["S.$"], /QUEST#q-\{\}/);
   assert.equal(item.v.N, "1");
   assert.equal(item.revision.N, "1");
+  assert.equal(item.title["S.$"], "$.forged.forge.title", "the recipe list names recipes by the dish title the forge step returns");
 });
 
 test("state machine: every way a clip can fail leaves a record, and never overwrites an existing quest", () => {

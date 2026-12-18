@@ -117,6 +117,7 @@
           "PK": { "S.$": "States.Format('FAMILY#{}', $.v.media.familyId)" }, "SK": { "S.$": "States.Format('QUEST#q-{}', $.v.media.videoId)" },
           "familyId": { "S.$": "$.v.media.familyId" }, "status": { "S.$": "$.forged.forge.status" },
           "visualSource": { "S.$": "$.forged.forge.visualSource" }, "questUri": { "S.$": "$.forged.forge.questUri" },
+          "title": { "S.$": "$.forged.forge.title" },
           "sourceType": { "S": "LIVE_UPLOAD" }, "schemaVersion": { "N": "1" }, "revision": { "N": "1" }, "v": { "N": "1" },
           "executionArn": { "S.$": "$$.Execution.Id" }
         }

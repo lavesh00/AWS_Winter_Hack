@@ -69,6 +69,7 @@ def test_parse_then_forge_end_to_end_on_local_files(tmp_path):
                                 "questUri": (tmp_path / "q.json").as_uri(), "enableAi": False})
     quest = json.loads((tmp_path / "q.json").read_text(encoding="utf-8"))
     assert res["visualSource"] == "template" and res["status"] == "needs_review"
+    assert res["title"] == "Test"  # the state machine stores it on the quest record, so the recipe list can name it without reading S3
     a = quest["andaaz"][0]
     assert a["spokenPhrase"] == "थोड़ा सा" and a["status"] == "ai_estimated"
     assert a["aiGuess"]["source"] == "default" and a["aiGuess"]["confidence"] == "low" and a["keeperSealed"] is None

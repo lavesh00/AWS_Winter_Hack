@@ -231,7 +231,7 @@ def forge_quest(event: dict, _ctx=None, invoke_nova=None, make_invoker=None, loa
                                       katori_l=float(katori or DEFAULT_KATORI_L))
     write_json(event["questUri"], quest)
     estimated = [a for a in quest["andaaz"] if a["status"] == "ai_estimated"]
-    out = {"questUri": event["questUri"], "status": quest["status"], "visualSource": res["source"],
+    out = {"questUri": event["questUri"], "title": quest["title"], "status": quest["status"], "visualSource": res["source"],
            "levels": len(quest["levels"]), "amountsToSeal": len(quest["andaaz"]) - len(estimated),
            "amountsEstimated": len(estimated), "autoPublished": bool(quest.get("autoPublished")),
            "lowConfidence": sum(1 for a in estimated if a["aiGuess"]["confidence"] == "low")}
