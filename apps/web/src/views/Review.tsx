@@ -9,15 +9,17 @@ import type { Level } from "../data/types";
 import { agreement, amountOf, canPublish } from "../engine/quest";
 import { AmountBadge, EstimateBasis } from "../components/AmountBadge";
 import { describeRung } from "../engine/measures";
+import { Bunting } from "../components/ui/Marks";
+import { VesselGlyph, vesselFor } from "../components/ui/VesselGlyph";
 import { go } from "../lib/router";
 import { useSandbox, useWho } from "../store/sandbox";
 import { editLevelAs, publish, sealDirect, verifyAll, verifyAmount } from "../store/actions";
 import { LIVE } from "../live/config";
 
 const STATUS = {
-  ready: { text: "ready", color: "#256849" },
-  needs_review: { text: "needs review", color: "#a1271d" },
-  rejected: { text: "rejected", color: "#3a414b" },
+  ready: { text: "ready", color: "#1b7a49" },
+  needs_review: { text: "needs review", color: "#d3202f" },
+  rejected: { text: "rejected", color: "#5b4670" },
 } as const;
 
 export function Review() {
@@ -31,26 +33,33 @@ export function Review() {
   const say = (r: { ok: boolean; error?: string }) => setMsg(r.ok ? null : (r as { error: string }).error);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10">
-      <h1 className="text-4xl">Review the recipe</h1>
-      <p className="mt-3 max-w-[64ch] text-lg">
-        {s.quest.autoPublished
-          ? "The app made this recipe from the video by itself: it listened to what Dadi said, watched what her hands did, and estimated each amount. Every estimate is labelled. Dadi only has to check them."
-          : "Every step shows what Dadi said and where her hands were. Dadi seals each amount before this is published, because only she knows them."}
-      </p>
+    <div>
+      <header className="night-sky relative overflow-hidden text-cream">
+        <Bunting className="absolute inset-x-0 top-0 h-9" />
+        <div className="relative mx-auto max-w-6xl px-4 pb-10 pt-16">
+          <p className="mono text-xs text-cream/75">DADI KI MUHAR · {s.quest.andaaz.filter((a) => a.status === "sealed").length} OF {s.quest.andaaz.length} AMOUNTS SEALED</p>
+          <h1 className="mt-1 text-[clamp(2.4rem,6.5vw,4.8rem)] leading-[1.02]">Review the <span className="aside text-ghee">recipe</span></h1>
+          <p className="mt-4 max-w-[64ch] text-lg text-cream/90">
+            {s.quest.autoPublished
+              ? "The app made this recipe from the video by itself: it listened to what Dadi said, watched what her hands did, and estimated each amount. Every estimate is labelled. Dadi only has to check them."
+              : "Every step shows what Dadi said and where her hands were. Dadi seals each amount before this is published, because only she knows them."}
+          </p>
+        </div>
+      </header>
+      <div className="mx-auto max-w-6xl px-4 pb-10 pt-8">
       <Agreement />
       {!isKeeper && (
-        <p role="status" className="mt-4 max-w-[64ch] rounded-lg border-2 border-kadhai bg-paper px-4 py-3">
+        <p role="status" className="card mt-4 max-w-[64ch] px-4 py-3">
           {LIVE ? <>You are signed in as {who.name}. Only the family&rsquo;s <strong>Keeper</strong> can edit, seal or publish.</> : <>You are viewing as {who.name}. Switch to <strong>Dadi (Keeper)</strong> at the top to edit, seal or publish.</>}
         </p>
       )}
-      {msg && <p role="alert" className="mt-4 rounded-lg border-2 border-halwa bg-paper px-4 py-3 text-halwa">{msg}</p>}
+      {msg && <p role="alert" className="card mt-4 !border-halwa px-4 py-3 text-halwa">{msg}</p>}
 
-      <ol className="m-0 mt-8 list-none space-y-0 p-0">
+      <ol className="m-0 mt-8 list-none space-y-5 p-0">
         {s.quest.levels.map((L) => <LevelRow key={L.n} L={L} locked={!isKeeper || published} say={say} />)}
       </ol>
 
-      <section className="mt-12 border-t-2 border-kadhai pt-8" aria-labelledby="amounts">
+      <section className="mt-12 border-t-[3px] border-kadhai pt-8" aria-labelledby="amounts">
         <h2 id="amounts" className="text-3xl">{s.quest.andaaz.some((a) => a.aiGuess) ? "Amounts: the AI estimated, Dadi checks" : "Amounts only Dadi can fill in"}</h2>
         <p className="mt-2 max-w-[60ch] text-kadhai-soft">{s.quest.andaaz.some((a) => a.aiGuess)
           ? "An estimate comes from what Dadi said, what the video shows, this family's own measurements, or a typical reading, in that order of trust. The reasons are shown. Nothing counts as Dadi's answer until she taps."
@@ -59,14 +68,14 @@ export function Review() {
           <button className="btn btn-gajar mt-4" onClick={() => { void verifyAll().then(say); }}>Confirm every AI estimate</button>
         )}
         <KitchenMeasures />
-        <ul className="m-0 mt-6 list-none space-y-8 p-0">
+        <ul className="m-0 mt-6 list-none space-y-6 p-0">
           {s.quest.andaaz.map((a) => {
             const am = amountOf(a);
             const sealed = am?.source === "dadi" ? am.rung : null;
             const estimated = a.status === "ai_estimated";
             const lockedPick = !isKeeper || Boolean(sealed) || (published && !estimated) || (published && !isKeeper);
             return (
-              <li key={a.id} className="grid gap-4 md:grid-cols-[1fr_1.3fr]">
+              <li key={a.id} className="card grid gap-4 p-5 md:grid-cols-[1fr_1.3fr]">
                 <div>
                   <p className="font-hand text-2xl leading-snug">&ldquo;{a.spokenPhrase}&rdquo;</p>
                   <p className="text-sm text-kadhai-soft">{a.ingredient ? `${a.ingredient}, step ${a.levelN}` : `step ${a.levelN}`}
@@ -74,14 +83,18 @@ export function Review() {
                   {sealed ? (
                     <div className="mt-2 flex items-center gap-3">
                       <Stamp size={84} />
+                      <GlyphFor a={a} rung={sealed} />
                       <p className="text-lg"><strong>{describeRung(sealed, s.settings)}</strong><br /><span className="text-sm text-kadhai-soft">verified by {a.keeperSealed!.sealedBy}</span><br /><AmountBadge a={a} /></p>
                     </div>
                   ) : am ? (
-                    <div className="mt-2">
-                      <p className="text-lg"><strong>{describeRung(am.rung, s.settings)}</strong> <AmountBadge a={a} /></p>
-                      <EstimateBasis a={a} />
+                    <div className="mt-2 flex items-start gap-3">
+                      <GlyphFor a={a} rung={am.rung} dashed />
+                      <div>
+                        <p className="text-lg"><strong>{describeRung(am.rung, s.settings)}</strong> <AmountBadge a={a} /></p>
+                        <EstimateBasis a={a} />
+                      </div>
                     </div>
-                  ) : <span className="chip mt-2" style={{ color: "#a1271d" }}>needs Dadi&rsquo;s seal</span>}
+                  ) : <span className="chip mt-2" style={{ color: "#d3202f" }}>needs Dadi&rsquo;s seal</span>}
                 </div>
                 <div>
                   <AmountPicker legend={`Amount for ${a.spokenPhrase}`} ladder={a.ladder} ingredient={a.ingredient}
@@ -108,10 +121,10 @@ export function Review() {
 
       <Suggestions say={say} />
 
-      <section className="sticky bottom-0 mt-12 border-t-2 border-kadhai bg-kohra py-4" aria-label="Publish">
+      <section className="card z-20 mt-12 px-5 py-4 md:sticky md:bottom-3" aria-label="Publish">
         {published ? (
           <div className="flex flex-wrap items-center gap-4">
-            <p className="text-lg font-semibold" style={{ color: "#256849" }}>{s.quest.autoPublished ? "Open for play. The app published it by itself." : "Published."} The cook-along and the arcade are open.</p>
+            <p className="text-lg font-semibold text-pudina">{s.quest.autoPublished ? "Open for play. The app published it by itself." : "Published."} The cook-along and the arcade are open.</p>
             <button className="btn btn-gajar" onClick={() => go("arcade")}>Play the arcade</button>
             <button className="btn btn-ghost" onClick={() => go("cook")}>Start cooking</button>
           </div>
@@ -119,7 +132,7 @@ export function Review() {
           <div className="flex flex-wrap items-start gap-4">
             <button className="btn btn-gajar" disabled={!gate.ok || !isKeeper} onClick={() => { void publish().then(say); }}>Publish quest</button>
             <div className="min-w-0 flex-1 text-sm">
-              {gate.ok ? <p style={{ color: "#256849" }}>Everything has evidence and every amount is sealed.</p> : (
+              {gate.ok ? <p className="text-pudina">Everything has evidence and every amount is sealed.</p> : (
                 <>
                   <p className="font-semibold">Cannot publish yet:</p>
                   <ul className="m-0 mt-1 list-disc pl-5 text-kadhai-soft">
@@ -132,8 +145,15 @@ export function Review() {
           </div>
         )}
       </section>
+      </div>
     </div>
   );
+}
+
+/** One vessel for one amount. A dashed line is an AI estimate; a solid brass line is Dadi's word. */
+function GlyphFor({ a, rung, dashed = false }: { a: { ladder: { unit: string; value: number }[] }; rung: { unit: string; value: number; label: string }; dashed?: boolean }) {
+  const top = Math.max(...a.ladder.filter((r) => r.unit === rung.unit).map((r) => r.value), rung.value, 1);
+  return <VesselGlyph vessel={vesselFor(rung.unit)} fill={rung.value / top} dashed={dashed} size={56} title={`${rung.label}${dashed ? ", AI estimate" : ", Dadi's measure"}`} />;
 }
 
 /** How often Dadi agreed with the AI so far. Only her taps count. */
@@ -142,7 +162,7 @@ function Agreement() {
   const g = agreement(s.quest);
   if (!g.estimated) return null;
   return (
-    <p role="status" className="mt-4 max-w-[64ch] rounded-lg border-2 border-kadhai bg-paper px-4 py-3">
+    <p role="status" className="card mt-4 max-w-[64ch] px-4 py-3">
       <strong>AI vs Dadi:</strong> {g.estimated} amounts estimated, {g.verified} checked by Dadi.{" "}
       {g.rate === null ? "Nothing to compare yet." : <>She agreed with <strong>{g.confirmed}</strong> and changed <strong>{g.corrected}</strong>, so the AI matched her <strong>{g.rate}%</strong> of the time on this recipe.</>}
     </p>
@@ -155,8 +175,8 @@ function LevelRow({ L, locked, say }: { L: Level; locked: boolean; say: (r: { ok
   const [text, setText] = useState(L.instruction);
   const st = STATUS[L.status];
   return (
-    <li className="grid gap-5 border-t border-steel-deep/50 py-6 md:grid-cols-[3.5rem_1fr_1fr]" style={{ opacity: L.status === "rejected" ? 0.55 : 1 }}>
-      <div className="font-display text-4xl leading-none text-mitti" aria-hidden="true">{L.n}</div>
+    <li className="card grid gap-5 p-5 md:grid-cols-[3.5rem_1fr_1fr]" style={{ opacity: L.status === "rejected" ? 0.55 : 1 }}>
+      <div className="grid h-12 w-12 place-items-center rounded-full border-[3px] border-kadhai font-display text-2xl leading-none text-[#22112f] shadow-[3px_3px_0_0_#22112f]" style={{ background: ["#ffb300", "#ff8fb8", "#7fd6cf", "#a8e08a"][(L.n - 1) % 4] }} aria-hidden="true">{L.n}</div>
       <div>
         <div className="flex flex-wrap items-center gap-2">
           {edit ? (
@@ -168,9 +188,9 @@ function LevelRow({ L, locked, say }: { L: Level; locked: boolean; say: (r: { ok
         {edit ? (
           <textarea aria-label={`Instruction for step ${L.n}`} className="mt-2 min-h-24 w-full rounded-lg border-2 border-kadhai bg-paper p-2" value={text} onChange={(e) => setText(e.target.value)} />
         ) : <p className="mt-1">{L.instruction}</p>}
-        {L.checkpoint ? <p className="mt-2 text-sm"><span className="chip" style={{ color: "#256849" }}>checkpoint</span> &ldquo;{L.checkpoint.text}&rdquo; becomes a {L.checkpoint.label}, never a doneness guarantee.</p> : null}
+        {L.checkpoint ? <p className="mt-2 text-sm"><span className="chip text-pudina">checkpoint</span> &ldquo;{L.checkpoint.text}&rdquo; becomes a {L.checkpoint.label}, never a doneness guarantee.</p> : null}
         {L.reviewReasons.length > 0 && L.status !== "rejected" && (
-          <ul className="m-0 mt-2 list-disc pl-5 text-sm" style={{ color: "#a1271d" }}>{L.reviewReasons.map((r) => <li key={r}>{r}</li>)}</ul>
+          <ul className="m-0 mt-2 list-disc pl-5 text-sm" style={{ color: "#d3202f" }}>{L.reviewReasons.map((r) => <li key={r}>{r}</li>)}</ul>
         )}
         {!locked && (
           <div className="mt-3 flex flex-wrap gap-2">
@@ -192,8 +212,8 @@ function LevelRow({ L, locked, say }: { L: Level; locked: boolean; say: (r: { ok
       </div>
       <div>
         <ClipSlot range={L.clip} label={`Step ${L.n} clip`} />
-        <blockquote className="ruled m-0 mt-3 -rotate-[0.4deg] border-l-4 border-gajar px-3 py-1">
-          <p className="font-hand text-xl">{L.quote}</p>
+        <blockquote className="ruled m-0 mt-3 -rotate-[0.6deg] rounded-sm border-2 border-kadhai px-3 py-1 shadow-[3px_3px_0_0_#22112f]">
+          <p className="note text-xl">{L.quote}</p>
           <footer className="text-xs text-kadhai-soft">transcript, original Hindi</footer>
         </blockquote>
       </div>
