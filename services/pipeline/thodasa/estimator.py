@@ -25,7 +25,9 @@ from .measures import DEFAULT_KATORI_L, to_liters
 # litres for hint units that are not exact (a pinch and a handful have no standard size)
 PINCH_L = 0.000625  # about 1/8 tsp
 HANDFUL_L = 0.075   # about half a katori
-HINT_UNITS = ("tsp", "tbsp", "katori", "ml", "pinch", "handful")
+LADLE_L = 0.045     # a steel serving ladle, about 3 tablespoons: the model counts scoops, this table does the arithmetic
+CUP_L = 0.24
+HINT_UNITS = ("tsp", "tbsp", "katori", "ml", "pinch", "handful", "ladle", "cup")
 
 # Answer scales for a ladder built around a video estimate. The fixed ladders top out at 4 tbsp or 2 katori, so a heap of grated
 # carrots or half a cup of sugar could not even be written down. A ladder built around the estimate always contains it, with room
@@ -98,9 +100,13 @@ def pick_unit(kind: str, litres: float) -> str:
     return "tbsp" if litres < (0.075 if kind in ("katori", "handful") else 0.16) else "katori"
 
 
-def ladder_around(kind: str, litres: float, katori_l: float, seed: int = 0) -> list[dict] | None:
+def ladder_around(kind: str, litres: float, katori_l: float, seed: int = 0, wide: bool = False) -> list[dict] | None:
     """Five rungs of round numbers that contain `litres`. Where the estimate sits among them depends on `seed` (1st to 4th place), so
-    in the game the right answer is not always in the middle. None when the number is outside what this kind of amount can be."""
+    in the game the right answer is not always in the middle. None when the number is outside what this kind of amount can be.
+
+    wide: nobody has confirmed the estimate, and a model reading the volume of a heap is the least reliable reading there is (on the real
+    clip it said 1 katori for what was about 7). So for katori amounts the rungs skip every other round number, which spans 16 times the
+    range with the estimate still on the scale, and Dadi can reach the true amount without leaving the list."""
     if not litres or litres <= 0 or litres > BOUNDS_L.get(kind, 5.0):
         return None
     unit = pick_unit(kind, litres)
@@ -110,8 +116,42 @@ def ladder_around(kind: str, litres: float, katori_l: float, seed: int = 0) -> l
     if v < scale[0] / 1.6 or v > scale[-1] * 1.6:
         return None
     i = min(range(len(scale)), key=lambda k: abs(math.log(v / scale[k])))
-    lo = max(0, min(i - (1 + seed % 3), len(scale) - WINDOW))
-    return [{"id": f"r{n + 1}", "label": f"{_fmt(x)} {unit}", "value": x, "unit": unit} for n, x in enumerate(scale[lo:lo + WINDOW])]
+    picked = None
+    for step in ((2, 1) if wide and unit == "katori" and kind == "katori" else (1,)):   # only bulk food: a handful of nuts is never 8 katori
+        span = step * (WINDOW - 1)
+        if span > len(scale) - 1:
+            continue
+        lo = i - step * (1 + seed % 3)
+        while lo < 0:
+            lo += step          # stepping by `step` keeps the estimate on the grid
+        while lo + span > len(scale) - 1:
+            lo -= step
+        if 0 <= lo <= i <= lo + span:
+            picked = scale[lo:lo + span + 1:step]
+            break
+    if picked is None:
+        return None
+    return [{"id": f"r{n + 1}", "label": f"{_fmt(x)} {unit}", "value": x, "unit": unit} for n, x in enumerate(picked)]
+
+
+_COUNT = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "half": 0.5}
+_VESSEL = re.compile(r"\b(?P<n>\d+(?:\.\d+)?|a|an|one|two|three|four|five|six|half(?:\s+a)?)\s+(?:(?:level|heaped|full|steel|big|small)\s+)?"
+                     r"(?P<v>ladles?|cups?)\b", re.IGNORECASE)
+
+
+def vessel_litres(how: str | None) -> tuple[float, str, float] | None:
+    """(litres, the words, the count) for a count of ladles or cups in the model's own sentence ("one ladle pour of ghee"), by a fixed table.
+    On the real clip Nova wrote "one ladle pour" and then gave 1 tbsp: the count of scoops went in as the number, never converted. A ladle
+    holds about 3 tablespoons. Models describe well and convert badly, so code does the arithmetic for exactly that slip."""
+    m = _VESSEL.search(how or "")
+    if not m:
+        return None
+    n = m.group("n").lower()
+    count = float(n) if re.fullmatch(r"\d+(?:\.\d+)?", n) else _COUNT.get(n.split()[0])
+    if not count:
+        return None
+    vessel = "ladle" if m.group("v").lower().startswith("ladle") else "cup"
+    return count * (LADLE_L if vessel == "ladle" else CUP_L), f"{m.group(0)}", count
 
 
 def hint_litres(hint: dict, katori_l: float = DEFAULT_KATORI_L) -> float | None:
@@ -122,6 +162,10 @@ def hint_litres(hint: dict, katori_l: float = DEFAULT_KATORI_L) -> float | None:
         return value * PINCH_L
     if unit == "handful":
         return value * HANDFUL_L
+    if unit == "ladle":
+        return value * LADLE_L
+    if unit == "cup":
+        return value * CUP_L
     return to_liters(float(value), unit, katori_l)
 
 
@@ -181,8 +225,16 @@ def estimate(item: dict, hint: dict | None = None, priors: dict | None = None, k
 
     if hint:
         hl = hint_litres(hint, katori_l)
+        counted = vessel_litres(hint.get("how"))
+        used_vessel = None
+        # Only the slip seen for real: the number it gave is just the count of scoops it described ("one ladle", value 1, unit tbsp).
+        # A genuine estimate in spoons is left alone even if it differs from what the table would say.
+        if counted and hl and hint.get("unit") in ("tsp", "tbsp") and abs(float(hint["value"]) - counted[2]) < 1e-9:
+            hl, used_vessel = counted[0], counted[1]
         seed = zlib.crc32(f"{item.get('id')}|{item.get('ingredient')}|{item.get('levelN')}".encode()) if item.get("id") else 0
-        built = ladder_around(item["ladderKind"], hl, katori_l, seed) if hl else None
+        # An estimate nobody has corroborated gets the wide scale; one that matches this family's own measurements does not need it.
+        agrees = bool(family_l and hl and max(hl, family_l) / min(hl, family_l) <= AGREE_FACTOR)
+        built = ladder_around(item["ladderKind"], hl, katori_l, seed, wide=not agrees) if hl else None
         use = built or ladder
         snapped = _snap(hl, use, katori_l) if hl else None
         if snapped:
@@ -193,6 +245,8 @@ def estimate(item: dict, hint: dict | None = None, priors: dict | None = None, k
                          f"({hint.get('confidence') or 'low'} confidence)")
             if hint.get("how"):
                 basis.append(f"it saw: {hint['how']}")
+            if used_vessel:
+                basis.append(f"\"{used_vessel}\" is {hl * 1000:g} ml by the kitchen size table, which is what was used instead of its number")
             if fam_snap and family_l and hl and max(hl, family_l) / min(hl, family_l) <= AGREE_FACTOR:
                 conf = 2
                 basis.append("this family's own measurements agree")

@@ -158,3 +158,68 @@ def test_the_quest_stores_the_new_ladder_and_validates():
     assert it["aiGuess"]["rungId"] in [r["id"] for r in it["ladder"]]
     assert it["aiGuess"]["ladderRungs"] == len(it["ladder"]) == 5
     assert any(r["value"] >= 6 for r in it["ladder"])
+
+
+# ---- what the deployed run on the real clip showed (2026-12-18): Nova said "one ladle pour" of ghee and "one katori" of carrots ---------
+
+def test_scoops_of_a_ladle_are_counted_by_the_model_and_converted_by_code():
+    assert estimator.hint_litres({"value": 1, "unit": "ladle"}) == pytest.approx(0.045)     # 3 tbsp
+    assert estimator.hint_litres({"value": 3, "unit": "ladle"}) == pytest.approx(0.135)
+    assert estimator.hint_litres({"value": 1, "unit": "cup"}) == pytest.approx(0.24)
+    it = item(kind="spoon", cue="visual_amount", phrase="ghee", ingredient="ghee")
+    it.update({"id": "a01", "levelN": 1})
+    guess = estimator.estimate(it, {"value": 1, "unit": "ladle", "confidence": "high", "how": "one ladle pour of ghee"})
+    assert guess["label"] == "3 tbsp", "the real clip's ghee is 3 to 4 tbsp, not 1"
+
+
+def test_an_unconfirmed_katori_estimate_gets_a_scale_wide_enough_to_reach_a_heap():
+    narrow = estimator.ladder_around("katori", 0.15, 0.15)           # 1 katori, narrow
+    wide = estimator.ladder_around("katori", 0.15, 0.15, wide=True)
+    assert 1 in [r["value"] for r in wide], "the estimate itself stays on the scale"
+    assert max(r["value"] for r in wide) >= 6, "a heap of carrots (about 7 katori) can be written down"
+    assert max(r["value"] for r in wide) / min(r["value"] for r in wide) > 2 * max(r["value"] for r in narrow) / max(r["value"] for r in narrow)
+    assert [r["value"] for r in wide] == sorted(r["value"] for r in wide) and len(wide) == 5
+
+
+def test_the_wide_scale_always_contains_the_estimate_whatever_the_size_or_seed():
+    for katori in (0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8):   # below half a katori the unit is tablespoons (pick_unit)
+        for seed in range(6):
+            built = estimator.ladder_around("katori", katori * 0.15, 0.15, seed, wide=True)
+            assert built and len(built) == 5, (katori, seed)
+            assert katori in [r["value"] for r in built], (katori, seed, _labels(built))
+
+
+def test_spoons_are_never_widened_and_an_agreeing_family_keeps_the_narrow_scale():
+    assert estimator.ladder_around("spoon", 0.06, 0.15, 0, wide=True) == estimator.ladder_around("spoon", 0.06, 0.15, 0)
+    it = item(kind="katori", cue="visual_amount", phrase="gajar", ingredient="gajar")
+    it.update({"id": "a02", "levelN": 2})
+    alone = estimator.estimate(it, {"value": 1, "unit": "katori", "confidence": "high"})
+    agreed = estimator.estimate(it, {"value": 1, "unit": "katori", "confidence": "high"}, {"visual_amount|gajar": 0.15})
+    assert max(r["value"] for r in alone["ladder"]) >= 6
+    assert max(r["value"] for r in agreed["ladder"]) <= 2, "the family already confirmed about this much"
+
+
+def test_the_models_own_sentence_checks_its_number_for_ladles_and_cups():
+    assert estimator.vessel_litres("one ladle pour of ghee")[0] == pytest.approx(0.045)
+    assert estimator.vessel_litres("three level ladles of ghee")[0] == pytest.approx(0.135)
+    assert estimator.vessel_litres("half a cup of sugar")[0] == pytest.approx(0.12)
+    assert estimator.vessel_litres("2 cups of milk")[0] == pytest.approx(0.48)
+    assert estimator.vessel_litres("one katori of grated carrots") is None   # a katori's size is Dadi's, never the table's
+    assert estimator.vessel_litres("three tablespoons of sugar") is None and estimator.vessel_litres(None) is None
+    it = item(kind="spoon", cue="visual_amount", phrase="ghee", ingredient="ghee")
+    it.update({"id": "a01", "levelN": 1})
+    # exactly what the deployed Nova returned for the real clip
+    g = estimator.estimate(it, {"value": 1, "unit": "tbsp", "confidence": "high", "how": "one ladle pour of ghee"})
+    assert g["label"] == "3 tbsp" and any("kitchen size table" in b for b in g["basis"])
+    # a real estimate in spoons is left alone, even when it differs from the table: only "the count went in as the number" is fixed
+    ok = estimator.estimate(it, {"value": 4, "unit": "tbsp", "confidence": "high", "how": "three ladle pours of ghee"})
+    assert ok["label"] == "4 tbsp" and not any("kitchen size table" in b for b in ok["basis"])
+    ok = estimator.estimate(it, {"value": 3, "unit": "tbsp", "confidence": "high", "how": "one ladle pour of ghee"})
+    assert ok["label"] == "3 tbsp" and not any("kitchen size table" in b for b in ok["basis"])
+
+
+def test_a_handful_of_nuts_never_gets_the_wide_katori_scale():
+    it = item(kind="handful", cue="visual_amount", phrase="dry fruits", ingredient="dry fruits")
+    it.update({"id": "a06", "levelN": 6})
+    g = estimator.estimate(it, {"value": 1, "unit": "handful", "confidence": "high"})
+    assert max(r["value"] for r in g["ladder"]) <= 2, [r["label"] for r in g["ladder"]]

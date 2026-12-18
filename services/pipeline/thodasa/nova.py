@@ -19,7 +19,7 @@ from typing import Callable
 # in the runtime), so a pydantic import here would fail every handler at import time on AWS.
 CATEGORIES = ("prep", "add", "stir", "wait", "serve", "other")
 CONFIDENCE = ("low", "medium", "high")
-HINT_UNITS = ("tsp", "tbsp", "katori", "ml", "pinch", "handful")
+HINT_UNITS = ("tsp", "tbsp", "katori", "ml", "pinch", "handful", "ladle", "cup")
 
 DEFAULT_PROFILE = os.environ.get("BEDROCK_INFERENCE_PROFILE", "global.amazon.nova-2-lite-v1:0")
 MAX_OUTPUT_TOKENS = 1000
@@ -160,7 +160,7 @@ def build_prompt(transcript: dict, cues: list[dict]) -> str:
           '{"dish":str|null,"events":[{"action":str,"startS":number,"endS":number,'
           '"category":"prep|add|stir|wait|serve|other","ingredient":str|null,'
           '"cue":str|null,"confidence":"low|medium|high"|null,"unknownReason":str|null,'
-          '"amountHint":{"value":number,"unit":"tsp|tbsp|katori|ml|pinch|handful","confidence":"low|medium|high","how":str}|null,'
+          '"amountHint":{"value":number,"unit":"tsp|tbsp|katori|ml|pinch|handful|ladle|cup","confidence":"low|medium|high","how":str}|null,'
           '"lookFor":str|null}]}.\n'
           "Rules: timestamps are seconds from the start of the clip and are approximate. "
           "dish: the name of the recipe in plain English, for example \"Gajar ka halwa\" (null when you cannot tell). "
@@ -176,7 +176,8 @@ def build_prompt(transcript: dict, cues: list[dict]) -> str:
           "for a step that adds nothing. Measure against things you can see. Size guide: 1 tablespoon = 15 ml; a steel ladle or "
           "serving spoon holds about 3 tablespoons (45 ml); a katori (small steel bowl) holds about 150 ml; a cup is 240 ml; a "
           "large kadhai or pan is about 30 cm wide and holds about 3 litres. If the cook pours or spoons several times, COUNT them "
-          "and give the sum, not the size of one scoop. For bulky food (grated carrots, milk, flour, water, vegetables) say how many "
+          "and give the sum, not the size of one scoop. When she uses a ladle or serving spoon, use unit ladle and the NUMBER OF SCOOPS "
+          "(value 3, unit ladle for three scoops); the app turns that into millilitres, so do not convert it yourself. For bulky food (grated carrots, milk, flour, water, vegetables) say how many "
           "katori or ml, judged against how full the pan or bowl gets, for example a pan two thirds full of grated carrot is about "
           "1 litre, which is about 7 katori. Use tsp or pinch for spices, tbsp for ghee, oil and sugar, handful for nuts. Do not "
           "under-estimate: a heap is much more than it looks. In how, write what you saw in under 15 words, for example "
