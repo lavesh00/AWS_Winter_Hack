@@ -3,6 +3,7 @@ import { CONSENTS, LIMITS, canUpload, consentComplete, validateCandidate, type C
 import { useSandbox, useWho } from "../store/sandbox";
 import { addMedia, deleteMedia, replayDemo } from "../store/actions";
 import { LIVE } from "../live/config";
+import { Bunting } from "../components/ui/Marks";
 import { go } from "../lib/router";
 
 /** Read the length with the browser's own decoder. The file never leaves the page. */
@@ -20,10 +21,10 @@ function readDuration(file: File): Promise<number | null> {
 }
 
 const STATUS_LABEL: Record<MediaRecord["status"], { text: string; color: string }> = {
-  ready_to_upload: { text: LIVE ? "waiting for the file" : "held in this browser", color: "#256849" },
-  uploaded: { text: "uploaded, being made into a quest", color: "#256849" },
-  deleted: { text: "deleted", color: "#3a414b" },
-  expired: { text: "expired after 7 days", color: "#3a414b" },
+  ready_to_upload: { text: LIVE ? "waiting for the file" : "held in this browser", color: "#1b7a49" },
+  uploaded: { text: "uploaded, being made into a quest", color: "#1b7a49" },
+  deleted: { text: "deleted", color: "#5b4670" },
+  expired: { text: "expired after 7 days", color: "#5b4670" },
 };
 
 function daysLeft(iso: string) {
@@ -83,37 +84,56 @@ export function Upload() {
 
   const clips = [...s.media].reverse();
 
+  const STEPS = [
+    { hi: "सुनना", t: "It is transcribed", d: "Hindi and Hinglish, with timings.", c: "bg-[#c4175f] text-cream" },
+    { hi: "पकड़ना", t: "Vague phrases are found", d: "Such as “thoda sa”, including ones it has never seen.", c: "bg-[#ff9f1c] text-[#22112f]" },
+    { hi: "देखना", t: "The video is watched", d: "What her hands do, how much goes in, how the food looks at each step's end.", c: "bg-[#0b6f7a] text-cream" },
+    { hi: "मिलाना", t: "Words meet actions", d: "Each amount is estimated and labelled AI estimate.", c: "bg-[#1b7a49] text-cream" },
+    { hi: "खेलना", t: "Recipe and arcade appear", d: "Dadi taps yes or no on each estimate whenever she likes.", c: "bg-[#6a2c91] text-cream" },
+  ];
+
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10">
-      <h1 className="text-4xl">Add a video of Dadi cooking</h1>
-      <p className="mt-3 max-w-[64ch] text-lg">
-        Film the hands, not the face. A clip is kept for 7 days, you can delete it any time, and nothing is read
-        until every box below is ticked.
-      </p>
-      <section className="mt-5 max-w-[64ch]" aria-labelledby="after">
-        <h2 id="after" className="text-xl">After you upload, nobody has to do anything else</h2>
-        <ol className="mt-2 list-decimal pl-6 text-[0.95rem]">
-          <li>It is transcribed (Hindi and Hinglish, with timings).</li>
-          <li>Vague phrases such as &ldquo;thoda sa&rdquo; are found, including ones it has never seen.</li>
-          <li>The video is watched: what her hands do, how much goes in, how the food looks at the end of each step.</li>
-          <li>What she says and what she does are lined up, and each amount is estimated and labelled <strong>AI estimate</strong>.</li>
-          <li>The recipe and the arcade appear. Dadi taps yes or no on each estimate whenever she likes.</li>
+    <div>
+      <header className="night-sky relative overflow-hidden text-cream">
+        <Bunting className="absolute inset-x-0 top-0 h-9" />
+        <div className="relative mx-auto max-w-6xl px-4 pb-12 pt-16">
+          <p className="mono text-xs text-cream/75">STEP ZERO · EK VIDEO</p>
+          <h1 className="mt-1 max-w-[16ch] text-[clamp(2.4rem,6.5vw,4.8rem)] leading-[1.02]">Add a video of <span className="aside text-ghee">Dadi cooking</span></h1>
+          <p className="mt-4 max-w-[60ch] text-lg text-cream/90">
+            Film the hands, not the face. A clip is kept for 7 days, you can delete it any time, and nothing is read
+            until every box below is ticked.
+          </p>
+        </div>
+      </header>
+
+      <div className="mx-auto max-w-6xl px-4 py-10">
+      <section aria-labelledby="after">
+        <h2 id="after" className="text-2xl">After you upload, nobody has to do anything else</h2>
+        <ol className="m-0 mt-4 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-5">
+          {STEPS.map((x, i) => (
+            <li key={x.t} className={`${x.c} relative rounded-[16px_24px_14px_22px] border-[3px] border-kadhai p-4 shadow-[5px_5px_0_0_#22112f]`} style={{ transform: `rotate(${[-1.2, 0.8, -0.6, 1, -0.9][i]}deg)` }}>
+              <span aria-hidden="true" className="deva font-display text-3xl leading-none opacity-90">{x.hi}</span>
+              <p className="mono mt-2 text-xs opacity-90">{i + 1} OF {STEPS.length}</p>
+              <p className="mt-1 font-semibold leading-tight">{x.t}</p>
+              <p className="mt-1 text-sm leading-snug opacity-95">{x.d}</p>
+            </li>
+          ))}
         </ol>
-        {s.quest.status === "published" && <button className="btn btn-gajar mt-3" onClick={() => go("arcade")}>{LIVE ? "Play the latest recipe" : "The sample recipe is ready: play it"}</button>}
+        {s.quest.status === "published" && <button className="btn btn-gajar mt-5" onClick={() => go("arcade")}>{LIVE ? "Play the latest recipe" : "The sample recipe is ready: play it"}</button>}
       </section>
       {LIVE ? (
-        <p className="mt-3 max-w-[64ch] rounded-lg border-2 border-kadhai bg-paper px-4 py-3 text-sm">
+        <p className="card mt-6 max-w-[64ch] px-4 py-3 text-sm">
           <strong>Live.</strong> The server checks your consent before it gives this page a place to send the file. The file goes straight to the
           family&rsquo;s private storage, and is erased after 7 days or the moment you delete it.
         </p>
       ) : (
-        <p className="mt-3 max-w-[64ch] rounded-lg border-2 border-kadhai bg-paper px-4 py-3 text-sm">
+        <p className="card mt-6 max-w-[64ch] px-4 py-3 text-sm">
           <strong>Sandbox note.</strong> This screen runs every check the deployed app runs, then stops. No AWS backend is
           connected, so the file is not uploaded, not transcribed and not stored. Only its name, size and length are kept in this browser.
         </p>
       )}
       {!allowed && (
-        <p role="status" className="mt-4 max-w-[64ch] rounded-lg border-2 border-halwa bg-paper px-4 py-3 text-halwa">
+        <p role="status" className="card mt-4 max-w-[64ch] !border-halwa px-4 py-3 text-halwa">
           {LIVE ? <>{who.name} is a Learner, so adding clips is switched off. The family&rsquo;s <strong>Keeper</strong> adds clips.</> : <>{who.name} is a Learner, so adding clips is switched off. Switch to <strong>Dadi (Keeper)</strong> at the top.</>}
         </p>
       )}
@@ -126,7 +146,7 @@ export function Upload() {
             {CONSENTS.map((c) => (
               <li key={c.id}>
                 <label className="flex min-h-11 cursor-pointer items-start gap-3">
-                  <input type="checkbox" className="mt-1 size-5 shrink-0 accent-[#a1271d]" checked={ticked.includes(c.id)} onChange={() => toggle(c.id)} />
+                  <input type="checkbox" className="mt-1 size-5 shrink-0 accent-[#c4175f]" checked={ticked.includes(c.id)} onChange={() => toggle(c.id)} />
                   <span>{c.text}</span>
                 </label>
               </li>
@@ -142,7 +162,7 @@ export function Upload() {
           <p className="text-sm text-kadhai-soft">Up to {LIMITS.maxSeconds / 60} minutes and {LIMITS.maxBytes / 1_048_576} MB. Hands and ingredients only.</p>
           <input id="clip" ref={input} type="file" accept="video/mp4" disabled={!allowed}
             onChange={(e) => void onFile(e.target.files?.[0])}
-            className="mt-3 block w-full rounded-lg border-2 border-dashed border-kadhai bg-paper p-4 file:mr-4 file:min-h-11 file:cursor-pointer file:rounded-full file:border-2 file:border-kadhai file:bg-kohra file:px-4 file:font-semibold" />
+            className="mt-3 block w-full rounded-[16px_24px_14px_22px] border-[3px] border-dashed border-gajar bg-paper p-6 file:mr-4 file:min-h-11 file:cursor-pointer file:rounded-full file:border-2 file:border-kadhai file:bg-kohra file:px-4 file:font-semibold" />
 
           <div aria-live="polite" className="mt-4 min-h-16">
             {reading && <p>Reading the clip length...</p>}
@@ -150,7 +170,7 @@ export function Upload() {
               <ul className="m-0 list-none space-y-1 p-0 text-sm">
                 <li className="font-semibold">{cand.name}</li>
                 <li>{(cand.sizeBytes / 1_048_576).toFixed(1)} MB, {cand.durationSec === null ? "length unknown" : `${Math.round(cand.durationSec)} s`}</li>
-                {check && check.ok ? <li style={{ color: "#256849" }}>Passes the size, length and type checks.</li>
+                {check && check.ok ? <li style={{ color: "#1b7a49" }}>Passes the size, length and type checks.</li>
                   : check && check.reasons.map((r) => <li key={r} className="border-l-4 border-halwa pl-2 text-halwa">{r}</li>)}
               </ul>
             )}
@@ -164,7 +184,7 @@ export function Upload() {
             </p>
           )}
           {msg && <p role={msg.kind === "err" ? "alert" : "status"} className="mt-3 rounded-lg border-2 bg-paper px-4 py-3"
-            style={{ borderColor: msg.kind === "err" ? "#a1271d" : "#256849", color: msg.kind === "err" ? "#a1271d" : "#1e2229" }}>{msg.text}</p>}
+            style={{ borderColor: msg.kind === "err" ? "#d3202f" : "#1b7a49" }}>{msg.text}</p>}
         </div>
       </div>
 
@@ -197,6 +217,7 @@ export function Upload() {
           </ul>
         )}
       </section>
+      </div>
     </div>
   );
 }
