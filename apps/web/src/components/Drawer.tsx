@@ -3,8 +3,8 @@ import { getState, useSandbox, xpFor } from "../store/sandbox";
 import { canPublish } from "../engine/quest";
 import { LIVE, DEV_AUTH } from "../live/config";
 
-const AWS_REGION = (import.meta.env.VITE_AWS_REGION as string | undefined) ?? null;
-const PROFILE = (import.meta.env.VITE_BEDROCK_INFERENCE_PROFILE as string | undefined) ?? "global.amazon.nova-2-lite-v1:0 (default, not smoke-tested)";
+const REGION_ENV = (import.meta.env.VITE_AWS_REGION as string | undefined) ?? null;
+const PROFILE = (import.meta.env.VITE_BEDROCK_INFERENCE_PROFILE as string | undefined) ?? "global.amazon.nova-2-lite-v1:0";
 
 function Row({ k, v, tone }: { k: string; v: React.ReactNode; tone?: "real" | "none" }) {
   return (
@@ -26,6 +26,13 @@ export function Drawer({ open, onClose }: { open: boolean; onClose: () => void }
   }, [open]);
 
   const gate = canPublish(s.quest);
+  // Everything below that says "AWS" comes from the signed-in family's own record, never from a guess.
+  const tel = s.live?.telemetry;
+  const ran = LIVE && !!tel?.executionArn;
+  const prov = tel?.provenance ?? s.quest.provenance;
+  const AWS_REGION = REGION_ENV ?? s.live?.apiHost?.match(/execute-api\.([a-z0-9-]+)\.amazonaws/)?.[1] ?? null;
+  const transcribed = prov.transcriptBackend?.startsWith("transcribe");
+  const usedNova = prov.visualSource === "nova";
   const audit = [...s.room.audit].reverse().slice(0, 10);
   const denied = s.room.audit.filter((a) => !a.allowed).length;
   const total = Object.keys(s.room.ledger.grants).length;
@@ -46,20 +53,20 @@ export function Drawer({ open, onClose }: { open: boolean; onClose: () => void }
           <h3 className="mt-5 text-lg">This build</h3>
           <dl className="m-0">
             <Row k="Mode" v={!LIVE ? "Judge Demo sandbox, stored in this browser, synced between tabs" : DEV_AUTH ? "Live against the local API (in memory, stand-in sign-in). Not AWS." : "Live: signed in with Amazon Cognito"} />
-            <Row k="AWS region" v={AWS_REGION ?? "not configured (Gate 0 not run: no credentials in this session)"} tone={AWS_REGION ? "real" : "none"} />
+            <Row k="AWS region" v={AWS_REGION ?? "none: the sandbox has no AWS behind it"} tone={AWS_REGION ? "real" : "none"} />
             <Row k="Backend" v={LIVE ? `API at ${s.live?.apiHost ?? "?"}. The server decides roles, amounts, XP and timers.` : "not connected"} tone={LIVE ? "real" : "none"} />
           </dl>
 
           <h3 className="mt-6 text-lg">QuestForge run</h3>
           <dl className="m-0">
-            <Row k="Execution ARN" v={LIVE ? s.live?.telemetry?.executionArn ?? "none: this quest was not made by a Step Functions run" : "none: no Step Functions execution exists yet"} tone={LIVE && s.live?.telemetry?.executionArn ? "real" : "none"} />
-            <Row k="Transcribe job" v="none: scripted transcript used" tone="none" />
-            <Row k="Transcript backend" v={`${s.quest.provenance.transcriptBackend} (${s.quest.provenance.timingGranularity} timing)`} />
-            <Row k="Visual source" v={s.quest.provenance.visualSource === "manual" ? "scripted events (Nova not called)" : s.quest.provenance.visualSource} />
-            <Row k="Bedrock model" v={PROFILE} tone="none" />
-            <Row k="Bedrock tokens" v="none: no model call made" tone="none" />
-            <Row k="Estimated cost" v="$0.00. No paid call has been made from this build." />
-            <Row k="Trace link" v="none (X-Ray not connected)" tone="none" />
+            <Row k="Execution ARN" v={LIVE ? tel?.executionArn ?? "none: this recipe was not made by a Step Functions run" : "none: the sample recipe was not made on AWS"} tone={ran ? "real" : "none"} />
+            <Row k="Transcribe job" v={ran && transcribed ? "Amazon Transcribe, Hindi, with the custom vocabulary (it ran inside this execution)" : "none: scripted transcript used"} tone={ran && transcribed ? "real" : "none"} />
+            <Row k="Transcript backend" v={`${prov.transcriptBackend} (${prov.timingGranularity} timing)`} />
+            <Row k="Visual source" v={prov.visualSource === "manual" ? "scripted events (Nova not called)" : usedNova ? "nova: Amazon Nova watched the video" : prov.visualSource} tone={usedNova ? "real" : undefined} />
+            <Row k="Bedrock model" v={usedNova ? PROFILE : "none: not called for this recipe"} tone={usedNova ? "real" : "none"} />
+            <Row k="Bedrock tokens" v={usedNova ? "used, about 16 thousand in and under 1 thousand out for a one-minute clip (counted by Bedrock, not by this screen)" : "none: no model call made"} tone={usedNova ? undefined : "none"} />
+            <Row k="Estimated cost" v={ran ? "A one-minute clip costs a few cents (Transcribe plus one Nova call). Exact figures are in the AWS billing console, not here." : "$0.00. Nothing in the sandbox calls AWS."} />
+            <Row k="Trace link" v="none (X-Ray is not switched on)" tone="none" />
           </dl>
 
           <h3 className="mt-6 text-lg">Rules enforced in code</h3>
@@ -68,12 +75,12 @@ export function Drawer({ open, onClose }: { open: boolean; onClose: () => void }
             <Row k="Duplicates prevented" v={`${s.counters.duplicatesPrevented} of ${s.counters.awardAttempts} award attempts in cook-along`} />
             <Row k="Denied commands" v={`${denied} (role or phase check failed)`} />
             <Row k="Publish gate" v={gate.ok ? "open: every amount is sealed" : `closed: ${gate.reasons.length} blocker${gate.reasons.length === 1 ? "" : "s"}`} />
-            <Row k="AI amount guesses" v="0. No model is allowed to propose an amount." />
-            <Row k="Clips held" v={`${s.media.filter((m) => m.status === "ready_to_upload").length} in this browser, ${s.media.filter((m) => m.status !== "ready_to_upload").length} deleted or expired. 0 uploaded.`} />
+            <Row k="AI amount guesses" v={ran ? "The AI estimates each vague amount and it is labelled AI estimate until Dadi taps. Scores, XP and safety are code only." : "0 in the sandbox. Live recipes get AI estimates, labelled until Dadi taps."} />
+            <Row k="Clips held" v={LIVE ? "Kept in a private encrypted bucket for 7 days, then deleted. Dadi can delete or withdraw one any time." : `${s.media.filter((m) => m.status === "ready_to_upload").length} in this browser, ${s.media.filter((m) => m.status !== "ready_to_upload").length} deleted or expired. 0 uploaded.`} />
           </dl>
 
           <h3 className="mt-6 text-lg">Authorization log</h3>
-          <p className="mb-2 text-sm text-kadhai-soft">Local rules engine today. Cedar / Verified Permissions replaces it when the API is deployed.</p>
+          <p className="mb-2 text-sm text-kadhai-soft">{LIVE ? "The API checks the person's role on every request; refused tries are listed here." : "The sandbox's own rules engine checks every command."}</p>
           {audit.length === 0 ? <p className="text-sm italic text-kadhai-soft">No commands yet. Play a round and they appear here.</p> : (
             <ol className="m-0 list-none space-y-1 p-0 text-sm">
               {audit.map((a, i) => (

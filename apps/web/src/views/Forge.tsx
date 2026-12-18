@@ -3,6 +3,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import forgeJson from "../data/gajar-halwa.forge.json";
 import type { ForgeStep } from "../data/types";
 import { go } from "../lib/router";
+import { LIVE } from "../live/config";
 import { getState, useSandbox } from "../store/sandbox";
 
 const LOG = forgeJson as ForgeStep[];
@@ -42,17 +43,32 @@ export function Forge() {
   };
   void getState;
 
+  // A real run: this family's recipe has a Step Functions execution, so each helper's state comes from that recipe's own record.
+  const tel = s.live?.telemetry;
+  const real = LIVE && !!tel?.executionArn;
+  const prov = tel?.provenance ?? s.quest.provenance;
+  const nova = prov.visualSource === "nova";
+  const steps: ForgeStep[] = real ? LOG.map((st) => {
+    const status: ForgeStep["status"] =
+      st.helper === "Munshi" ? (prov.transcriptBackend?.startsWith("transcribe") ? "ran_aws" : "fixture")
+      : st.helper === "Nazar" ? (nova ? "ran_aws" : prov.visualSource === "manual" ? "fixture" : "fallback")
+      : st.helper === "Pehredar" ? (nova ? "ran_aws" : "not_run")
+      : st.helper === "Sur" ? "not_run"
+      : "ran_aws";
+    return { ...st, status, ms: null };
+  }) : LOG;
   const sealedCount = s.quest.andaaz.filter((a) => a.status === "sealed").length;
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
       <h1 className="text-4xl">Quest Forge</h1>
       <p className="mt-3 max-w-[62ch] text-lg">
-        Each helper lights up when its stage finishes. What you see is a <strong>replay of a local run</strong> of the
-        pipeline code. Munshi and Nazar used scripted stand-ins because no AWS account is connected to this build yet.
+        {real
+          ? <>Each helper below is a step of the <strong>AWS run that made this recipe</strong> (Step Functions, with Transcribe and Bedrock Nova inside it). Sur speaks only when someone taps Hear Dadi, and Pehredar screens the words Nova wrote.</>
+          : <>Each helper lights up when its stage finishes. This is a <strong>replay of a local run</strong> of the pipeline code on the sample recipe. Munshi and Nazar are scripted stand-ins here; sign in to a family and add a video to see a real AWS run.</>}
       </p>
 
-      {s.live?.hasQuest && (
+      {s.live?.hasQuest && !real && (
         <p className="mt-4 max-w-[62ch] rounded-lg border-2 border-kadhai bg-paper px-4 py-3 text-sm" role="note">
           The animation below replays the <strong>sample</strong> run. This quest&rsquo;s own record: visual source{" "}
           <strong>{s.live.telemetry?.visualSource ?? s.quest.provenance.visualSource}</strong>
@@ -61,8 +77,8 @@ export function Forge() {
       )}
 
       <ol className="m-0 mt-10 grid list-none gap-y-8 p-0 sm:grid-cols-2 lg:grid-cols-7" aria-label="Rasoi Helpers">
-        {LOG.map((st, i) => {
-          const on = i < lit;
+        {steps.map((st, i) => {
+          const on = real || i < lit;
           const meta = STATUS[st.status];
           return (
             <li key={st.helper} className="relative flex flex-col items-center text-center"
@@ -77,17 +93,23 @@ export function Forge() {
               <h2 className="mt-6 text-lg">{st.helper}</h2>
               <p className="text-sm text-kadhai-soft">{st.service}</p>
               <p className="mt-1 text-sm">{JOB[st.helper]}</p>
-              <span className="chip mt-2" style={{ color: on ? meta.ring : "#3a414b" }}>{on ? meta.text : "waiting"}</span>
+              <span className="chip mt-2" style={{ color: on ? meta.ring : "#3a414b" }}>{on ? (real && st.helper === "Sur" ? "on demand" : meta.text) : "waiting"}</span>
               {on && st.ms !== null ? <p className="mt-1 text-sm tabular-nums text-kadhai-soft">{st.ms} ms measured</p> : null}
             </li>
           );
         })}
       </ol>
 
-      <div className="mt-10 flex flex-wrap items-center gap-3">
-        <button className="btn btn-kadhai" onClick={replay} disabled={playing}>{playing ? "Replaying..." : "Replay the forge"}</button>
-        <p className="text-sm text-kadhai-soft">Replay speed is fixed for viewing. The measured milliseconds are from the recorded run.</p>
-      </div>
+      {real ? (
+        <p className="mt-10 max-w-[62ch] text-sm text-kadhai-soft">
+          Execution <code className="break-all">{tel?.executionArn}</code>. Per-step timings are in the Step Functions console; this screen does not measure them.
+        </p>
+      ) : (
+        <div className="mt-10 flex flex-wrap items-center gap-3">
+          <button className="btn btn-kadhai" onClick={replay} disabled={playing}>{playing ? "Replaying..." : "Replay the forge"}</button>
+          <p className="text-sm text-kadhai-soft">Replay speed is fixed for viewing. The measured milliseconds are from the recorded local run.</p>
+        </div>
+      )}
 
       <section className="mt-12 grid gap-8 border-t-2 border-kadhai pt-8 md:grid-cols-[1fr_1.4fr]">
         <div>
@@ -110,7 +132,7 @@ export function Forge() {
             ))}
           </ul>
           <p className="mt-3 max-w-[56ch] text-sm text-kadhai-soft">
-            Found by a rule-based lexicon, not a model, so the same words always give the same result.
+            Found by a rule-based lexicon (plus a suggester for words outside it), not by a model deciding amounts, so the same words always give the same result.
             Each one becomes a Thoda Sa? round.
           </p>
         </div>
