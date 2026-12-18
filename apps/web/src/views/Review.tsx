@@ -4,6 +4,7 @@ import { AddChoice } from "../components/AddChoice";
 import { ClipSlot } from "../components/ClipSlot";
 import { KitchenMeasures } from "../components/KitchenMeasures";
 import { Stamp } from "../components/Stamp";
+import { AskDadi } from "../components/AskDadi";
 import { Suggestions } from "../components/Suggestions";
 import type { Level } from "../data/types";
 import { agreement, amountOf, canPublish } from "../engine/quest";
@@ -48,6 +49,7 @@ export function Review() {
       </header>
       <div className="mx-auto max-w-6xl px-4 pb-10 pt-8">
       <Agreement />
+      <AskDadi quest={s.quest} />
       {!isKeeper && (
         <p role="status" className="card mt-4 max-w-[64ch] px-4 py-3">
           {LIVE ? <>You are signed in as {who.name}. Only the family&rsquo;s <strong>Keeper</strong> can edit, seal or publish.</> : <>You are viewing as {who.name}. Switch to <strong>Dadi (Keeper)</strong> at the top to edit, seal or publish.</>}
