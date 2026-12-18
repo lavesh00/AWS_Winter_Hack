@@ -6,6 +6,8 @@ What this proves, and what it does not:
 - Proves: the real transcript's timings put each step on the right moment of the real video (you can see it).
 - Does not prove: that any amount is right (every amount is an AI estimate from her words and a typical reading), or that anything understood the video (no model read it; the captions say "where she said it (the video was not read)").
 
+> Shortcut: once step 1 is done and the labels exist, `python scripts/real_run.py` does step 2 and the scoring in one go. `python scripts/real_run.py --check` lists what is missing.
+
 ## Steps
 1. **Get the transcript** (you run this; it reads your account, it changes nothing). The Transcribe job for `uploads/team1/dadi-clip1.mp4` ran on 17 Dec. In the Transcribe console, open that job and use *Download transcript*, or:
    ```powershell
