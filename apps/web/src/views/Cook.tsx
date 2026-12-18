@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Boss } from "../components/Boss";
+import { ClipPlayer } from "../components/ClipPlayer";
 import { Stamp } from "../components/Stamp";
 import type { Level } from "../data/types";
 import { describeRung } from "../engine/measures";
@@ -113,6 +114,7 @@ export function Cook() {
             ))}
           </div>
 
+          {LIVE && L.clip && <ClipPlayer className="mt-4 max-w-xl" range={L.clip} label={`Watch Dadi do step ${L.n}`} />}
           {lang !== "hi" && <p className="mt-4 text-xl">{L.instruction}</p>}
           {lang !== "en" && (
             <blockquote className="ruled m-0 mt-4 max-w-[52ch] -rotate-[0.4deg] border-l-4 border-gajar px-3">

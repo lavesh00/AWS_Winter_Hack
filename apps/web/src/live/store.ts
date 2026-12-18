@@ -5,6 +5,8 @@ import type { Quest } from "../data/types";
 import type { Command } from "../engine/room";
 import { liveBase, setLiveState, currentPersona, PERSONAS, type PersonaId, type Result } from "../store/sandbox";
 import { ApiError, NOT_MODIFIED, api, request, setFamily, setRefreshProvider, setTokenProvider } from "./client";
+import { pickLatest } from "../engine/recipes";
+import { clipUrl } from "./clip";
 import { API_URL, DEV_AUTH, FAMILY_OVERRIDE, configProblems } from "./config";
 import { beginSignIn, completeSignIn, forceRefresh, getIdToken, signedIn, signOut } from "./auth";
 import { buildMirror, type BossDto, type LeaderboardDto, type LiveInputs, type MeDto, type MediaDto, type PlaceholderQuestDto, type QuestSummaryDto, type RunDto, type ServerView, type TelemetryDto } from "./mirror";
@@ -49,7 +51,7 @@ const optional = async <T,>(p: Promise<T>, ok: number[] = [404, 403]): Promise<T
 function pickQuest(list: QuestSummaryDto[]): string | null {
   const saved = sessionStorage.getItem(QUEST_KEY);
   if (saved && list.some((q) => q.questId === saved)) return saved;
-  return (list.find((q) => q.status === "published") ?? list.find((q) => q.status === "needs_review") ?? list[0])?.questId ?? null;
+  return pickLatest(list)?.questId ?? null; // the newest recipe that is ready to play, not whichever the server listed first
 }
 
 async function gather(): Promise<LiveInputs> {
@@ -294,3 +296,5 @@ export const deleteMedia = (id: string, why: "delete" | "revoke") => guard(async
 /** Server-chosen words for a step, read by Amazon Polly. Throws an ApiError when the voice is off, capped or refused. */
 export const narrationUrl = (n: number, lang: "hi" | "en") => api<{ url: string }>("POST", `/quests/${qid()}/levels/${n}/narration`, { lang });
 export const replayDemo = () => guard(async () => { await api("POST", "/quests/replay-demo", {}); return done(); });
+/** The active recipe's video link. Raw clips are deleted after 7 days, so a missing one is a normal, explainable case. */
+export const clipLink = () => clipUrl(qid());

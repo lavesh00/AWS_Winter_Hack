@@ -36,3 +36,5 @@ export const deleteMedia = (id: string, why: "delete" | "revoke"): Promise<Resul
 export const createRoom = (): Promise<Result> => L.createRoom();
 export const narrationUrl = (n: number, lang: "hi" | "en"): Promise<{ url: string }> => L.narrationUrl(n, lang);
 export const replayDemo = (): Promise<Result> => L.replayDemo();
+/** A private link to the family's own video (live only; the sandbox has no footage). Rejects with a sentence when the clip is gone. */
+export const clipUrl = (): Promise<string> => (LIVE ? L.clipLink() : Promise.reject(new Error("The sample recipe has no footage.")));

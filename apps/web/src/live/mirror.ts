@@ -10,7 +10,7 @@ import type { AuditRow, PublicView, RoomState } from "../engine/room";
 
 // ---- what the API returns (see contracts/openapi.yaml) ----------------------------------------------------------------
 export interface MeDto { sub: string; role: "KEEPER" | "LEARNER" | "FAMILY_ADMIN" | "JUDGE_DEMO"; name?: string; familyId: string; familyName?: string; xp: number; rank: string }
-export interface QuestSummaryDto { questId: string; title?: string; status?: string; visualSource?: string; revision?: number; roomCode?: string }
+export interface QuestSummaryDto { questId: string; title?: string; addedAt?: string; status?: string; visualSource?: string; revision?: number; roomCode?: string }
 export interface PlaceholderQuestDto { questId: string; status: string; manualPath?: string }
 export type ServerView = PublicView & { rounds: { andaazId: string; spokenPhrase: string }[] };
 export interface LeaderboardDto { rank: number; sub: string; name?: string; xp: number; title: string }

@@ -51,6 +51,8 @@ export const emptyPlay = (run = 1): Play => ({ run, answers: [], stirs: {}, fini
 export interface Stage {
   n: number; title: string; instruction: string; category: string; ingredient: string | null; quote: string; timerSec: number | null;
   checkpoint: string | null; kind: "pour" | "stir" | "watch";
+  /** Where in the family's video this step happens, so Dadi's hands can be shown for it. */
+  clip?: { startS: number; endS: number } | null;
   pours: { andaazId: string; phrase: string; ingredient: string | null; unit: string; max: number; step: number }[];
 }
 
@@ -65,7 +67,7 @@ export function stagesOf(q: Quest): Stage[] {
     });
     const kind: Stage["kind"] = pours.length ? "pour" : L.category === "stir" || L.category === "wait" ? "stir" : "watch";
     return { n: L.n, title: L.title, instruction: L.instruction, category: L.category, ingredient: L.ingredient, quote: L.quote, timerSec: L.timerSec,
-      checkpoint: L.checkpoint?.seen ?? L.checkpoint?.text ?? null, kind, pours };
+      checkpoint: L.checkpoint?.seen ?? L.checkpoint?.text ?? null, clip: L.clip ?? L.visualRange ?? null, kind, pours };
   });
 }
 
