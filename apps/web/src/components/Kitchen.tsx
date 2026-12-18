@@ -1,4 +1,5 @@
 import { useId } from "react";
+import type { Mood } from "../engine/feel";
 import type { Item, Scene, Tool } from "../engine/scene";
 
 /**
@@ -39,7 +40,13 @@ const CSS = `
 @keyframes k-bob{from{transform:translateY(0)}to{transform:translateY(-3px)}}
 .k-stream{stroke-dasharray:7 6;animation:k-stream .35s linear infinite}
 @keyframes k-stream{to{stroke-dashoffset:-13}}
-@media (prefers-reduced-motion:reduce){.k-flame,.k-steam,.k-spoon,.k-chop,.k-roll,.k-shred,.k-blink,.k-bob,.k-stream{animation:none!important}.k-steam{opacity:.35}}
+.k-twinkle{transform-box:fill-box;transform-origin:50% 50%;animation:k-twinkle 1.1s ease-in-out infinite}.k-twinkle.b{animation-delay:-.4s}.k-twinkle.c{animation-delay:-.8s}
+@keyframes k-twinkle{0%,100%{opacity:.2;transform:scale(.5) rotate(0)}50%{opacity:1;transform:scale(1.15) rotate(25deg)}}
+.k-headshake{transform-box:fill-box;transform-origin:50% 100%;animation:k-headshake .5s ease-in-out 2}
+@keyframes k-headshake{0%,100%{transform:rotate(0)}25%{transform:rotate(-5deg)}75%{transform:rotate(5deg)}}
+.k-sweat{animation:k-sweat 1.2s ease-in infinite}
+@keyframes k-sweat{0%{opacity:0;transform:translateY(-4px)}30%{opacity:1}100%{opacity:0;transform:translateY(14px)}}
+@media (prefers-reduced-motion:reduce){.k-twinkle,.k-headshake,.k-sweat{animation:none!important}.k-flame,.k-steam,.k-spoon,.k-chop,.k-roll,.k-shred,.k-blink,.k-bob,.k-stream{animation:none!important}.k-steam{opacity:.35}}
 `;
 
 function Wall({ tools }: { tools: Tool[] }) {
@@ -96,7 +103,7 @@ function Shelf({ jars, current }: { jars: Item[]; current: Item | null }) {
   );
 }
 
-function Dadi({ scene }: { scene: Scene }) {
+function Dadi({ scene, mood }: { scene: Scene; mood: Mood }) {
   const a = scene.action;
   // The arm turns about the shoulder at (286,206). The hand sits 120 px out along it.
   const lifted = a === "pour" || a === "add" ? -22 : a === "serve" ? -8 : a === "wait" ? 28 : a === "stir" ? 6 : 14;
@@ -113,13 +120,19 @@ function Dadi({ scene }: { scene: Scene }) {
       <path d="M218 142 C214 104 290 98 286 142 C276 124 232 122 218 142 Z" fill={HAIR} />
       <circle cx="252" cy="98" r="16" fill={HAIR} /><circle cx="252" cy="98" r="9" fill="#c4c4c4" />
       <path d="M252 112 V124" stroke="#b5b5b5" strokeWidth="2" />
-      {/* face */}
+      {/* face: the mouth and brows follow how the last pour went */}
       <g className="k-blink" style={{ transformBox: "fill-box", transformOrigin: "50% 50%" }}>
         <ellipse cx="238" cy="148" rx="3.6" ry="4.4" fill="#2a1a10" /><ellipse cx="266" cy="148" rx="3.6" ry="4.4" fill="#2a1a10" />
       </g>
       <circle cx="252" cy="134" r="3.2" fill="#c8102e" />
-      <path d="M241 164 Q252 174 263 164" stroke="#7a2a1a" strokeWidth="3" fill="none" strokeLinecap="round" />
+      {mood === "oops" ? <ellipse cx="252" cy="169" rx="5" ry="6.5" fill="#7a2a1a" />
+        : <path d={mood === "proud" ? "M237 162 Q252 183 267 162 Z" : "M241 164 Q252 174 263 164"} stroke="#7a2a1a" strokeWidth="3" fill={mood === "proud" ? "#fff" : "none"} strokeLinecap="round" strokeLinejoin="round" />}
+      {(mood === "oops" || mood === "proud") && <path d={mood === "oops" ? "M228 128 q10 -8 20 -2 M256 126 q10 -6 20 2" : "M230 130 q8 -6 16 0 M258 130 q8 -6 16 0"} stroke="#6b6b6b" strokeWidth="2.4" fill="none" strokeLinecap="round" />}
       <circle cx="231" cy="160" r="6" fill="#e0866a" opacity=".45" /><circle cx="273" cy="160" r="6" fill="#e0866a" opacity=".45" />
+      {mood === "oops" && <path className="k-sweat" d="M290 124 q-5 9 0 12 q5 -3 0 -12z" fill="#7cc4ef" />}
+      {mood === "proud" && [[214, 112, ""], [292, 100, "b"], [300, 150, "c"]].map(([x, y, c]) => (
+        <path key={String(x)} className={`k-twinkle ${c}`} d={`M${x} ${Number(y) - 9} l2.6 6.4 6.4 2.6 -6.4 2.6 -2.6 6.4 -2.6 -6.4 -6.4 -2.6 6.4 -2.6z`} fill="#f5c518" />
+      ))}
       {/* glasses */}
       <circle cx="238" cy="148" r="10" fill="none" stroke="#5a3a1a" strokeWidth="2" /><circle cx="266" cy="148" r="10" fill="none" stroke="#5a3a1a" strokeWidth="2" /><path d="M248 148 h10" stroke="#5a3a1a" strokeWidth="2" />
       {/* the arm: shoulder at (286,206), the hand holds what the stage needs */}
@@ -294,16 +307,16 @@ function Counter() {
   );
 }
 
-export function Kitchen({ scene, live = IDLE, jars, tools, label }: { scene: Scene; live?: Live; jars: Item[]; tools: Tool[]; label: string }) {
+export function Kitchen({ scene, live = IDLE, jars, tools, label, mood = "idle" }: { scene: Scene; live?: Live; jars: Item[]; tools: Tool[]; label: string; mood?: Mood }) {
   return (
-    <svg viewBox="0 0 700 420" role="img" aria-label={label} className="block h-auto w-full rounded-xl border-2 border-kadhai bg-paper">
+    <svg viewBox="0 0 700 420" role="img" aria-label={label} className="mx-auto block h-auto w-full rounded-xl border-2 border-kadhai bg-paper" style={{ maxWidth: "min(100%, calc(58vh * 700 / 420))" }}>
       <title>{label}</title>
       <style>{CSS}</style>
       <Wall tools={tools} />
       <Shelf jars={jars} current={scene.ingredient} />
       <Counter />
       <Vessel scene={scene} live={live} />
-      <Dadi scene={scene} />
+      <Dadi scene={scene} mood={mood} />
       <Held scene={scene} live={live} />
       {/* knob on the counter front shows the flame */}
       <g aria-hidden="true">

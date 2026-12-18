@@ -83,3 +83,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .no-print { display: none !important; }
   .print-card { box-shadow: none !important; margin: 0 auto; }
 }
+
+/* the scrolling band of Dadi's vague words on the front page */
+.marquee { animation: marquee 28s linear infinite; }
+@keyframes marquee { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .marquee { animation: none; } }
