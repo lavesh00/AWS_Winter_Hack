@@ -1,0 +1,107 @@
+# Push to main = tested, then live. Nothing here needs a secret to be committed: the site and AWS are only touched when the
+# team has added their own credentials in the repository settings (see docs/auto-deploy.md). Without them a push is just tested,
+# and the deploy jobs say "skipped" and why.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write   # lets the AWS job prove who it is with a short-lived token instead of a stored key
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false   # never stop a deploy half way
+
+jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+
+  # ---- AWS: the Java API, the pipeline Lambdas and the stack, with CDK ------------------------------------------------------
+  aws:
+    name: Deploy to AWS (CDK)
+    needs: test
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      ROLE: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+      REGION: ${{ vars.AWS_REGION }}
+    steps:
+      - name: Is AWS deploy set up?
+        id: gate
+        run: |
+          if [ -n "$ROLE" ] && [ -n "$REGION" ]; then echo "go=true" >> "$GITHUB_OUTPUT"
+          else echo "go=false" >> "$GITHUB_OUTPUT"; echo "::notice title=AWS deploy skipped::Set the repository variables AWS_DEPLOY_ROLE_ARN and AWS_REGION (docs/auto-deploy.md, step 2)."; fi
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.go == 'true'
+      - uses: aws-actions/configure-aws-credentials@v4
+        if: steps.gate.outputs.go == 'true'
+        with: { role-to-assume: "${{ vars.AWS_DEPLOY_ROLE_ARN }}", aws-region: "${{ vars.AWS_REGION }}" }
+      - uses: actions/setup-java@v4
+        if: steps.gate.outputs.go == 'true'
+        with: { distribution: temurin, java-version: 21, cache: maven }
+      - uses: actions/setup-node@v4
+        if: steps.gate.outputs.go == 'true'
+        with: { node-version: 22, cache: npm, cache-dependency-path: infra/package-lock.json }
+      - name: Build the API jar
+        if: steps.gate.outputs.go == 'true'
+        working-directory: services/api
+        run: mvn -B -q package -DskipTests   # already tested by the test job
+      - name: CDK deploy
+        if: steps.gate.outputs.go == 'true'
+        working-directory: infra
+        env:
+          ALERT_EMAIL: ${{ vars.ALERT_EMAIL }}
+          GUARDRAIL_ID: ${{ vars.GUARDRAIL_ID }}
+          WEB_URL: ${{ vars.WEB_URL }}
+        run: |
+          npm ci
+          ctx=(-c enableAi=true -c enableNarration=true -c enableDigest=true)
+          [ -n "$ALERT_EMAIL" ] && ctx+=(-c "alertEmail=$ALERT_EMAIL")
+          [ -n "$GUARDRAIL_ID" ] && ctx+=(-c "guardrailId=$GUARDRAIL_ID")
+          [ -n "$WEB_URL" ] && ctx+=(-c "webUrl=$WEB_URL")
+          npx cdk deploy ThodaSa --require-approval never "${ctx[@]}"
+
+  # ---- Website: Vite build, then Vercel ----------------------------------------------------------------------------------------
+  web:
+    name: Deploy the website (Vercel)
+    needs: test
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - name: Is the website deploy set up?
+        id: gate
+        run: |
+          if [ -n "$VERCEL_TOKEN" ] && [ -n "$VERCEL_ORG_ID" ] && [ -n "$VERCEL_PROJECT_ID" ]; then echo "go=true" >> "$GITHUB_OUTPUT"
+          else echo "go=false" >> "$GITHUB_OUTPUT"; echo "::notice title=Website deploy skipped::Add the secrets VERCEL_TOKEN, VERCEL_ORG_ID and VERCEL_PROJECT_ID (docs/auto-deploy.md, step 1)."; fi
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.go == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.gate.outputs.go == 'true'
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/web/package-lock.json }
+      - name: Build (pointed at the live API)
+        if: steps.gate.outputs.go == 'true'
+        working-directory: apps/web
+        env:
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
+          VITE_COGNITO_DOMAIN: ${{ vars.VITE_COGNITO_DOMAIN }}
+          VITE_COGNITO_CLIENT_ID: ${{ vars.VITE_COGNITO_CLIENT_ID }}
+        run: |
+          npm ci
+          npx vite build
+      - name: Publish to Vercel
+        if: steps.gate.outputs.go == 'true'
+        run: |
+          site="$RUNNER_TEMP/site"
+          mkdir -p "$site/.vercel"
+          cp -R apps/web/dist/. "$site/"
+          printf '{"orgId":"%s","projectId":"%s"}' "$VERCEL_ORG_ID" "$VERCEL_PROJECT_ID" > "$site/.vercel/project.json"
+          cd "$site"
+          npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN"
