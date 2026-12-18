@@ -20,3 +20,6 @@ The video must **show** AWS working. Features that exist only in the write-up do
 
 ## 90-second judge path (no sign-up)
 Open the app (it starts on the automatic sample), **Arcade**: pour the first stage as Riya; switch to Dadi, **Review**: read the evidence and the AI's reasons, press **Confirm every AI estimate**; then **Thoda Sa?** for the family guessing round (guess, seal, reveal); **Under the hood** shows what is real and what is "none".
+
+## Updated 18 Dec
+The timed 3:00 script, shot list and the two shots that win it (the real clip's carrots before the milk, and a measured pour in a jug) are in `docs/audit/REPORT.md`, section 9. The "Ready?" column above is still the honest one: the AWS shots need a screen recording of the deployed stack, and nothing here has been filmed.

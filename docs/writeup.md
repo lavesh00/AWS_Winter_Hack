@@ -37,6 +37,9 @@ Claude Code (Claude Sonnet 5.5) wrote and edited a large part of the code, tests
 - A Hindi and Hinglish vague-phrase detector, a Transcribe parser, a Nova adapter with validation and a labelled fallback, an aligner, CostGuard spending caps
 - A CDK stack and Step Functions definition, deployed: [yes/no, date]
 - A consent-first clip screen, a cook-along, and a Dadi Approval step where only Dadi gives stars
+- **Ask Dadi**: a list, in English and Hindi, of every amount or phrase the app could not settle, ready to send or print
+- **Evidence moment**: a still from the family's own video and her voice at the second each step was timed, in the browser only (`docs/decisions.md` D-061)
+- **An evaluation harness** (`eval/harness/`) that scores a run against hand-made labels and prints every rate with its sample size and interval. It has no results yet
 
 ## Measured results
 - Detector on [N] hand-labelled cues from [N] clips: precision [..], recall [..], labelled by [initials]. [If N < 20, write "a small sample, anecdotal".]

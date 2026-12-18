@@ -229,3 +229,12 @@ Problem (the hard part, quoted) -> What we built -> Where AWS fits, service by s
 
 ## 10. Needs your yes (I did not do these)
 Make the repo public; any AWS call (Bedrock re-test, a second Transcribe job); choosing a `LICENSE`; deleting `apps/web/public/media`; recording; labelling; telling the organisers about the 16 Dec dates; pushing anything.
+
+## 11. Status after the implementation pass (18 Dec, late)
+Done and committed on `audit/winning-plan`, nothing pushed, no AWS call:
+- **Ask Dadi** list (differentiator pick 1). **Evidence moment** (pick 2): a still from the family's own video and her voice at each step's timed second, in the browser only; checked in a real browser on the real 59 s clip for Review and Cook.
+- **Evaluation harness** (`eval/harness/`, 18 tests) and **`scripts/real_run.py`**, one command that checks inputs, forges the quest offline from a downloaded Transcribe result, and scores it. Draft labels for the real clip exist (frames only, `assistant_draft`).
+- README counts and a limitations section, writeup AWS table and AI-tools section, decisions D-061 to D-063, a PourStage crash fix (negative radius during the target reveal).
+- Tests: pipeline 193, web 195, harness 18, Java 241, all passing.
+
+Still open, and only the team can do it: repo public; Bedrock access (then vision and a real Strands agent); the Transcribe download, audio labels and a measured pour; the demo video; a LICENSE; deleting `apps/web/public/media`; the 16 Dec question to the organisers. Not attempted: merging mid-sentence levels (needs her real transcript to tune without guessing).

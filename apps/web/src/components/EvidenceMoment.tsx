@@ -63,7 +63,7 @@ export function EvidenceMoment({ L, scripted, visualSource, label }: { L: Pick<L
         {!inside && dur > 0 ? <span className="absolute inset-0 grid place-items-center bg-kadhai/80 p-3 text-center text-sm font-semibold text-kohra">This step is timed at {t(ev.at)}, past the end of this {t(dur)} video. Wrong video for this quest?</span> : null}
       </div>
       <figcaption className="mt-1 text-sm text-kadhai-soft">
-        Frame at {t(ev.at)}: {BASIS_TEXT[ev.basis]}.
+        Frame at {t(ev.at)}: {ev.basis === "seen" && visualSource === "manual" ? "where the sample script placed it" : BASIS_TEXT[ev.basis]}.
         {scripted ? <strong className="text-halwa"> This quest is a scripted sample, so these times are not from your video and the frame may not match.</strong> : null}
       </figcaption>
       <div className="flex flex-wrap items-center gap-2">

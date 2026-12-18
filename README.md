@@ -64,11 +64,15 @@ Written on 18 Dec so a reader does not have to find these out. The audit that fo
 - The sample quest is scripted and labelled "Curated sample". One real 59 s clip went through Transcribe on AWS; its transcript is private.
 - Commit history: many commits carry the same timestamp because the early work was committed in bulk. Planning documents are dated 16 Dec; build work for the event is in the later commits.
 
+## Run it on the real clip, offline
+
+`python scripts/real_run.py --check` says what is missing; `python scripts/real_run.py` forges the quest from a downloaded Transcribe result and scores it against hand-made labels. No AWS call. Steps in `docs/audit/REAL_RUN.md` and `docs/audit/LABELLING.md`. The harness itself: `cd eval/harness; python -m pytest -q` (18 tests).
+
 ## Test commands
 
 ```powershell
-cd services/pipeline; python -m pytest          # 190 tests (18 Dec)
-cd apps/web;          npm test                  # 188 tests (18 Dec)
+cd services/pipeline; python -m pytest          # 193 tests (18 Dec)
+cd apps/web;          npm test                  # 195 tests (18 Dec)
 cd apps/web;          npx tsc -b                # type check
 cd infra;             npm test                  # 25 CDK assertions
 cd services/api;      mvn -B test               # 241 results with JDK 21 (HTTP tests run in memory and over DynamoDB Local)
