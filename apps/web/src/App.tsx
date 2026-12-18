@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Drawer } from "./components/Drawer";
-import { Home } from "./views/Home";
+import { Home, Landing } from "./views/Home";
 import { Forge } from "./views/Forge";
 import { Upload } from "./views/Upload";
 import { Review } from "./views/Review";
@@ -10,23 +10,19 @@ import { Cookbook } from "./views/Cookbook";
 import { Family } from "./views/Family";
 import { Arcade } from "./views/Arcade";
 import { href, useRoute, type Route } from "./lib/router";
-import { PERSONAS, reset, setPersona, useSandbox, usePersona, xpFor, type PersonaId } from "./store/sandbox";
+import { PERSONAS, reset, setPersona, useSandbox, usePersona, useWho, xpFor, type PersonaId } from "./store/sandbox";
 import { LIVE, DEV_AUTH } from "./live/config";
-import { leave, selectQuest, startLive, switchDevUser, useStatus } from "./live/store";
+import { leave, selectQuest, signIn, startLive, switchDevUser, useStatus } from "./live/store";
 import { LiveGate, NoQuest } from "./views/Live";
+import { NotForYou } from "./views/NotForYou";
 import { rankFor } from "./engine/rules";
+import { canOpen, doorsFor, ROLE_NAME } from "./engine/access";
+import { newestFirst, recipeName, statusWords } from "./engine/recipes";
 
-const PATH: { r: Route; label: string }[] = [
-  { r: "upload", label: "Add video" }, { r: "review", label: "Check amounts" }, { r: "arcade", label: "Play the recipe" },
-  { r: "play", label: "Guess together" }, { r: "cook", label: "Cook for real" }, { r: "cookbook", label: "Cookbook" }, { r: "family", label: "Family" },
-];
-
-/** One plain sentence on every screen: what to do here and why. */
+/** One plain sentence on every screen: what to do here and why. Kept short on purpose. */
 const HELP: Partial<Record<Route, string>> = {
-  upload: "Step 1. Choose Dadi's cooking video and confirm everyone in it agreed. That is all you have to do: the app makes the recipe.",
-  review: "Step 2. The app guessed every \u201cthoda sa\u201d. Dadi taps Yes if the amount is right, or picks the right one. Her answer is the one that counts.",
-  arcade: "Step 3. Play the recipe. Do what Dadi did in her kitchen: hold the jar to pour, and see how close you get to her amount.",
-  play: "Guess together. Each person guesses Dadi's amount without seeing the others. Dadi reveals the answer.",
+  upload: "Choose Dadi's cooking video and confirm everyone in it agreed. That is all: the app makes the recipe.",
+  play: "Each person guesses Dadi's amount without seeing the others. Then she reveals the answer.",
   cook: "Cook it for real, one step at a time, with the right amounts.",
   cookbook: "Recipes Dadi has approved, ready to share.",
   forge: "How the app turned one video into this recipe.",
@@ -36,6 +32,7 @@ export default function App() {
   const route = useRoute();
   const s = useSandbox();
   const me = usePersona();
+  const who = useWho();
   const [drawer, setDrawer] = useState(false);
   const st = useStatus();
   useEffect(() => { if (LIVE) void startLive(); }, []);
@@ -44,6 +41,9 @@ export default function App() {
   const rank = rankFor(xp);
   const needsQuest = route === "forge" || route === "review" || route === "play" || route === "arcade" || route === "cook" || route === "cookbook";
   const gated = LIVE && st.phase !== "ready";
+  const doors = doorsFor(who.role);
+  const allowed = canOpen(who.role, route);
+  const recipes = LIVE && l ? newestFirst(l.quests) : [];
 
   return (
     <div className="min-h-screen">
@@ -53,26 +53,28 @@ export default function App() {
           <a href={href("home")} className="font-display text-3xl leading-none text-kadhai no-underline" aria-label="Thoda Sa, home">
             थोड़ा सा
           </a>
-          <nav aria-label="Quest path" className="order-3 flex w-full flex-wrap gap-1 md:order-none md:w-auto">
-            {PATH.map(({ r, label }) => (
-              <a key={r} href={href(r)} aria-current={route === r ? "page" : undefined}
-                className={`rounded-full px-3 py-1.5 font-semibold no-underline ${route === r ? "bg-kadhai text-kohra" : "text-kadhai hover:bg-kadhai/10"}`}>
-                {label}
-              </a>
-            ))}
-          </nav>
+          {!gated && (
+            <nav aria-label="Main" className="order-3 flex w-full flex-wrap gap-1 md:order-none md:w-auto">
+              {doors.map(({ r, label }) => (
+                <a key={r} href={href(r)} aria-current={route === r ? "page" : undefined}
+                  className={`rounded-full px-3 py-1.5 font-semibold no-underline ${route === r ? "bg-kadhai text-kohra" : "text-kadhai hover:bg-kadhai/10"}`}>
+                  {label}
+                </a>
+              ))}
+            </nav>
+          )}
           <div className="ml-auto flex flex-wrap items-center gap-3">
-            {LIVE && !DEV_AUTH && l && (
+            {LIVE && !DEV_AUTH && l && !gated && (
               <div className="flex items-center gap-3 text-sm">
-                <span><strong>{l.me.name || "You"}</strong> <span className="text-kadhai-soft">({l.me.role === "KEEPER" ? "Keeper" : l.me.role === "LEARNER" ? "Learner" : l.me.role.toLowerCase().replace("_", " ")}{l.familyName ? `, ${l.familyName}` : ""})</span></span>
+                <span><strong>{l.me.name || "You"}</strong> <span className="text-kadhai-soft">({ROLE_NAME[l.me.role]}{l.familyName ? `, ${l.familyName}` : ""})</span></span>
                 <button className="btn btn-ghost !min-h-10 !text-sm" onClick={leave}>Sign out</button>
               </div>
             )}
-            {LIVE && l && l.quests.length > 1 && (
+            {LIVE && !gated && recipes.length > 1 && (
               <label className="flex items-center gap-2 text-sm">
-                <span className="text-kadhai-soft">Quest</span>
-                <select value={l.activeQuestId ?? ""} onChange={(e) => void selectQuest(e.target.value)} className="min-h-11 rounded-lg border-2 border-kadhai bg-paper px-2 font-semibold">
-                  {l.quests.map((q) => <option key={q.questId} value={q.questId}>{q.title || q.questId}</option>)}
+                <span className="text-kadhai-soft">Recipe</span>
+                <select value={l?.activeQuestId ?? ""} onChange={(e) => void selectQuest(e.target.value)} className="min-h-11 max-w-[16rem] rounded-lg border-2 border-kadhai bg-paper px-2 font-semibold">
+                  {recipes.map((q) => <option key={q.questId} value={q.questId}>{recipeName(q)} ({statusWords(q.status)})</option>)}
                 </select>
               </label>
             )}
@@ -85,10 +87,12 @@ export default function App() {
                 ))}
               </select>
             </label>}
-            <div className="text-right leading-tight" aria-live="polite">
-              <div className="font-bold tabular-nums">{xp} XP</div>
-              <div className="text-xs text-kadhai-soft">{rank.name}</div>
-            </div>
+            {!gated && (
+              <div className="text-right leading-tight" aria-live="polite">
+                <div className="font-bold tabular-nums">{xp} XP</div>
+                <div className="text-xs text-kadhai-soft">{rank.name}</div>
+              </div>
+            )}
           </div>
         </div>
         <div className="bg-kadhai text-kohra">
@@ -98,10 +102,10 @@ export default function App() {
           </p>
         </div>
       </header>
-      {HELP[route] && !gated && <p className="mx-auto max-w-6xl px-4 pt-3 text-[0.95rem] text-kadhai-soft" data-testid="help">{HELP[route]}</p>}
+      {HELP[route] && !gated && allowed && <p className="mx-auto max-w-6xl px-4 pt-3 text-[0.95rem] text-kadhai-soft" data-testid="help">{HELP[route]}</p>}
 
       <main id="main">
-        {gated ? <LiveGate /> : (
+        {gated ? (route === "home" && st.phase === "signed_out" ? <Landing onSignIn={() => void signIn()} /> : <LiveGate />) : !allowed ? <NotForYou route={route} role={who.role} /> : (
           <>
             {route === "home" && <Home />}
             {route === "upload" && <Upload />}
