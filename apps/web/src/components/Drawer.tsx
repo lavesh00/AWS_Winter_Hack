@@ -77,7 +77,7 @@ export function Drawer({ open, onClose }: { open: boolean; onClose: () => void }
           {audit.length === 0 ? <p className="text-sm italic text-kadhai-soft">No commands yet. Play a round and they appear here.</p> : (
             <ol className="m-0 list-none space-y-1 p-0 text-sm">
               {audit.map((a, i) => (
-                <li key={i} className="flex gap-2 border-l-4 pl-2" style={{ borderColor: a.allowed ? "#256849" : "#a1271d" }}>
+                <li key={i} className="flex gap-2 border-l-4 pl-2" style={{ borderColor: a.allowed ? "var(--color-pudina)" : "var(--color-halwa)" }}>
                   <span className="w-14 shrink-0 font-bold">{a.allowed ? "allow" : "deny"}</span>
                   <span>{a.sub} as {a.role}: {a.command}{a.allowed ? "" : `. ${a.reason}`}</span>
                 </li>

@@ -72,7 +72,7 @@ body { font-family: var(--font-ui); font-size: 17px; line-height: 1.6; margin: 0
 h1, h2, h3 { font-family: var(--font-display); font-weight: 560; font-variation-settings: "SOFT" 100; letter-spacing: -0.012em; line-height: 1.08; margin: 0; }
 p { margin: 0; }
 button { font: inherit; color: inherit; cursor: pointer; }
-:focus-visible { outline: 3px solid var(--color-steel-deep); outline-offset: 3px; border-radius: 4px; }
+:focus-visible { outline: 3px solid var(--color-kadhai); outline-offset: 2px; box-shadow: 0 0 0 6px var(--color-kohra); border-radius: 4px; } /* ink ring + paper halo: readable on paper, navy and every colour block */
 ::selection { background: var(--color-gajar); color: #22112f; }
 }
 
@@ -113,6 +113,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .btn-ghost:hover:not(:disabled) { background: color-mix(in srgb, var(--color-kadhai) 8%, transparent); box-shadow: none; transform: none; }
 .btn-light { border-color: var(--color-cream); color: var(--color-cream); box-shadow: none; }
 .btn-light:hover:not(:disabled) { background: rgba(243, 233, 210, .14); transform: none; box-shadow: none; }
+.btn:focus-visible { box-shadow: 0 0 0 6px var(--color-kohra), 3px 3px 0 0 var(--color-kadhai); }
+.btn-ghost:focus-visible, .btn-light:focus-visible { box-shadow: 0 0 0 6px var(--color-kohra); }
 
 .chip {
   display: inline-flex; align-items: center; gap: .35rem; padding: .1rem .65rem; border-radius: 999px 12px 999px 12px;

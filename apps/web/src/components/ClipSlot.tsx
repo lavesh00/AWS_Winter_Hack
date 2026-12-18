@@ -7,7 +7,7 @@ export function ClipSlot({ range, label = "Dadi's hands", className = "" }: { ra
   return (
     <figure className={`m-0 ${className}`}>
       <div className="relative aspect-video w-full overflow-hidden rounded-[10px] border-2 border-dashed border-kadhai-soft bg-kohra-deep/60 flex items-center justify-center">
-        <svg viewBox="0 0 120 80" className="w-2/5 max-w-[150px]" aria-hidden="true" fill="none" stroke="#1e2229" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+        <svg viewBox="0 0 120 80" className="w-2/5 max-w-[150px]" aria-hidden="true" fill="none" stroke="var(--color-kadhai)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
           {/* a cupped palm, fingers together, the thoda-sa gesture */}
           <path d="M18 56 C26 66 52 72 76 62 C90 56 100 44 104 34" />
           <path d="M104 34 C100 28 92 30 90 36" />

@@ -11,6 +11,7 @@ import { FrameArt } from "../components/film/FrameArt";
 import type { FilmRow } from "../components/film/types";
 import { amountOf } from "../engine/quest";
 import { go } from "../lib/router";
+import { LIVE } from "../live/config";
 import { useSandbox } from "../store/sandbox";
 
 const Film = lazy(() => import("../components/film/Film"));
@@ -77,7 +78,7 @@ export function Home() {
               Dadi never measured. Film her once and the app listens to her words, watches her hands, estimates every &ldquo;thoda sa&rdquo;,
               writes the recipe and turns it into a game. Then you learn her amounts by pouring them.
             </p>
-            <p className="mono mt-4 max-w-[56ch] text-xs text-cream/70">JUDGE DEMO · no sign-up, nothing is uploaded anywhere · everything is labelled sample or live</p>
+            <p className="mono mt-4 max-w-[56ch] text-xs text-cream/70">{LIVE ? "SIGNED IN · clips go to your family's private storage and are erased after 7 days · every amount says whose it is" : "JUDGE DEMO · no sign-up, nothing is uploaded anywhere · everything is labelled sample or live"}</p>
             <div className="ruled mt-7 max-w-[21rem] -rotate-[1.6deg] rounded-sm border-2 border-kadhai px-5 py-3 text-kadhai shadow-[6px_6px_0_0_rgba(0,0,0,.4)]">
               <p className="note text-[1.55rem] leading-[34px]"><Typewriter text="बस थोड़ा सा घी डालो, चलाती रहो..." delay={0.6} /></p>
               <p className="mono text-right text-xs text-kadhai-soft">Dadi, gajar ka halwa, 0:00</p>

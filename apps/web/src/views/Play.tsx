@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { AddChoice } from "../components/AddChoice";
 import { AmountPicker } from "../components/AmountPicker";
 import { ClipSlot } from "../components/ClipSlot";
+import { PageBand } from "../components/ui/PageBand";
 import { Stamp } from "../components/Stamp";
 import { describeRung } from "../engine/measures";
 import { publicView } from "../engine/room";
@@ -36,15 +37,17 @@ export function Play() {
 
   if (!view) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-14">
-        <h1 className="text-4xl">Thoda Sa?</h1>
-        {isKeeper ? (
-          <>
-            <p className="mt-4 text-lg">No game room yet. Every amount that is not sealed becomes one round. Players guess, then you tell the truth.</p>
-            <button className="btn btn-gajar mt-6" onClick={() => { void createRoom().then((r) => setMsg(r.ok ? null : r.error)); }}>Create the game room</button>
-          </>
-        ) : <p className="mt-4 text-lg">Waiting for Dadi to create the game room. This page checks every few seconds.</p>}
-        {msg && <p role="alert" className="mt-4 rounded-lg border-2 border-halwa bg-paper px-4 py-3 text-halwa">{msg}</p>}
+      <div>
+        <PageBand kicker="GUESSING GAME · EK ROOM, KAI LOG">Thoda <span className="aside text-ghee">Sa?</span></PageBand>
+        <div className="mx-auto max-w-3xl px-4 py-10">
+          {isKeeper ? (
+            <div className="card px-6 py-6">
+              <p className="text-lg">No game room yet. Every amount that is not sealed becomes one round. Players guess, then you tell the truth.</p>
+              <button className="btn btn-gajar mt-5" onClick={() => { void createRoom().then((r) => setMsg(r.ok ? null : r.error)); }}>Create the game room</button>
+            </div>
+          ) : <p className="card px-6 py-6 text-lg">Waiting for Dadi to create the game room. This page checks every few seconds.</p>}
+          {msg && <p role="alert" className="card mt-4 !border-halwa px-4 py-3 text-halwa">{msg}</p>}
+        </div>
       </div>
     );
   }
@@ -55,31 +58,35 @@ export function Play() {
   const lastRound = view.roundIndex >= view.roundCount - 1;
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="text-4xl">Thoda Sa?</h1>
-        <p className="text-sm text-kadhai-soft">{LIVE ? <>Room <strong>{view.code}</strong>. Share this code with the family.</> : <>Room {view.code}. Open a second tab as another person to play from two screens.</>}</p>
-      </div>
-
-      <ol className="m-0 mt-4 flex list-none gap-2 p-0" aria-label="Rounds">
+    <div>
+      <PageBand kicker={view.phase === "LOBBY" ? `GUESSING GAME · ${view.roundCount} ROUNDS` : view.phase === "DONE" ? "GUESSING GAME · ALL ROUNDS DONE" : `GUESSING GAME · ROUND ${view.roundIndex + 1} OF ${view.roundCount}`}
+        aside={<p className="mono rounded border-[3px] border-kadhai bg-paper px-3 py-2 text-sm text-kadhai shadow-[4px_4px_0_0_#22112f]">{LIVE ? <>ROOM <strong>{view.code}</strong> · share this code with the family</> : <>ROOM {view.code} · open a second tab as another person</>}</p>}>
+        Thoda <span className="aside text-ghee">Sa?</span>
+      </PageBand>
+      <div className="mx-auto max-w-5xl px-4 pb-12 pt-8">
+      <ol className="m-0 flex list-none gap-2 p-0" aria-label="Rounds">
         {s.room.rounds.map((r, i) => {
           const done = i < view.roundIndex || view.phase === "DONE" || (i === view.roundIndex && view.phase === "REVEALED");
           const now = i === view.roundIndex && !done;
-          return <li key={r.andaazId} className="h-2 flex-1 rounded-full"
-            style={{ background: done ? "#256849" : now ? "#ee6a12" : "#aeb8be" }} aria-label={`Round ${i + 1}: ${done ? "done" : now ? "now" : "later"}`} />;
+          return (
+            <li key={r.andaazId} aria-label={`Round ${i + 1}: ${done ? "done" : now ? "now" : "later"}`}
+              className={`grid h-10 flex-1 place-items-center rounded-full border-[3px] font-display text-lg ${done ? "border-kadhai bg-pudina text-[#fff3dc]" : now ? "border-kadhai bg-gajar text-[#22112f] shadow-[3px_3px_0_0_#22112f]" : "border-dashed border-steel-deep/70 bg-paper text-kadhai-soft"}`}>
+              {done ? "✓" : i + 1}
+            </li>
+          );
         })}
       </ol>
 
-      {msg && <p role="alert" className="mt-4 rounded-lg border-2 border-halwa bg-paper px-4 py-3 text-halwa">{msg}</p>}
+      {msg && <p role="alert" className="card mt-4 !border-halwa px-4 py-3 text-halwa">{msg}</p>}
 
       {view.phase === "LOBBY" && (
-        <section className="mt-10 max-w-[56ch]">
-          <h2 className="text-3xl">{s.room.rounds.length} rounds are ready</h2>
+        <section className="card mt-8 max-w-[56ch] -rotate-[0.4deg] p-6">
+          <h2 className="text-3xl">{s.room.rounds.length} rounds are <span className="aside text-mitti">ready</span></h2>
           <p className="mt-3 text-lg">Each one is a moment where Dadi said &ldquo;thoda sa&rdquo; and showed it with her hand. You will guess how much she meant.</p>
           {isKeeper ? (
             <button className="btn btn-gajar mt-6" onClick={() => void run({ type: "OPEN_ROUND" })}>Open round 1</button>
           ) : (
-            <p className="mt-6 rounded-lg border-2 border-kadhai bg-paper px-4 py-3">{LIVE ? "Waiting for Dadi to open the round." : <>Waiting for Dadi to open the round. Playing alone? Switch to <strong>Dadi (Keeper)</strong> at the top, open it, then switch back.</>}</p>
+            <p className="mt-6 rounded-lg border-[3px] border-dashed border-gajar px-4 py-3">{LIVE ? "Waiting for Dadi to open the round." : <>Waiting for Dadi to open the round. Playing alone? Switch to <strong>Dadi (Keeper)</strong> at the top, open it, then switch back.</>}</p>
           )}
         </section>
       )}
@@ -88,19 +95,19 @@ export function Play() {
         <section className="mt-8 grid gap-8 lg:grid-cols-[1fr_1.15fr]">
           <div>
             <ClipSlot range={a.visualRange} label="Dadi's gesture loop" />
-            <div className="ruled mt-4 -rotate-[0.8deg] rounded-sm border-2 border-kadhai px-4 py-2 shadow-[5px_5px_0_0_rgba(30,34,41,.16)]">
-              <p className="font-hand text-2xl leading-[34px]">{a.quote}</p>
+            <div className="ruled mt-4 -rotate-[0.8deg] rounded-sm border-2 border-kadhai px-4 py-2 shadow-[5px_5px_0_0_#22112f]">
+              <p className="note text-2xl leading-[34px]">{a.quote}</p>
               <p className="text-right text-sm text-kadhai-soft">round {view.roundIndex + 1} of {view.roundCount}</p>
             </div>
           </div>
 
           <div>
-            <h2 className="text-3xl">How much is <span className="font-hand text-4xl text-halwa">&ldquo;{a.spokenPhrase}&rdquo;</span>{a.ingredient ? ` of ${a.ingredient}` : ""}?</h2>
+            <h2 className="dots rounded-[18px_26px_16px_24px] border-[3px] border-kadhai bg-[#c4175f] px-5 py-4 text-[clamp(1.6rem,3.4vw,2.3rem)] leading-tight text-cream shadow-[5px_5px_0_0_#22112f]">How much is <span className="note text-[1.2em] text-ghee">&ldquo;{a.spokenPhrase}&rdquo;</span>{a.ingredient ? ` of ${a.ingredient}` : ""}?</h2>
 
             {view.phase === "OPEN" && !isKeeper && (
               <div className="mt-5">
                 {view.myGuess ? (
-                  <div role="status" className="rounded-lg border-2 border-pudina bg-paper px-4 py-3">
+                  <div role="status" className="card !border-pudina px-4 py-3">
                     <p className="font-semibold">Locked in: {a.ladder.find((r) => r.id === view.myGuess!.rungId)?.label}{view.myGuess.double ? ", double or nothing" : ""}.</p>
                     <p className="text-sm text-kadhai-soft">{view.guessCount} guess{view.guessCount === 1 ? "" : "es"} in. Nobody sees them until Dadi reveals.</p>
                   </div>
@@ -132,7 +139,7 @@ export function Play() {
                 {isKeeper ? (
                   <button className="btn btn-gajar mt-4" onClick={() => void run({ type: "REVEAL" })}>Reveal to everyone</button>
                 ) : (
-                  <p role="status" className="mt-4 rounded-lg border-2 border-kadhai bg-paper px-4 py-3">Dadi has sealed her answer. Waiting for the reveal.</p>
+                  <p role="status" className="card mt-4 px-4 py-3">Dadi has sealed her answer. Waiting for the reveal.</p>
                 )}
               </div>
             )}
@@ -162,12 +169,13 @@ export function Play() {
       )}
 
       {view.phase === "DONE" && (
-        <section className="mt-10 max-w-[56ch]">
-          <h2 className="text-3xl">Every amount is sealed</h2>
+        <section className="card mt-8 max-w-[56ch] p-6">
+          <h2 className="text-3xl">Every amount is <span className="aside text-mitti">sealed</span></h2>
           <p className="mt-3 text-lg">The recipe now says what Dadi means, in her own words and her own measure.</p>
           <a className="btn btn-gajar mt-6 no-underline" href="#/review">Publish from the review screen</a>
         </section>
       )}
+      </div>
     </div>
   );
 }

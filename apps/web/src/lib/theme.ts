@@ -9,7 +9,7 @@ const read = (): Theme => (document.documentElement.dataset.theme === "night" ? 
 export function setTheme(t: Theme) {
   document.documentElement.dataset.theme = t;
   try { localStorage.setItem(KEY, t); } catch { /* private mode: fine */ }
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", t === "night" ? "#14100d" : "#f3e9d2");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", t === "night" ? "#160d27" : "#fff3dc");
   listeners.forEach((l) => l());
 }
 

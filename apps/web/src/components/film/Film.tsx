@@ -85,19 +85,19 @@ export default function Film({ rows, title }: { rows: FilmRow[]; title: string }
         <p>Dadi cooks and someone films her hands. The app reads her words and her hands, estimates each amount, and writes a recipe. Then you play it by pouring each amount yourself.</p>
         <ul>{show.map((r) => <li key={r.id}>{r.ingredient}: {r.approx ? "about " : ""}{r.label}</li>)}</ul>
       </div>
-      <div ref={root} className="relative h-[100svh] w-full overflow-hidden bg-night text-cream" aria-hidden="true">
-        <div className="night-sky absolute inset-0" />
-        <div className="bg2 dots absolute inset-0 bg-[#c4175f]" /><div className="bg3 dots absolute inset-0 bg-[#0b6f7a]" />
-        <div className="bg4 sunburst absolute inset-0 bg-[#ff9f1c]" />
+      <div ref={root} className="relative h-[100svh] w-full overflow-hidden bg-night text-cream">
+        <div className="night-sky absolute inset-0" aria-hidden="true" />
+        <div className="bg2 dots absolute inset-0 bg-[#c4175f]" aria-hidden="true" /><div className="bg3 dots absolute inset-0 bg-[#0b6f7a]" aria-hidden="true" />
+        <div className="bg4 sunburst absolute inset-0 bg-[#ff9f1c]" aria-hidden="true" />
         <Bunting className="absolute inset-x-0 top-0 z-20 h-10 md:h-14" />
 
         {/* Dadi: she never leaves the stage */}
-        <div className="dadi pointer-events-none absolute bottom-0 left-1/2 h-[96%] w-[min(100%,calc(96svh*0.75))] -translate-x-1/2 opacity-40 md:opacity-100">
+        <div aria-hidden="true" className="dadi pointer-events-none absolute bottom-0 left-1/2 h-[96%] w-[min(100%,calc(96svh*0.75))] -translate-x-1/2 opacity-40 md:opacity-100">
           <DadiScene scroll={scene} fill={fill} className="h-full w-full" />
         </div>
 
         {/* 1 */}
-        <div className="ch1 absolute inset-0">
+        <div className="ch1 absolute inset-0" aria-hidden="true">
           <div className="t mx-auto flex h-full max-w-6xl flex-col justify-center px-5 pt-10">
             <p className="mono text-sm text-cream/75">CHAPTER 1 · RAAT KI RASOI</p>
             <h2 className="mt-3 max-w-[10ch] text-[clamp(3rem,10vw,8rem)] leading-[0.96]">Dadi ne kabhi <span className="aside neon-pink">likha</span> nahi.</h2>
@@ -106,7 +106,7 @@ export default function Film({ rows, title }: { rows: FilmRow[]; title: string }
         </div>
 
         {/* 2 */}
-        <div className="ch2 absolute inset-0">
+        <div className="ch2 absolute inset-0" aria-hidden="true">
           <div className="mx-auto grid h-full max-w-6xl items-center gap-4 px-5 pt-12 md:grid-cols-2">
             <div className="hidden md:block" />
             <div className="flex flex-col items-center md:items-start">
@@ -139,7 +139,7 @@ export default function Film({ rows, title }: { rows: FilmRow[]; title: string }
         </div>
 
         {/* 3 */}
-        <div className="ch3 absolute inset-0">
+        <div className="ch3 absolute inset-0" aria-hidden="true">
           <div className="mx-auto grid h-full max-w-6xl items-center gap-4 px-5 pt-12 md:grid-cols-[1.1fr_0.9fr]">
             <div>
               <p className="mono text-sm text-cream/80">CHAPTER 3 · AB RECIPE SAAF HAI</p>
@@ -164,7 +164,7 @@ export default function Film({ rows, title }: { rows: FilmRow[]; title: string }
           <div className="mx-auto grid h-full max-w-6xl items-center px-5 pt-12 md:grid-cols-2">
             <div className="hidden md:block" />
             <div className="flex flex-col items-center text-center">
-              <p className="mono text-sm">CHAPTER 4 · AB KHUD DAALO</p>
+              <p className="mono text-sm" aria-hidden="true">CHAPTER 4 · AB KHUD DAALO</p>
               <svg viewBox="0 0 160 124" className="mt-3 w-[min(64vw,21rem)] overflow-visible drop-shadow-[6px_8px_0_rgba(34,17,47,.3)]" aria-hidden="true">
                 <defs><clipPath id="film-bowl"><path d="M20 40 Q22 104 80 108 Q138 104 140 40 Z" /></clipPath></defs>
                 <ellipse cx="80" cy="40" rx="62" ry="12" fill="#6f6757" />
@@ -174,7 +174,7 @@ export default function Film({ rows, title }: { rows: FilmRow[]; title: string }
                 <ellipse cx="80" cy="40" rx="62" ry="12" fill="none" stroke="#22112f" strokeWidth="3.5" />
                 <path d="M34 62 Q38 90 62 98" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" opacity=".8" />
               </svg>
-              <div className="relative mt-2 h-20 w-full">
+              <div className="relative mt-2 h-20 w-full" aria-hidden="true">
                 <p className="cap cap-1 aside absolute inset-x-0 text-[clamp(2.2rem,5vw,3.6rem)]">thoda sa...</p>
                 <p className="cap cap-2 aside absolute inset-x-0 text-[clamp(2.2rem,5vw,3.6rem)] text-[#8f0f45]">ruko...</p>
                 <p className="cap cap-3 aside absolute inset-x-0 text-[clamp(2.2rem,5vw,3.6rem)]">bas. <span className="text-halwa">Itna.</span></p>

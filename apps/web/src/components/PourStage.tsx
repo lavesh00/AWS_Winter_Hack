@@ -6,7 +6,8 @@ import { buzz, clink, pourLevel, startPour, stopPour, thud } from "../lib/sound"
 import { useSandbox } from "../store/sandbox";
 import * as A from "../store/arcade";
 import { TINT, tintFor } from "./Katori";
-import { StampVerdict, type VerdictTone } from "./ui/StampVerdict";
+import { StampVerdict } from "./ui/StampVerdict";
+import { verdictOf } from "../lib/verdict";
 import { HandNote } from "./ui/HandNote";
 import { VesselGlyph, VESSEL_HI, vesselFor } from "./ui/VesselGlyph";
 
@@ -278,17 +279,6 @@ export function PourStage({ pour, done, runKey, onResult }: { pour: PourDef; don
       {err && <p role="alert" className="mt-2 text-sm text-halwa">{err}</p>}
     </div>
   );
-}
-
-const SAME = (a: Answer) => a.poured.unit === a.target.unit;
-export function verdictOf(a: Answer): { text: string; tone: VerdictTone; over: boolean | null } {
-  const over = SAME(a) ? (a.poured.value > a.target.value ? true : a.poured.value < a.target.value ? false : null) : null;
-  switch (a.band) {
-    case "Perfect": case "Shabaash": return { text: "Bilkul Dadi jaisa", tone: "good", over };
-    case "Close": return { text: over === true ? "Thoda kam" : "Thoda aur", tone: "near", over };
-    case "Andaaz": return { text: over === true ? "Bas bas bas!" : "Thoda aur daalo", tone: "near", over };
-    default: return { text: over === true ? "Arre, itna?!" : "Arre, itna kam?!", tone: "far", over };
-  }
 }
 
 /** What happens after you let go: the stamp, then the gap between your line and hers in words and numbers. */

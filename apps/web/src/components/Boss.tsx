@@ -92,7 +92,7 @@ export function Boss() {
           ))}
         </ul>
       )}
-      {msg && <p role={msg.ok ? "status" : "alert"} className="mt-4 text-lg font-semibold" style={{ color: msg.ok ? "#256849" : "#a1271d" }}>{msg.text}</p>}
+      {msg && <p role={msg.ok ? "status" : "alert"} className="mt-4 text-lg font-semibold" style={{ color: msg.ok ? "var(--color-pudina)" : "var(--color-halwa)" }}>{msg.text}</p>}
     </section>
   );
 }

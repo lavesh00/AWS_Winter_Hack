@@ -6,7 +6,7 @@ Status: plan v1, written before any UI code. Scope: re-skin and extend `apps/web
 
 | Route | What it does today | What is weak | The one emotional beat |
 |---|---|---|---|
-| `#/` Home | Hero, four katoris, ticker, four steps | Generic "winter" look (grey-blue, Yatra One everywhere), two equal CTAs, stacked sections, no film | *Recognition*: "that is how my nani cooks" |
+| `#/` Home | Hero, four katoris, ticker, four steps | Generic "winter" look (grey-blue, Yatra One everywhere), two equal CTAs, stacked sections, no film | *Recognition*: "that is how my dadi cooks" |
 | `#/upload` | Consent gate, clip check, "your clips" | A form. The wait after upload is invisible | *Trust*: "my family's video is safe" |
 | `#/forge` | Replays the recorded pipeline run, 7 helper badges | Reads like an engineering log, not a ritual | *Being watched over*: "someone is reading her hands" |
 | `#/review` | Keeper confirms or corrects each AI estimate | Dense, same weight for everything | *Authority*: "her word is final" |
@@ -31,19 +31,24 @@ Deliberate deviation from the brief: the product, data and honesty labels all sa
 
 The existing Tailwind theme names (`kohra`, `kadhai`, `gajar`, `ghee`, `halwa`, `pudina`, `paper`, `steel`) are *re-pointed* to the new palette so every existing page is re-skinned in one move, then pages that deserve more get dedicated work.
 
-| New token | Hex | Replaces | Use |
-|---|---|---|---|
-| `--paper` | #F3E9D2 | kohra (page) | page |
-| `--paper-2` | #EADDBE | kohra-deep / paper | cards, wells |
-| `--ink` | #1C1511 | kadhai | text, night base |
-| `--haldi` | #E5A11C | gajar / ghee | the one CTA, the pour stream |
-| `--mirch` | #C23B22 | halwa | "too much", stamps, errors |
-| `--mitti` | #A85A32 | n/a | secondary accent |
-| `--patta` | #41603B | pudina | success, rare |
-| `--pital` | #A9822E | steel | hairlines, target line |
-| `--dhuan` | #6F6256 | kadhai-soft | secondary text (AA checked by script, see log) |
+| Token (Tailwind name) | Hex | Use |
+|---|---|---|
+| `kohra` (page) | #FFF3DC | warm cream page |
+| `kohra-deep` | #F1D79C | hairlines, wells |
+| `kadhai` (ink) | #22112F | aubergine-black text |
+| `kadhai-soft` | #5B4670 | secondary text (AA on page and cards) |
+| `gajar` / `ghee` (haldi) | #FFB300 / #FFCB3D | the one CTA, the pour stream, lit-from-behind on dark |
+| `halwa` (mirch) | #D3202F | "too much", stamps, errors |
+| `pudina` (mehendi green) | #1B7A49 | success |
+| `mitti` (rani pink) | #C4175F | accent words |
+| `steel-deep` (brass) | #8A5A00 | hairlines, target line |
+| `paper` | #FFFAF0 | cards (a lifted sheet) |
+| fixed `night` / `night-2` | #0B1A35 / #12284D | the night kitchen (hero, preloader, banners): never theme-swapped |
+| saturated blocks | #C4175F pink, #0B6F7A peacock, #FF9F1C marigold, #1B7A49 green, #6A2C91 plum | colour blocks (film chapters, Cook steps, Upload steps). Fixed, never theme-swapped, so their text colour is fixed too |
 
-Night mode "raat ki rasoi": `[data-theme=night]` re-tunes each token (bg #14100D, text paper, haldi glows). Never an invert. Auto from `prefers-color-scheme`, user toggle, remembered.
+> **Revision (after review feedback).** The first pass used a muted paper/brown palette (#F3E9D2 / #1C1511 / #E5A11C). The user found it boring and asked for the saturated, playful energy of the la-lumbre-tacos reference, with the moving scroll-illustrated Dadi kept. The palette above replaces it. Motifs that carry the energy: gingham, dotted and sunburst grounds, paper bunting, a neon sign for the one hero word, hard ink shadows. All original artwork; nothing copied from the reference.
+
+Night mode "raat ki rasoi": `[data-theme=night]` re-tunes each token (bg #160D27 deep violet, text cream, haldi glows). Never an invert. Auto from `prefers-color-scheme`, user toggle, remembered.
 
 Type (self-hosted via Fontsource, Latin + Devanagari subsets): Fraunces variable (SOFT, WONK) display, Tiro Devanagari Hindi for display Devanagari, Yatra One for stamp moments, Mukta body (Latin + Devanagari together), Kalam for margin notes only, DM Mono for measures. Banned: Inter, Roboto, Arial, Space Grotesk, system-ui.
 
@@ -109,6 +114,6 @@ Logo-swap test; one unforgettable moment; every animation explains something; sq
 
 ## 10. Open questions
 
-1. "Dadi" or "Nani" in copy? Plan keeps **Dadi** (matches product and data).
+1. ~~"Dadi" or "Nani" in copy?~~ Decided by the user: keep **Dadi**.
 2. Real hero footage and Dadi's voice recordings do not exist yet. Placeholders are drawn and flagged.
 3. Hindi/English toggle: only on screens that already carry both languages (stage quotes, verdict stamps, hero).
