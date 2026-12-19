@@ -8,7 +8,7 @@ export function Wordmark() {
         <ellipse className="opacity-0 group-hover:animate-[drop_.9s_var(--ease-pour)_infinite]" cx="20" cy="-6" rx="2.2" ry="3.2" fill="var(--color-gajar)" stroke="var(--color-kadhai)" strokeWidth="1.4" />
       </svg>
       <span className="aside text-[1.7rem] tracking-tight text-kadhai">Thoda Sa</span>
-      <span className="deva hidden text-lg text-kadhai-soft sm:inline" lang="hi">थोड़ा सा</span>
+      <span className="deva hidden text-lg text-kadhai-soft sm:inline lg:hidden 2xl:inline" lang="hi">थोड़ा सा</span>
       <style>{`@keyframes drop{0%{transform:translateY(0);opacity:0}15%{opacity:1}100%{transform:translateY(20px);opacity:0}}`}</style>
     </span>
   );
