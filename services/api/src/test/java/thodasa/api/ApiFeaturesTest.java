@@ -119,6 +119,105 @@ class ApiFeaturesTest {
         assertEquals(2, h.auditCount("LIVE_VERDICT", false)); // riya and kabir were refused
     }
 
+    @Test void dadiSeesWhereEachCookIsAndWhetherHerWordLanded() {
+        Harness h = published();
+        assertEquals(0, h.ok(h.call(DADI, "GET", "/runs/" + Q + "/live/board", null)).get("cooks").size(), "nobody is cooking yet");
+        h.ok(h.call(RIYA, "POST", "/runs", Map.of("questId", Q)));
+        h.ok(h.call(RIYA, "POST", "/runs/" + Q + "/levels/1/start", null));
+        h.advance(20);
+        assertEquals(403, h.call(RIYA, "GET", "/runs/" + Q + "/live/board", null).status(), "only Dadi sees the board");
+        JsonNode c = h.ok(h.call(DADI, "GET", "/runs/" + Q + "/live/board", null)).get("cooks").get(0);
+        assertEquals("riya", c.get("sub").asText());
+        assertEquals(1, c.get("step").asInt());
+        assertEquals(20, c.get("secondsOnStep").asInt(), "measured by the server's clock");
+        assertEquals(0, c.get("done").asInt());
+        assertFalse(c.has("last"), "no word sent yet");
+
+        JsonNode v = h.ok(h.call(DADI, "POST", "/runs/" + Q + "/live/verdict", Map.of("cook", "riya", "verdict", "CHALATE_RAHO")));
+        assertEquals(1, v.get("levelN").asInt(), "the verdict remembers which step it was said on");
+        String id = v.get("id").asText();
+        JsonNode last = h.ok(h.call(DADI, "GET", "/runs/" + Q + "/live/board", null)).get("cooks").get(0).get("last");
+        assertEquals("CHALATE_RAHO", last.get("code").asText());
+        assertFalse(last.has("ackedAt"), "sent, not yet seen");
+
+        assertEquals(404, h.call(KABIR, "POST", "/runs/" + Q + "/live/ack", Map.of("id", id)).status(), "only the cook it was sent to can say got it");
+        h.advance(5);
+        String at = h.ok(h.call(RIYA, "POST", "/runs/" + Q + "/live/ack", Map.of("id", id))).get("ackedAt").asText();
+        assertEquals(at, h.ok(h.call(RIYA, "POST", "/runs/" + Q + "/live/ack", Map.of("id", id))).get("ackedAt").asText(), "saying it twice changes nothing");
+        assertEquals(at, h.ok(h.call(DADI, "GET", "/runs/" + Q + "/live/board", null)).get("cooks").get(0).get("last").get("ackedAt").asText());
+        assertEquals(at, h.ok(h.call(RIYA, "GET", "/runs/" + Q + "/live", null)).get("verdicts").get(0).get("ackedAt").asText());
+        assertEquals(404, h.call(RIYA, "POST", "/runs/" + Q + "/live/ack", Map.of("id", "nope")).status());
+    }
+
+    @Test void aCookTellsDadiWhatTheySeeWithFixedStatusesAndItStopsApplyingWhenTheyMoveOn() {
+        Harness h = published();
+        h.ok(h.call(RIYA, "POST", "/runs", Map.of("questId", Q)));
+        assertEquals(403, h.call(DADI, "POST", "/runs/" + Q + "/live/status", Map.of("status", "SMOKING")).status(), "Dadi sends verdicts, not statuses");
+        assertEquals(400, h.call(RIYA, "POST", "/runs/" + Q + "/live/status", Map.of("status", "IT_IS_PERFECT")).status(), "only the fixed statuses exist");
+        assertEquals(404, h.call(KABIR, "POST", "/runs/" + Q + "/live/status", Map.of("status", "SMOKING")).status(), "kabir has not started");
+        h.ok(h.call(RIYA, "POST", "/runs/" + Q + "/levels/1/start", null));
+        h.ok(h.call(RIYA, "POST", "/runs/" + Q + "/live/status", Map.of("status", "COLOUR_CHANGING")));
+        h.advance(3);
+        JsonNode s = h.ok(h.call(RIYA, "POST", "/runs/" + Q + "/live/status", Map.of("status", "SMOKING")));
+        assertEquals(1, s.get("levelN").asInt());
+        JsonNode st = h.ok(h.call(DADI, "GET", "/runs/" + Q + "/live/board", null)).get("cooks").get(0).get("status");
+        assertEquals("SMOKING", st.get("code").asText(), "only the latest is kept");
+        assertTrue(st.get("needsDadi").asBoolean());
+        // she finishes step 1 and moves to step 2: a status about step 1 must not follow her
+        JsonNode first = h.ok(h.call(RIYA, "GET", "/quests/" + Q, null)).get("levels").get(0);
+        if (first.hasNonNull("timerSec")) h.advance((long) Math.ceil(first.get("timerSec").asDouble()));
+        h.ok(h.call(RIYA, "POST", "/runs/" + Q + "/levels/1/complete", null));
+        assertFalse(h.ok(h.call(DADI, "GET", "/runs/" + Q + "/live/board", null)).get("cooks").get(0).has("status"));
+    }
+
+    @Test void aCookAsksDadiAQuestionAndShePutsItRight() {
+        Harness h = published();
+        h.ok(h.call(RIYA, "POST", "/runs", Map.of("questId", Q)));
+        h.ok(h.call(RIYA, "POST", "/runs/" + Q + "/levels/1/start", null));
+        assertEquals(403, h.call(DADI, "POST", "/runs/" + Q + "/live/doubt", Map.of("text", "hello")).status(), "Dadi answers, she does not ask");
+        assertEquals(400, h.call(RIYA, "POST", "/runs/" + Q + "/live/doubt", Map.of("text", "  ")).status());
+        assertEquals(404, h.call(KABIR, "POST", "/runs/" + Q + "/live/doubt", Map.of("text", "kya karun?")).status(), "kabir has not started");
+        JsonNode d = h.ok(h.call(RIYA, "POST", "/runs/" + Q + "/live/doubt", Map.of("text", "  Kitna   ghee\n daalun?  ")));
+        assertEquals("Kitna ghee daalun?", d.get("text").asText(), "tidied to one line");
+        assertEquals(1, d.get("levelN").asInt());
+        String id = d.get("id").asText();
+        assertEquals(1, h.ok(h.call(DADI, "GET", "/runs/" + Q + "/live/board", null)).get("cooks").get(0).get("openDoubts").asInt());
+        assertEquals(0, h.ok(h.call(KABIR, "GET", "/runs/" + Q + "/live/doubts", null)).get("doubts").size(), "another cook never sees Riya's questions");
+        assertEquals(1, h.ok(h.call(RIYA, "GET", "/runs/" + Q + "/live/doubts", null)).get("doubts").size());
+        assertFalse(h.ok(h.call(DADI, "GET", "/runs/" + Q + "/live/doubts", null)).get("doubts").get(0).has("answer"));
+
+        assertEquals(403, h.call(RIYA, "POST", "/runs/" + Q + "/live/doubts/" + id + "/answer", Map.of("answer", "do it yourself")).status());
+        assertEquals(404, h.call(DADI, "POST", "/runs/" + Q + "/live/doubts/nope/answer", Map.of("answer", "ok")).status());
+        h.advance(30);
+        h.ok(h.call(DADI, "POST", "/runs/" + Q + "/live/doubts/" + id + "/answer", Map.of("answer", "Do chammach, beta. Dekho video ka step 1.")));
+        assertEquals(409, h.call(DADI, "POST", "/runs/" + Q + "/live/doubts/" + id + "/answer", Map.of("answer", "again")).status(), "one answer each");
+        JsonNode mine = h.ok(h.call(RIYA, "GET", "/runs/" + Q + "/live/doubts", null)).get("doubts").get(0);
+        assertEquals("Do chammach, beta. Dekho video ka step 1.", mine.get("answer").asText());
+        assertEquals(0, h.ok(h.call(DADI, "GET", "/runs/" + Q + "/live/board", null)).get("cooks").get(0).get("openDoubts").asInt());
+    }
+
+    @Test void aCookCannotPileUpQuestionsAndAnUnsafeOneIsRefused() {
+        Harness h = published();
+        h.ok(h.call(RIYA, "POST", "/runs", Map.of("questId", Q)));
+        for (int i = 0; i < 3; i++) { h.ok(h.call(RIYA, "POST", "/runs/" + Q + "/live/doubt", Map.of("text", "question " + i))); h.advance(1); }
+        assertEquals(429, h.call(RIYA, "POST", "/runs/" + Q + "/live/doubt", Map.of("text", "a fourth")).status(), "three unanswered at a time");
+        String id = h.ok(h.call(DADI, "GET", "/runs/" + Q + "/live/doubts", null)).get("doubts").get(0).get("id").asText();
+        h.ok(h.call(DADI, "POST", "/runs/" + Q + "/live/doubts/" + id + "/answer", Map.of("answer", "yes")));
+        h.ok(h.call(RIYA, "POST", "/runs/" + Q + "/live/doubt", Map.of("text", "now there is room")));
+        Harness g = published();
+        g.useApi(new Api(new thodasa.api.http.Ctx(g.ctx.store, g.uploads, g.blobs, g.dir, g.ctx.narrator, t -> java.util.Optional.of("blocked"), g.ctx.notifier, () -> g.now.get().toString(), () -> java.util.UUID.randomUUID().toString())));
+        g.ok(g.call(RIYA, "POST", "/runs", Map.of("questId", Q)));
+        assertEquals(422, g.call(RIYA, "POST", "/runs/" + Q + "/live/doubt", Map.of("text", "anything")).status(), "the text screen can refuse a question");
+    }
+
+    @Test void everyFixedVerdictCanBeSentAndNothingElse() {
+        Harness h = published();
+        h.ok(h.call(RIYA, "POST", "/runs", Map.of("questId", Q)));
+        for (String code : List.of("SHABAASH", "THODA_AUR_BHUNO", "AANCH_KAM_KARO", "CHALATE_RAHO", "RUKO_DHYAN_SE", "AGLA_STEP"))
+            assertEquals("hi", h.ok(h.call(DADI, "POST", "/runs/" + Q + "/live/verdict", Map.of("cook", "riya", "verdict", code))).has("hi") ? "hi" : "none", code);
+        assertEquals(400, h.call(DADI, "POST", "/runs/" + Q + "/live/verdict", Map.of("cook", "riya", "verdict", "IT_IS_DONE")).status());
+    }
+
     @Test void verdictsAreRateLimitedAndStopWhenTheCookHasFinished() {
         Harness h = published();
         h.ok(h.call(RIYA, "POST", "/runs", Map.of("questId", Q)));

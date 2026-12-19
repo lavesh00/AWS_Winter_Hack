@@ -26,7 +26,7 @@ class ApiGameFlowTest {
         Harness h = new Harness();
         JsonNode list = h.ok(h.call(RIYA, "GET", "/quests", null)).get("quests");
         assertEquals(Q, list.get(0).get("questId").asText());
-        assertNull(list.get(0).get("title")); // the title lives in the generated file until the quest is first opened
+        assertEquals("Gajar ka Halwa", list.get(0).get("title").asText()); // the pipeline stores the title on the record, so the list shows names, not ids
         JsonNode q = h.ok(h.call(DADI, "GET", "/quests/" + Q, null));       // read from the pipeline's output
         assertEquals("thodasa.quest.v1", q.get("schema").asText());
         assertFalse(q.get("title").asText().isEmpty());

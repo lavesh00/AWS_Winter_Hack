@@ -69,6 +69,7 @@ def test_parse_then_forge_end_to_end_on_local_files(tmp_path):
                                 "questUri": (tmp_path / "q.json").as_uri(), "enableAi": False})
     quest = json.loads((tmp_path / "q.json").read_text(encoding="utf-8"))
     assert res["visualSource"] == "template" and res["status"] == "needs_review"
+    assert res["title"] == "Test"  # the state machine stores it on the quest record, so the recipe list can name it without reading S3
     a = quest["andaaz"][0]
     assert a["spokenPhrase"] == "थोड़ा सा" and a["status"] == "ai_estimated"
     assert a["aiGuess"]["source"] == "default" and a["aiGuess"]["confidence"] == "low" and a["keeperSealed"] is None
@@ -128,10 +129,11 @@ def test_nova_path_records_source_usage_and_estimates_amounts_without_sealing_th
     monkeypatch.setenv("AI_ENABLED", "true"); monkeypatch.delenv("KILL_SWITCH", raising=False)
     monkeypatch.setenv("GUARDRAIL_ID", "gr-123")
     calls: list = []
-    res = handlers.forge_quest({**_forge_inputs(tmp_path), "enableAi": True}, make_invoker=_make(GOOD_JSON, calls))
+    res = handlers.forge_quest({**_forge_inputs(tmp_path), "enableAi": True}, make_invoker=_make(GOOD_JSON, calls), guard_text=lambda: (lambda _t: False))
     assert res["visualSource"] == "nova" and "fallbackReason" not in res
+    assert res["guardrailReplaced"] == 0   # the guardrail screened the words the model wrote, and nothing was replaced
     assert res["bedrockUsage"] == {"inputTokens": 1200, "outputTokens": 90, "totalTokens": 1290}
-    assert calls[0]["guardrail_id"] == "gr-123" and calls[0]["video_bytes"] == b"x" * 10
+    assert "guardrail_id" not in calls[0] and calls[0]["video_bytes"] == b"x" * 10   # not attached to the video call: it screens the text instead
     quest = json.loads((tmp_path / "q.json").read_text(encoding="utf-8"))
     # an estimate is a proposal: nothing is sealed, and the model's own number was absent here so the label says "default"
     assert all(a["keeperSealed"] is None and a["status"] == "ai_estimated" for a in quest["andaaz"])

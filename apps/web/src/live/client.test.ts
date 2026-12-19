@@ -96,3 +96,36 @@ describe("API client", () => {
     expect(await api("DELETE", "/quests/q")).toBeUndefined();
   });
 });
+
+describe("a token that is missing a role the server just granted", () => {
+  const stale = () => json({ error: { code: "STALE_ROLE", message: "Sign out and back in." } }, 403);
+  it("fetches a fresh token once and retries, so nobody has to sign out and back in", async () => {
+    setFamily("f");
+    let token = "old";
+    setTokenProvider(async () => token);
+    const refreshed = vi.fn(async () => { token = "new"; return true; });
+    const { setRefreshProvider } = await import("./client");
+    setRefreshProvider(refreshed);
+    const calls = stub(() => (calls.length === 1 ? stale() : json({ ok: true })));
+    const r = await api<{ ok: boolean }>("GET", "/quests");
+    expect(r.ok).toBe(true);
+    expect(refreshed).toHaveBeenCalledTimes(1);
+    expect(calls.map((c) => c.init.headers.authorization)).toEqual(["Bearer old", "Bearer new"]);
+    setRefreshProvider(async () => false);
+  });
+  it("does not loop: a second refusal after the refresh is reported", async () => {
+    setFamily("f"); setTokenProvider(async () => "t");
+    const { setRefreshProvider } = await import("./client");
+    setRefreshProvider(async () => true);
+    const calls = stub(() => stale());
+    await expect(api("GET", "/quests")).rejects.toMatchObject({ status: 403, code: "STALE_ROLE" });
+    expect(calls).toHaveLength(2);
+    setRefreshProvider(async () => false);
+  });
+  it("when no fresh token is available the original message reaches the screen", async () => {
+    setFamily("f"); setTokenProvider(async () => "t");
+    const calls = stub(() => stale());
+    await expect(api("GET", "/quests")).rejects.toMatchObject({ code: "STALE_ROLE" });
+    expect(calls).toHaveLength(1);
+  });
+});

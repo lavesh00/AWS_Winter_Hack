@@ -1,241 +1,247 @@
 import { useState } from "react";
-import { AmountPicker } from "../components/AmountPicker";
+import { motion, useReducedMotion } from "framer-motion";
 import { AddChoice } from "../components/AddChoice";
-import { EvidenceMoment } from "../components/EvidenceMoment";
+import { AskDadi } from "../components/AskDadi";
 import { LoadQuest } from "../components/LoadQuest";
+import { ActionButton } from "../components/ui/ActionButton";
+import { AmountBadge, EstimateBasis } from "../components/AmountBadge";
+import { ClipPlayer } from "../components/ClipPlayer";
+import { Katori, tintFor } from "../components/Katori";
 import { KitchenMeasures } from "../components/KitchenMeasures";
 import { Stamp } from "../components/Stamp";
-import { AskDadi } from "../components/AskDadi";
 import { Suggestions } from "../components/Suggestions";
-import type { Level } from "../data/types";
+import type { Andaaz, Level } from "../data/types";
+import { measurable } from "../engine/measurable";
+import { formatVolume, toLiters } from "../engine/measures";
 import { agreement, amountOf, canPublish } from "../engine/quest";
-import { AmountBadge, EstimateBasis } from "../components/AmountBadge";
-import { describeRung } from "../engine/measures";
-import { Bunting } from "../components/ui/Marks";
-import { VesselGlyph, vesselFor } from "../components/ui/VesselGlyph";
 import { go } from "../lib/router";
-import { ActionContext, useAction } from "../lib/useAction";
-import { ActionButton } from "../components/ui/ActionButton";
-import { nameOf, useSandbox, useWho } from "../store/sandbox";
-import { editLevelAs, publish, sealDirect, verifyAll, verifyAmount } from "../store/actions";
+import { ActionContext, useAction, useScopedAction, type ActionState } from "../lib/useAction";
 import { LIVE } from "../live/config";
+import { editLevelAs, publish, sealDirect, verifyAll, verifyAmount } from "../store/actions";
+import { nameOf, useSandbox, useWho } from "../store/sandbox";
 
-const STATUS = {
-  ready: { text: "ready", color: "var(--color-pudina)" },
-  needs_review: { text: "needs review", color: "var(--color-halwa)" },
-  rejected: { text: "rejected", color: "var(--color-kadhai-soft)" },
-} as const;
+type Say = (r: { ok: boolean; error?: string }) => void;
+type Do = (key: string, fn: () => Promise<{ ok: boolean; error?: string }>) => Promise<void | undefined>;
 
+/** One action at a time on this screen (see useAction). Each clears the last message when it starts and reports the server's answer when it ends. */
+function useDo(say: Say, own?: ActionState) {
+  const scoped = useScopedAction();
+  const { pending, busy, run } = own ?? scoped; // the page itself provides the context, so it passes its own state in
+  const act: Do = (key, fn) => run(key, async () => { say({ ok: true }); say(await fn()); });
+  return { act, pending, busy, btn: (key: string) => ({ pending: pending === key, busy }) };
+}
+
+/**
+ * Dadi's screen. One card per step: her own video for that step, what she said, the amount the app worked out, and one big
+ * "Looks right" button. Changing an amount is two arrows. Nothing counts as Dadi's answer until she taps.
+ */
 export function Review() {
   const s = useSandbox();
   const who = useWho();
   const isKeeper = who.role === "KEEPER";
   const [msg, setMsg] = useState<string | null>(null);
-  const [pick, setPick] = useState<Record<string, string>>({});
   const gate = canPublish(s.quest);
   const published = s.quest.status === "published";
-  const say = (r: { ok: boolean; error?: string }) => setMsg(r.ok ? null : (r as { error: string }).error);
-  // One action at a time (see useAction). Each starts by clearing the last message, so an old red banner cannot outlive the click
-  // that follows it, and ends by saying the server's answer. `key` names the button, so only that one shows "Working...".
+  const say: Say = (r) => setMsg(r.ok ? null : (r as { error: string }).error);
   const action = useAction();
-  const { pending, busy, run: flight } = action;
-  const act: Act = (key, fn) => flight(key, async () => { setMsg(null); say(await fn()); });
-  const btn = (key: string) => ({ pending: pending === key, busy });
+  const { act, btn } = useDo(say, action);
+  const g = agreement(s.quest);
+  const measurableLevels = new Set(s.quest.levels.filter(measurable).map((l) => l.n));
+  const amounts = s.quest.andaaz.filter((a) => measurableLevels.has(a.levelN) || !s.quest.levels.some((l) => l.n === a.levelN));
+  const checked = amounts.filter((a) => a.status === "sealed").length;
+  const waiting = amounts.filter((a) => a.status === "ai_estimated").length;
+  const byLevel = (n: number) => amounts.filter((a) => a.levelN === n);
+  const orphans = amounts.filter((a) => !s.quest.levels.some((l) => l.n === a.levelN));
 
   return (
     <ActionContext.Provider value={action}>
-    <div>
-      <header className="night-sky relative overflow-hidden text-cream">
-        <Bunting className="absolute inset-x-0 top-0 h-9" />
-        <div className="relative mx-auto max-w-6xl px-4 pb-10 pt-16">
-          <p className="mono text-xs text-cream/75">DADI KI MUHAR · {s.quest.andaaz.filter((a) => a.status === "sealed").length} OF {s.quest.andaaz.length} AMOUNTS SEALED</p>
-          <h1 className="mt-1 text-[clamp(2.4rem,6.5vw,4.8rem)] leading-[1.02]">Review the <span className="aside text-ghee">recipe</span></h1>
-          <p className="mt-4 max-w-[64ch] text-lg text-cream/90">
-            {s.quest.autoPublished
-              ? "The app made this recipe from the video by itself: it listened to what Dadi said, watched what her hands did, and estimated each amount. Every estimate is labelled. Dadi only has to check them."
-              : "Every step shows what Dadi said and where her hands were. Dadi seals each amount before this is published, because only she knows them."}
-          </p>
+    <div className="mx-auto max-w-5xl px-4 py-10">
+      <h1 className="text-4xl">{isKeeper ? "Check the recipe" : "The recipe"}</h1>
+      <p className="mt-3 max-w-[62ch] text-lg">
+        {isKeeper
+          ? "Watch each step. If the amount looks like what you did, tap Looks right. If not, change it with the arrows. Your answer is the one that counts."
+          : "Each step shows Dadi's own video, what she said, and the amount."}
+      </p>
+
+      <div className="mt-6 flex flex-wrap items-center gap-4 rounded-2xl border-2 border-kadhai bg-paper p-4" role="status">
+        <div className="min-w-[12rem] flex-1">
+          <p className="text-lg font-semibold">{amounts.length === 0 ? "No amounts to check" : checked === amounts.length ? "Every amount is checked" : `${checked} of ${amounts.length} amounts checked`}</p>
+          <div className="mt-2 h-3 overflow-hidden rounded-full bg-kohra-deep" aria-hidden="true">
+            <motion.div className="h-full rounded-full bg-gajar" initial={false} animate={{ width: amounts.length ? `${(100 * checked) / amounts.length}%` : "0%" }} transition={{ type: "spring", stiffness: 120, damping: 20 }} />
+          </div>
         </div>
-      </header>
-      <div className="mx-auto max-w-6xl px-4 pb-10 pt-8">
-      <Agreement />
-      <AskDadi quest={s.quest} />
-      <LoadQuest current={s.quest} />
+        {isKeeper && waiting > 0 && !published && <ActionButton className="btn btn-ghost" {...btn("verifyAll")} pendingLabel="Confirming..." onClick={() => void act("verifyAll", verifyAll)}>Everything looks right ({waiting})</ActionButton>}
+      </div>
+
       {!isKeeper && (
-        <p role="status" className="card mt-4 max-w-[64ch] px-4 py-3">
-          {LIVE ? <>You are signed in as {who.name}. Only the family&rsquo;s <strong>Keeper</strong> can edit, seal or publish.</> : <>You are viewing as {who.name}. Switch to <strong>Dadi (Keeper)</strong> at the top to edit, seal or publish.</>}
+        <p role="status" className="mt-4 max-w-[64ch] rounded-lg border-2 border-kadhai bg-paper px-4 py-3">
+          {LIVE ? <>You are signed in as {who.name}. Only the family&rsquo;s <strong>Keeper</strong> checks and publishes.</> : <>You are viewing as {who.name}. Switch to <strong>Dadi (Keeper)</strong> at the top to check amounts.</>}
         </p>
       )}
-      {msg && <p role="alert" className="card mt-4 !border-halwa px-4 py-3 text-halwa">{msg}</p>}
+      {msg && <p role="alert" className="mt-4 rounded-lg border-2 border-halwa bg-paper px-4 py-3 text-halwa">{msg}</p>}
+      <AskDadi quest={s.quest} />
 
-      <ol className="m-0 mt-8 list-none space-y-5 p-0">
-        {s.quest.levels.map((L) => <LevelRow key={L.n} L={L} locked={!isKeeper || published} scripted={s.quest.scripted} visualSource={s.quest.provenance.visualSource} act={act} pending={pending} busy={busy} />)}
+      <ol className="m-0 mt-8 list-none space-y-6 p-0">
+        {s.quest.levels.map((L) => <StepCard key={L.n} L={L} amounts={byLevel(L.n)} isKeeper={isKeeper} published={published} say={say} />)}
       </ol>
+      {orphans.length > 0 && (
+        <ul className="m-0 mt-6 list-none space-y-6 p-0">{orphans.map((a) => <li key={a.id}><AmountCard a={a} isKeeper={isKeeper} published={published} say={say} /></li>)}</ul>
+      )}
 
-      <section className="mt-12 border-t-[3px] border-kadhai pt-8" aria-labelledby="amounts">
-        <h2 id="amounts" className="text-3xl">{s.quest.andaaz.some((a) => a.aiGuess) ? "Amounts: the AI estimated, Dadi checks" : "Amounts only Dadi can fill in"}</h2>
-        <p className="mt-2 max-w-[60ch] text-kadhai-soft">{s.quest.andaaz.some((a) => a.aiGuess)
-          ? "An estimate comes from what Dadi said, what the video shows, this family's own measurements, or a typical reading, in that order of trust. The reasons are shown. Nothing counts as Dadi's answer until she taps."
-          : "The model proposed none of these. You can seal them here, or let the family guess first in a Thoda Sa? round."}</p>
-        {isKeeper && s.quest.andaaz.some((a) => a.status === "ai_estimated") && (
-          <ActionButton className="btn btn-gajar mt-4" {...btn("verifyAll")} pendingLabel="Confirming every estimate..." onClick={() => void act("verifyAll", verifyAll)}>Confirm every AI estimate</ActionButton>
-        )}
+      <details className="mt-10 rounded-2xl border-2 border-kadhai bg-paper px-5 py-3">
+        <summary className="cursor-pointer text-lg font-semibold">Dadi&rsquo;s katori and spoon sizes</summary>
+        <p className="mt-2 text-sm text-kadhai-soft">A katori is not a standard size, so set yours once and every amount in katoris will match your kitchen.</p>
         <KitchenMeasures />
-        <ul className="m-0 mt-6 list-none space-y-6 p-0">
-          {s.quest.andaaz.map((a) => {
-            const am = amountOf(a);
-            const sealed = am?.source === "dadi" ? am.rung : null;
-            const estimated = a.status === "ai_estimated";
-            const lockedPick = !isKeeper || Boolean(sealed) || (published && !estimated) || (published && !isKeeper);
-            return (
-              <li key={a.id} className="card grid gap-4 p-5 md:grid-cols-[1fr_1.3fr]">
-                <div>
-                  <p className="font-hand text-2xl leading-snug">&ldquo;{a.spokenPhrase}&rdquo;</p>
-                  <p className="text-sm text-kadhai-soft">{a.ingredient ? `${a.ingredient}, step ${a.levelN}` : `step ${a.levelN}`}
-                    {a.origin && a.origin !== "lexicon" ? <span className="chip ml-2">{a.origin === "suggested" ? "from a suggestion" : "added by hand"}</span> : null}</p>
-                  {sealed ? (
-                    <div className="mt-2 flex items-center gap-3">
-                      <Stamp size={84} />
-                      <GlyphFor a={a} rung={sealed} />
-                      <p className="text-lg"><strong>{describeRung(sealed, s.settings)}</strong><br /><span className="text-sm text-kadhai-soft">verified by {nameOf(a.keeperSealed!.sealedBy)}</span><br /><AmountBadge a={a} /></p>
-                    </div>
-                  ) : am ? (
-                    <div className="mt-2 flex items-start gap-3">
-                      <GlyphFor a={a} rung={am.rung} dashed />
-                      <div>
-                        <p className="text-lg"><strong>{describeRung(am.rung, s.settings)}</strong> <AmountBadge a={a} /></p>
-                        <EstimateBasis a={a} />
-                      </div>
-                    </div>
-                  ) : <span className="chip mt-2" style={{ color: "var(--color-halwa)" }}>needs Dadi&rsquo;s seal</span>}
-                </div>
-                <div>
-                  <AmountPicker legend={`Amount for ${a.spokenPhrase}`} ladder={a.ladder} ingredient={a.ingredient}
-                    value={sealed ? sealed.id : pick[a.id] ?? am?.rung.id ?? null} onChange={(id) => setPick({ ...pick, [a.id]: id })}
-                    disabled={lockedPick} />
-                  {isKeeper && !sealed && (!published || estimated) && (
-                    <>
-                      <AddChoice andaazId={a.id} ladderSize={a.ladder.length} />
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        {estimated && <ActionButton className="btn btn-gajar" {...btn(`yes:${a.id}`)} pendingLabel="Saving..." onClick={() => void act(`yes:${a.id}`, () => verifyAmount(a.id, null))}>Yes, that is right</ActionButton>}
-                        <ActionButton className="btn btn-kadhai" {...btn(`pick:${a.id}`)} pendingLabel={estimated ? "Saving..." : "Sealing..."} disabled={!pick[a.id] || pick[a.id] === a.aiGuess?.rungId}
-                          onClick={() => void act(`pick:${a.id}`, () => (estimated ? verifyAmount(a.id, pick[a.id]) : sealDirect(a.id, pick[a.id])))}>
-                          {estimated ? "No, use the amount I picked" : "Seal this amount"}
-                        </ActionButton>
-                      </div>
-                    </>
-                  )}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
+      </details>
 
       <Suggestions say={say} />
 
-      <section className="card z-20 mt-12 px-5 py-4 md:sticky md:bottom-3" aria-label="Publish">
+      <LoadQuest current={s.quest} />
+
+      {g.estimated > 0 && g.rate !== null && (
+        <p className="mt-6 text-sm text-kadhai-soft">So far you agreed with the app on {g.confirmed} amount{g.confirmed === 1 ? "" : "s"} and changed {g.corrected}, so it matched you {g.rate}% of the time on this recipe.</p>
+      )}
+
+      <section className="sticky bottom-0 mt-10 border-t-2 border-kadhai bg-kohra py-4" aria-label="Publish">
         {published ? (
           <div className="flex flex-wrap items-center gap-4">
-            <p className="text-lg font-semibold text-pudina">{s.quest.autoPublished ? "Open for play. The app published it by itself." : "Published."} The cook-along and the arcade are open.</p>
-            <button className="btn btn-gajar" onClick={() => go("arcade")}>Play the arcade</button>
+            <p className="text-lg font-semibold" style={{ color: "#256849" }}>{s.quest.autoPublished ? "Open for play." : "Published."} The game and the cook-along are open to the family.</p>
+            <button className="btn btn-gajar" onClick={() => go("arcade")}>Play the recipe</button>
             <button className="btn btn-ghost" onClick={() => go("cook")}>Start cooking</button>
           </div>
         ) : (
           <div className="flex flex-wrap items-start gap-4">
-            <ActionButton className="btn btn-gajar" {...btn("publish")} pendingLabel="Publishing..." disabled={!gate.ok || !isKeeper} onClick={() => void act("publish", publish)}>Publish quest</ActionButton>
+            <ActionButton className="btn btn-gajar" {...btn("publish")} pendingLabel="Publishing..." disabled={!gate.ok || !isKeeper} onClick={() => void act("publish", publish)}>Publish for the family</ActionButton>
             <div className="min-w-0 flex-1 text-sm">
-              {gate.ok ? <p className="text-pudina">Everything has evidence and no amount is still waiting for a first answer from Dadi.</p> : (
-                <>
-                  <p className="font-semibold">Cannot publish yet:</p>
-                  <ul className="m-0 mt-1 list-disc pl-5 text-kadhai-soft">
-                    {gate.reasons.slice(0, 4).map((r) => <li key={r}>{r}</li>)}
-                    {gate.reasons.length > 4 ? <li>and {gate.reasons.length - 4} more</li> : null}
-                  </ul>
-                </>
+              {gate.ok ? <p style={{ color: "#256849" }}>Everything is checked. You can publish.</p> : (
+                <details>
+                  <summary className="cursor-pointer font-semibold">{gate.reasons.length} thing{gate.reasons.length === 1 ? "" : "s"} left before you can publish</summary>
+                  <ul className="m-0 mt-1 max-h-40 list-disc overflow-auto pl-5 text-kadhai-soft">{gate.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
+                </details>
               )}
             </div>
           </div>
         )}
       </section>
-      </div>
     </div>
     </ActionContext.Provider>
   );
 }
 
-/** One vessel for one amount. A dashed line is an AI estimate; a solid brass line is Dadi's word. */
-function GlyphFor({ a, rung, dashed = false }: { a: { ladder: { unit: string; value: number }[] }; rung: { unit: string; value: number; label: string }; dashed?: boolean }) {
-  const top = Math.max(...a.ladder.filter((r) => r.unit === rung.unit).map((r) => r.value), rung.value, 1);
-  return <VesselGlyph vessel={vesselFor(rung.unit)} fill={rung.value / top} dashed={dashed} size={56} title={`${rung.label}${dashed ? ", AI estimate" : ", Dadi's measure"}`} />;
-}
-
-/** How often Dadi agreed with the AI so far. Only her taps count. */
-function Agreement() {
-  const s = useSandbox();
-  const g = agreement(s.quest);
-  if (!g.estimated) return null;
-  return (
-    <p role="status" className="card mt-4 max-w-[64ch] px-4 py-3">
-      <strong>AI vs Dadi:</strong> {g.estimated} amounts estimated, {g.verified} checked by Dadi.{" "}
-      {g.rate === null ? "Nothing to compare yet." : <>She agreed with <strong>{g.confirmed}</strong> and changed <strong>{g.corrected}</strong>, so the AI matched her <strong>{g.rate}%</strong> of the time on this recipe.</>}
-    </p>
-  );
-}
-
-type Act = (key: string, fn: () => Promise<{ ok: boolean; error?: string }>) => Promise<void | undefined>;
-
-function LevelRow({ L, locked, scripted, visualSource, act, pending, busy }: { L: Level; locked: boolean; scripted: boolean; visualSource: "nova" | "template" | "manual"; act: Act; pending: string | null; busy: boolean }) {
+function StepCard({ L, amounts, isKeeper, published, say }: { L: Level; amounts: Andaaz[]; isKeeper: boolean; published: boolean; say: Say }) {
+  const { act, btn, busy } = useDo(say);
+  const calm = useReducedMotion();
   const [edit, setEdit] = useState(false);
   const [title, setTitle] = useState(L.title);
   const [text, setText] = useState(L.instruction);
-  const st = STATUS[L.status];
+  const rejected = L.status === "rejected";
+  const canEdit = isKeeper && !published;
   return (
-    <li className="card grid gap-5 p-5 md:grid-cols-[3.5rem_1fr_1fr]" style={{ opacity: L.status === "rejected" ? 0.55 : 1 }}>
-      <div className="grid h-12 w-12 place-items-center rounded-full border-[3px] border-kadhai font-display text-2xl leading-none text-[#22112f] shadow-[3px_3px_0_0_#22112f]" style={{ background: ["#ffb300", "#ff8fb8", "#7fd6cf", "#a8e08a"][(L.n - 1) % 4] }} aria-hidden="true">{L.n}</div>
-      <div>
-        <div className="flex flex-wrap items-center gap-2">
-          {edit ? (
-            <input aria-label={`Title for step ${L.n}`} className="min-h-11 flex-1 rounded-lg border-2 border-kadhai bg-paper px-2 font-display text-xl" value={title} onChange={(e) => setTitle(e.target.value)} />
-          ) : <h2 className="text-2xl">{L.title}</h2>}
-          <span className="chip" style={{ color: st.color }}>{st.text}</span>
-          {L.timerSec ? <span className="chip text-kadhai-soft">timer {L.timerSec}s from Dadi&rsquo;s step</span> : null}
+    <motion.li initial={calm ? false : { y: 14, opacity: 0 }} whileInView={{ y: 0, opacity: rejected ? 0.55 : 1 }} viewport={{ once: true, margin: "-40px" }}
+      className="overflow-hidden rounded-2xl border-2 border-kadhai bg-paper shadow-[4px_4px_0_0_rgba(30,34,41,.16)]">
+      <div className="grid gap-0 md:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
+        <div className="bg-kohra-deep/40 p-3">
+          <ClipPlayer range={L.clip} label={`Step ${L.n}`} />
         </div>
-        {edit ? (
-          <textarea aria-label={`Instruction for step ${L.n}`} className="mt-2 min-h-24 w-full rounded-lg border-2 border-kadhai bg-paper p-2" value={text} onChange={(e) => setText(e.target.value)} />
-        ) : <p className="mt-1">{L.instruction}</p>}
-        {L.checkpoint ? <p className="mt-2 text-sm"><span className="chip text-pudina">checkpoint</span> &ldquo;{L.checkpoint.text}&rdquo; becomes a {L.checkpoint.label}, never a doneness guarantee.</p> : null}
-        {L.reviewReasons.length > 0 && L.status !== "rejected" && (
-          <ul className="m-0 mt-2 list-disc pl-5 text-sm" style={{ color: "var(--color-halwa)" }}>{L.reviewReasons.map((r) => <li key={r}>{r}</li>)}</ul>
+        <div className="p-5">
+          <div className="flex items-start gap-3">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gajar font-display text-xl text-kohra" aria-hidden="true">{L.n}</span>
+            <div className="min-w-0 flex-1">
+              {edit ? <input aria-label={`Title for step ${L.n}`} className="min-h-11 w-full rounded-lg border-2 border-kadhai bg-paper px-2 font-display text-xl" value={title} onChange={(e) => setTitle(e.target.value)} />
+                : <h2 className="text-2xl leading-tight">{L.title}</h2>}
+              {edit ? <textarea aria-label={`Instruction for step ${L.n}`} className="mt-2 min-h-24 w-full rounded-lg border-2 border-kadhai bg-paper p-2" value={text} onChange={(e) => setText(e.target.value)} />
+                : L.instruction.trim().toLowerCase() !== L.title.trim().toLowerCase() && <p className="mt-1 text-lg">{L.instruction}</p>}
+            </div>
+          </div>
+          {L.quote && (
+            <blockquote className="m-0 mt-3 border-l-4 border-gajar pl-3">
+              <p className="font-hand text-xl leading-snug">&ldquo;{L.quote}&rdquo;</p>
+              <footer className="text-xs text-kadhai-soft">What Dadi said</footer>
+            </blockquote>
+          )}
+          {L.checkpoint && <p className="mt-3 text-sm"><span className="chip" style={{ color: "#256849" }}>look for</span> {L.checkpoint.text}</p>}
+          {L.timerSec ? <p className="mt-1 text-sm text-kadhai-soft">About {Math.max(1, Math.round(L.timerSec / 60))} min, as long as Dadi took.</p> : null}
+          {L.reviewReasons.filter((r) => !/amount needs/i.test(r)).length > 0 && !rejected && <ul className="m-0 mt-2 list-disc pl-5 text-sm" style={{ color: "#a1271d" }}>{L.reviewReasons.filter((r) => !/amount needs/i.test(r)).map((r) => <li key={r}>{r}</li>)}</ul>}
+          {canEdit && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {edit ? (
+                <>
+                  <ActionButton className="btn btn-kadhai !min-h-10" {...btn(`edit:${L.n}`)} pendingLabel="Saving..." onClick={() => void act(`edit:${L.n}`, async () => { const r = await editLevelAs(L.n, { title, instruction: text }); if (r.ok) setEdit(false); return r; })}>Save wording</ActionButton>
+                  <ActionButton className="btn btn-ghost !min-h-10" busy={busy} onClick={() => { setEdit(false); setTitle(L.title); setText(L.instruction); }}>Cancel</ActionButton>
+                </>
+              ) : (
+                <>
+                  <ActionButton className="text-sm underline underline-offset-4" busy={busy} onClick={() => setEdit(true)}>Change the words</ActionButton>
+                  <ActionButton className="text-sm underline underline-offset-4" {...btn(`reject:${L.n}`)} pendingLabel={rejected ? "Bringing it back..." : "Removing..."} onClick={() => void act(`reject:${L.n}`, () => editLevelAs(L.n, { rejected: !rejected }))}>{rejected ? "Bring this step back" : "Not a real step, remove it"}</ActionButton>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+      {amounts.length > 0 && !rejected && (
+        <ul className="m-0 list-none divide-y-2 divide-kohra-deep border-t-2 border-kadhai p-0">
+          {amounts.map((a) => <li key={a.id}><AmountCard a={a} isKeeper={isKeeper} published={published} say={say} inline /></li>)}
+        </ul>
+      )}
+    </motion.li>
+  );
+}
+
+/** One amount: what it looks like, how much it is in real units, and one tap to agree or two arrows to change it. */
+function AmountCard({ a, isKeeper, published, say, inline = false }: { a: Andaaz; isKeeper: boolean; published: boolean; say: Say; inline?: boolean }) {
+  const { act, btn } = useDo(say);
+  const { settings } = useSandbox();
+  const [pick, setPick] = useState<string | null>(null);
+  const am = amountOf(a);
+  const sealed = am?.source === "dadi" ? am.rung : null;
+  const estimated = a.status === "ai_estimated";
+  const ladder = a.ladder;
+  const shownId = sealed ? sealed.id : pick ?? am?.rung.id ?? null;
+  const idx = Math.max(0, ladder.findIndex((r) => r.id === shownId));
+  const rung = shownId ? ladder[idx] : null;
+  const max = Math.max(...ladder.map((r) => r.value));
+  const litres = rung ? toLiters(rung.value, rung.unit, settings) : null;
+  const canChange = isKeeper && !sealed && (!published || estimated);
+  const changed = Boolean(pick) && pick !== a.aiGuess?.rungId;
+  const step = (d: number) => setPick(ladder[Math.max(0, Math.min(ladder.length - 1, (rung ? idx : Math.floor(ladder.length / 2)) + d))].id);
+
+  return (
+    <div className={`${inline ? "px-5 py-4" : "rounded-2xl border-2 border-kadhai bg-paper px-5 py-4"} grid items-center gap-4 sm:grid-cols-[7rem_1fr]`}>
+      <div className="mx-auto w-28 sm:w-full">
+        <Katori level={rung ? rung.value / max : 0.06} tint={tintFor(a.ingredient)} title={rung ? `${rung.label}, shown against the largest choice` : "No amount chosen yet"} />
+      </div>
+      <div className="min-w-0">
+        <p className="text-sm text-kadhai-soft">{a.ingredient ? <><strong className="text-kadhai">{a.ingredient}</strong>. </> : null}Dadi said &ldquo;{a.spokenPhrase}&rdquo;</p>
+        <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <p className="font-display text-4xl leading-none tabular-nums" data-testid="amount">{rung ? rung.label : "Pick an amount"}</p>
+          {litres !== null && <p className="text-base text-kadhai-soft tabular-nums">about {formatVolume(litres)}</p>}
+          {changed ? <span className="chip" style={{ color: "#7a5200" }}>your change, not saved yet</span> : <AmountBadge a={a} />}
+        </div>
+        {sealed && (
+          <div className="mt-2 flex items-center gap-2"><Stamp size={56} /><p className="text-sm text-kadhai-soft">Checked by {nameOf(a.keeperSealed!.sealedBy)}</p></div>
         )}
-        {!locked && (
-          <div className="mt-3 flex flex-wrap gap-2">
-            {edit ? (
-              <>
-                {/* Close the editor only once the server has accepted the words; closing at once showed the old wording until the refresh landed. */}
-                <ActionButton className="btn btn-kadhai !min-h-10" pending={pending === `edit:${L.n}`} busy={busy} pendingLabel="Saving..."
-                  onClick={() => void act(`edit:${L.n}`, async () => { const r = await editLevelAs(L.n, { title, instruction: text }); if (r.ok) setEdit(false); return r; })}>Save wording</ActionButton>
-                <ActionButton className="btn btn-ghost !min-h-10" busy={busy} onClick={() => { setEdit(false); setTitle(L.title); setText(L.instruction); }}>Cancel</ActionButton>
-              </>
-            ) : (
-              <>
-                <ActionButton className="btn btn-ghost !min-h-10" busy={busy} onClick={() => setEdit(true)}>Edit wording</ActionButton>
-                <ActionButton className="btn btn-ghost !min-h-10" pending={pending === `reject:${L.n}`} busy={busy} pendingLabel={L.status === "rejected" ? "Restoring..." : "Rejecting..."}
-                  onClick={() => void act(`reject:${L.n}`, () => editLevelAs(L.n, { rejected: L.status !== "rejected" }))}>
-                  {L.status === "rejected" ? "Restore step" : "Reject step"}
-                </ActionButton>
-              </>
-            )}
+        {!sealed && <details className="mt-1 text-sm text-kadhai-soft"><summary className="cursor-pointer">Why this amount?</summary><EstimateBasis a={a} /></details>}
+
+        {canChange && (
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1 rounded-full border-2 border-kadhai bg-kohra p-1" role="group" aria-label={`Change the amount for ${a.spokenPhrase}`}>
+              <button type="button" className="grid h-11 w-11 place-items-center rounded-full text-2xl font-bold hover:bg-kadhai/10 disabled:opacity-30" onClick={() => step(-1)} disabled={Boolean(rung) && idx === 0} aria-label="Less">{"\u2212"}</button>
+              <span className="min-w-[4.5rem] text-center text-sm font-semibold">{changed ? "your change" : "change it"}</span>
+              <button type="button" className="grid h-11 w-11 place-items-center rounded-full text-2xl font-bold hover:bg-kadhai/10 disabled:opacity-30" onClick={() => step(1)} disabled={Boolean(rung) && idx === ladder.length - 1} aria-label="More">+</button>
+            </div>
+            {changed
+              ? <ActionButton className="btn btn-kadhai" {...btn(`pick:${a.id}`)} pendingLabel="Saving..." onClick={() => void act(`pick:${a.id}`, () => (estimated ? verifyAmount(a.id, pick) : sealDirect(a.id, pick!)))}>Save my amount</ActionButton>
+              : estimated
+                ? <ActionButton className="btn btn-gajar" {...btn(`yes:${a.id}`)} pendingLabel="Saving..." onClick={() => void act(`yes:${a.id}`, () => verifyAmount(a.id, null))}>Looks right</ActionButton>
+                : <ActionButton className="btn btn-kadhai" {...btn(`pick:${a.id}`)} pendingLabel="Saving..." disabled={!pick} onClick={() => void act(`pick:${a.id}`, () => sealDirect(a.id, pick!))}>Save this amount</ActionButton>}
+            {pick && <button type="button" className="btn btn-ghost !min-h-10 !text-sm" onClick={() => setPick(null)}>Undo</button>}
           </div>
         )}
+        {canChange && (
+          <details className="mt-2 text-sm"><summary className="cursor-pointer text-kadhai-soft">The amount I need is not here</summary><AddChoice andaazId={a.id} ladderSize={a.ladder.length} /></details>
+        )}
       </div>
-      <div>
-        <EvidenceMoment L={L} scripted={scripted} visualSource={visualSource} label={`Step ${L.n} clip`} />
-        <blockquote className="ruled m-0 mt-3 -rotate-[0.6deg] rounded-sm border-2 border-kadhai px-3 py-1 shadow-[3px_3px_0_0_#22112f]">
-          <p className="note text-xl">{L.quote}</p>
-          <footer className="text-xs text-kadhai-soft">transcript, original Hindi</footer>
-        </blockquote>
-      </div>
-    </li>
+    </div>
   );
 }

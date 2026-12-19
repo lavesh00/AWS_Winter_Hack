@@ -4,9 +4,11 @@ import { useSyncExternalStore } from "react";
 import type { Quest } from "../data/types";
 import type { Command } from "../engine/room";
 import { liveBase, setLiveState, currentPersona, PERSONAS, type PersonaId, type Result } from "../store/sandbox";
-import { ApiError, NOT_MODIFIED, api, request, setFamily, setTokenProvider } from "./client";
+import { ApiError, NOT_MODIFIED, api, request, setFamily, setRefreshProvider, setTokenProvider } from "./client";
+import { pickLatest } from "../engine/recipes";
+import { clipUrl } from "./clip";
 import { API_URL, DEV_AUTH, FAMILY_OVERRIDE, configProblems } from "./config";
-import { beginSignIn, completeSignIn, getIdToken, signedIn, signOut } from "./auth";
+import { beginSignIn, completeSignIn, forceRefresh, getIdToken, signedIn, signOut } from "./auth";
 import { buildMirror, type BossDto, type LeaderboardDto, type LiveInputs, type MeDto, type MediaDto, type PlaceholderQuestDto, type QuestSummaryDto, type RunDto, type ServerView, type TelemetryDto } from "./mirror";
 
 // ---- connection status --------------------------------------------------------------------------------------------
@@ -29,6 +31,8 @@ setTokenProvider(async () => {
   if (DEV_AUTH) { const p = currentPersona(); return `dev:${PERSONAS[p].sub}:${DEV_GROUP[p]}`; }
   return getIdToken();
 });
+/** The server just made this person an admin (or keeper): the next call must carry a token that already says so. */
+setRefreshProvider(async () => (DEV_AUTH ? false : forceRefresh()));
 
 // ---- the pieces fetched on every refresh -----------------------------------------------------------------------------
 let roomEtag: string | null = null;
@@ -47,7 +51,7 @@ const optional = async <T,>(p: Promise<T>, ok: number[] = [404, 403]): Promise<T
 function pickQuest(list: QuestSummaryDto[]): string | null {
   const saved = sessionStorage.getItem(QUEST_KEY);
   if (saved && list.some((q) => q.questId === saved)) return saved;
-  return (list.find((q) => q.status === "published") ?? list.find((q) => q.status === "needs_review") ?? list[0])?.questId ?? null;
+  return pickLatest(list)?.questId ?? null; // the newest recipe that is ready to play, not whichever the server listed first
 }
 
 async function gather(): Promise<LiveInputs> {
@@ -135,7 +139,9 @@ export function refresh(): Promise<void> {
 let timer: number | undefined;
 function startPolling() {
   window.clearInterval(timer);
-  timer = window.setInterval(() => { if (!document.hidden && status.phase === "ready") void pollRoom(); }, 3000);
+  let tick = 0;
+  // Every 3 s the cheap room check; every 15 s a full refresh, so a role Dadi just changed shows up without a reload.
+  timer = window.setInterval(() => { if (document.hidden || status.phase !== "ready") return; if (++tick % 5 === 0) void refresh(); else void pollRoom(); }, 3000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden && status.phase === "ready") void refresh(); });
 }
 
@@ -190,22 +196,28 @@ export async function chooseFamily(id: string) { setStatus({ busy: true }); try 
 /** Dev sign-in only: act as a different seeded person. The server sees a different token, so every rule applies to them. */
 export async function switchDevUser() { roomEtag = null; lastView = null; photoUrls.clear(); myPhoto.url = null; await refresh(); }
 
-export async function createFamily(name: string, displayName: string): Promise<Result> {
-  return guard(async () => {
-    const r = await api<{ familyId: string; inviteCode: string }>("POST", "/families", { name, displayName }, { family: false });
-    setStatus({ inviteCode: r.inviteCode, notice: "Family created. Sign in again so the app picks up your Admin role." });
+/** One create or join at a time. A second tap while the first is running is ignored, so a family is never made twice. */
+let enrolling = false;
+async function enrol(run: () => Promise<{ familyId: string; inviteCode?: string }>, welcome: string): Promise<Result> {
+  if (enrolling) return { ok: false, error: "One moment, this is already being set up." };
+  enrolling = true; setStatus({ busy: true });
+  try {
+    const r = await run();
+    // The server has changed this person's Cognito group. Fetch a token that carries it, then walk straight into the family.
+    const fresh = await forceRefresh();
+    setStatus({ inviteCode: r.inviteCode, notice: fresh ? welcome : `${welcome} Sign out and back in so the app picks up your role.` });
+    if (fresh) { setStatus({ families: await listFamilies() }); await enterFamily(r.familyId); }
     return { ok: true } as Result;
-  });
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Something went wrong." };
+  } finally { enrolling = false; setStatus({ busy: false }); }
 }
-export async function joinFamily(code: string, displayName: string): Promise<Result> {
-  return guard(async () => {
-    const r = await api<{ familyId: string }>("POST", "/families/join", { code, displayName }, { family: false });
-    setStatus({ notice: "Joined. Sign in again so the app picks up your role." });
-    await listFamilies().then((f) => setStatus({ families: f }));
-    void r;
-    return { ok: true } as Result;
-  });
-}
+
+export const createFamily = (name: string, displayName: string): Promise<Result> =>
+  enrol(() => api<{ familyId: string; inviteCode: string }>("POST", "/families", { name, displayName }, { family: false }), "Family created. You are its admin.");
+
+export const joinFamily = (code: string, displayName: string): Promise<Result> =>
+  enrol(() => api<{ familyId: string }>("POST", "/families/join", { code, displayName }, { family: false }), "Joined.");
 
 export function selectQuest(id: string) { sessionStorage.setItem(QUEST_KEY, id); roomEtag = null; lastView = null; lastRoomCode = null; return refresh(); }
 
@@ -250,16 +262,10 @@ async function ensureRun() {
   try { await api("GET", `/runs/${qid()}`); } catch (e) { if (e instanceof ApiError && e.status === 404) await api("POST", "/runs", { questId: qid() }); else throw e; }
 }
 export const startLevel = (n: number) => guard(async () => { await ensureRun(); await api("POST", `/runs/${qid()}/levels/${n}/start`, {}); return done(); });
-export const completeLevel = (n: number): Promise<Result & { xp?: number }> => guard(async () => {
-  const complete = () => api<{ xpGranted: number }>("POST", `/runs/${qid()}/levels/${n}/complete`, {});
-  // A step without a timer has no "Start" button, so nobody has started a run or the step yet. Start them here, then complete.
-  // The server still decides the time: a timed step started this instant is refused by its own timer rule.
-  const r = await complete().catch(async (e) => {
-    if (!(e instanceof ApiError) || (e.status !== 404 && e.status !== 409)) throw e;
-    await ensureRun();
-    await api("POST", `/runs/${qid()}/levels/${n}/start`, {});
-    return complete();
-  });
+/** A step with no timer has no "Start" button, so finishing it starts the run (and the step) first. A timed step must be started on purpose. */
+export const completeLevel = (n: number, autoStart = false): Promise<Result & { xp?: number }> => guard(async () => {
+  if (autoStart) { await ensureRun(); await api("POST", `/runs/${qid()}/levels/${n}/start`, {}); }
+  const r = await api<{ xpGranted: number }>("POST", `/runs/${qid()}/levels/${n}/complete`, {});
   await refresh();
   return { ok: true, xp: r.xpGranted } as Result & { xp: number };
 });
@@ -270,6 +276,7 @@ export const reviewBoss = (sub: string, stars: number): Promise<Result & { xp?: 
   return { ok: true, xp: r.xpGranted } as Result & { xp: number };
 });
 export const submitBossPhoto = (file: File) => guard(async () => {
+  await ensureRun();
   const r = await api<{ url: string; method: string }>("POST", `/runs/${qid()}/boss/photo`, { name: file.name, mime: file.type, sizeBytes: file.size });
   const put = await fetch(r.url, { method: "PUT", headers: { "content-type": file.type }, body: file });
   if (!put.ok) throw new ApiError(put.status, "UPLOAD_FAILED", "The photo did not upload. Try again.", true);
@@ -292,3 +299,5 @@ export const deleteMedia = (id: string, why: "delete" | "revoke") => guard(async
 /** Server-chosen words for a step, read by Amazon Polly. Throws an ApiError when the voice is off, capped or refused. */
 export const narrationUrl = (n: number, lang: "hi" | "en") => api<{ url: string }>("POST", `/quests/${qid()}/levels/${n}/narration`, { lang });
 export const replayDemo = () => guard(async () => { await api("POST", "/quests/replay-demo", {}); return done(); });
+/** The active recipe's video link. Raw clips are deleted after 7 days, so a missing one is a normal, explainable case. */
+export const clipLink = () => clipUrl(qid());

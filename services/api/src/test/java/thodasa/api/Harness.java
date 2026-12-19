@@ -47,6 +47,7 @@ final class Harness {
     record User(String sub, Set<String> groups) {
         static User of(String sub) { return new User(sub, Set.of("KEEPER", "FAMILY_ADMIN", "LEARNER")); }
         static User bare(String sub) { return new User(sub, Set.of()); }
+        static User with(String sub, String... groups) { return new User(sub, Set.of(groups)); }
     }
 
     static final User DADI = User.of("dadi"), RIYA = User.of("riya"), KABIR = User.of("kabir"), ADMIN = User.of("admin");
@@ -85,7 +86,9 @@ final class Harness {
         return store.get("FAMILY#" + LocalServer.FAMILY, "XP#" + sub).map(m -> ((Number) m.get("xp")).intValue()).orElse(0);
     }
 
-    long auditCount(String command, boolean allowed) {
-        return store.query("FAMILY#" + LocalServer.FAMILY, "AUDIT#").stream().filter(a -> command.equals(a.get("command")) && allowed == (Boolean) a.get("allowed")).count();
+    long auditCount(String command, boolean allowed) { return auditCount(LocalServer.FAMILY, command, allowed); }
+
+    long auditCount(String familyId, String command, boolean allowed) {
+        return store.query("FAMILY#" + familyId, "AUDIT#").stream().filter(a -> command.equals(a.get("command")) && allowed == (Boolean) a.get("allowed")).count();
     }
 }

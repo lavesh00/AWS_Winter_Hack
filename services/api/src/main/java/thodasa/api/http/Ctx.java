@@ -52,17 +52,20 @@ public final class Ctx {
     }
 
     /**
-     * The role is the family membership AND the token's group. A stale token (the group changed after it was issued) is refused
-     * with a message that says to sign in again. Not a member of this family: 404, so nobody learns which families exist.
+     * The role is the family membership record in DynamoDB, and nothing else. That record is written only by this API, so it is
+     * the one source of truth. The Cognito group is kept in step as a mirror for other tools, but it is not consulted here: a
+     * role change takes effect on the person's very next request, with no need to sign out and in again. Not a member of this
+     * family: 404, so nobody learns which families exist.
      */
     public Caller member(Http.Request r, String familyId) {
         Http.Claims c = claims(r);
         Map<String, Object> m = store.get(Store.family(familyId), "MEMBER#" + c.sub()).orElseThrow(() -> new ApiError(404, "family not found"));
         Role role = Role.valueOf((String) m.get("role"));
-        if (role != Role.LEARNER && (c.groups() == null || !c.groups().contains(role.name())))
-            throw new ApiError(403, "STALE_ROLE", "Your sign-in does not carry the " + role + " role yet. Sign out and back in.");
         return new Caller(c.sub(), role, familyId, (String) m.getOrDefault("name", ""));
     }
+
+    /** Admins and Keepers run the family: they see the invite code, and they can change roles and remove people. */
+    public static boolean manages(Caller c) { return c.role() == Role.FAMILY_ADMIN || c.role() == Role.KEEPER; }
 
     /** Family from the X-Family-Id header, for routes that are not under /families/{f}. */
     public Caller memberFromHeader(Http.Request r) {

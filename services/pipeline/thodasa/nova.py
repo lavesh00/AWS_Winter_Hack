@@ -19,7 +19,7 @@ from typing import Callable
 # in the runtime), so a pydantic import here would fail every handler at import time on AWS.
 CATEGORIES = ("prep", "add", "stir", "wait", "serve", "other")
 CONFIDENCE = ("low", "medium", "high")
-HINT_UNITS = ("tsp", "tbsp", "katori", "ml", "pinch", "handful")
+HINT_UNITS = ("tsp", "tbsp", "katori", "ml", "pinch", "handful", "ladle", "cup")
 
 DEFAULT_PROFILE = os.environ.get("BEDROCK_INFERENCE_PROFILE", "global.amazon.nova-2-lite-v1:0")
 MAX_OUTPUT_TOKENS = 1000
@@ -59,6 +59,7 @@ class AmountHint:
     value: float
     unit: str
     confidence: str = "low"
+    how: str | None = None   # what the model saw, in a few words ("three spoonfuls from the steel ladle"); shown as the reason
 
     @classmethod
     def parse(cls, d) -> "AmountHint":
@@ -70,7 +71,7 @@ class AmountHint:
         conf = d.get("confidence") or "low"
         if conf not in CONFIDENCE:
             raise ValidationError("amountHint.confidence must be low, medium or high")
-        return cls(_num(d.get("value"), "amountHint.value", gt=0, hi=1000), unit, conf)
+        return cls(_num(d.get("value"), "amountHint.value", gt=0, hi=1000), unit, conf, _text(d.get("how"), "amountHint.how", 0, 120))
 
 
 @dataclass
@@ -111,13 +112,14 @@ class VisualEvent:
         out = {"action": self.action, "startS": self.startS, "endS": self.endS, "category": self.category, "ingredient": self.ingredient,
                "cue": self.cue, "confidence": self.confidence, "unknownReason": self.unknownReason, "lookFor": self.lookFor,
                "amountHint": None if self.amountHint is None else {"value": self.amountHint.value, "unit": self.amountHint.unit,
-                                                                    "confidence": self.amountHint.confidence}}
+                                                                    "confidence": self.amountHint.confidence, "how": self.amountHint.how}}
         return out
 
 
 @dataclass
 class NovaOutput:
     events: list[VisualEvent] = field(default_factory=list)
+    dish: str | None = None
 
     @classmethod
     def model_validate(cls, d) -> "NovaOutput":
@@ -125,7 +127,7 @@ class NovaOutput:
             raise ValidationError("events must be a list")
         if len(d["events"]) > 40:
             raise ValidationError("at most 40 events")
-        return cls([VisualEvent.parse(e) for e in d["events"]])
+        return cls([VisualEvent.parse(e) for e in d["events"]], _text(d.get("dish"), "dish", 0, 80))
 
 
 _FENCE = re.compile(r"^```(?:json)?\s*|\s*```$", re.M)
@@ -155,14 +157,31 @@ def build_prompt(transcript: dict, cues: list[dict]) -> str:
         + "\n".join(lines)
         + "\n\nPhrases flagged as vague by a rule-based detector:\n" + ("\n".join(flagged) or "(none)")
         + "\n\nList what the hands visibly do, in order. Reply with ONLY a JSON object: "
-          '{"events":[{"action":str,"startS":number,"endS":number,'
+          '{"dish":str|null,"events":[{"action":str,"startS":number,"endS":number,'
           '"category":"prep|add|stir|wait|serve|other","ingredient":str|null,'
           '"cue":str|null,"confidence":"low|medium|high"|null,"unknownReason":str|null,'
-          '"amountHint":{"value":number,"unit":"tsp|tbsp|katori|ml|pinch|handful","confidence":"low|medium|high"}|null,'
+          '"amountHint":{"value":number,"unit":"tsp|tbsp|katori|ml|pinch|handful|ladle|cup","confidence":"low|medium|high","how":str}|null,'
           '"lookFor":str|null}]}.\n'
           "Rules: timestamps are seconds from the start of the clip and are approximate. "
-          "For a step that ADDS an ingredient, estimate how much goes in from the hand, the spoon or bowl and how full it is, "
-          "as amountHint (your best number with a kitchen unit; low confidence when you cannot see well; null when nothing is added). "
+          "dish: the name of the recipe in plain English, for example \"Gajar ka halwa\" (null when you cannot tell). "
+          "action: ONE complete instruction a first-time cook can follow, in English, starting with a verb, naming the ingredient and the "
+          "vessel or tool when you can see it, for example \"Pour ghee into the kadhai\", \"Add the grated carrots\", "
+          "\"Stir on a low flame until the carrots change colour\", \"Turn off the gas\". Never a single word like \"add\" or \"stir\". "
+          "Make one event for each separate thing the hands do: one event per ingredient added (never two ingredients in one event), and "
+          "separate events for stirring, waiting, turning the flame off and serving. "
+          "ingredient: the name of what is being added in this event, null for steps that add nothing (stirring, waiting, serving). "
+          "category add means an ingredient goes into the pan or bowl. Stirring, chopping, grating and waiting are never add. "
+          "For a step that ADDS an ingredient, estimate the TOTAL that goes into the pan during that step as amountHint: your best "
+          "number with a kitchen unit, low confidence when you cannot see well, null when nothing is added. Never give an amountHint "
+          "for a step that adds nothing. Measure against things you can see. Size guide: 1 tablespoon = 15 ml; a steel ladle or "
+          "serving spoon holds about 3 tablespoons (45 ml); a katori (small steel bowl) holds about 150 ml; a cup is 240 ml; a "
+          "large kadhai or pan is about 30 cm wide and holds about 3 litres. If the cook pours or spoons several times, COUNT them "
+          "and give the sum, not the size of one scoop. When she uses a ladle or serving spoon, use unit ladle and the NUMBER OF SCOOPS "
+          "(value 3, unit ladle for three scoops); the app turns that into millilitres, so do not convert it yourself. For bulky food (grated carrots, milk, flour, water, vegetables) say how many "
+          "katori or ml, judged against how full the pan or bowl gets, for example a pan two thirds full of grated carrot is about "
+          "1 litre, which is about 7 katori. Use tsp or pinch for spices, tbsp for ghee, oil and sugar, handful for nuts. Do not "
+          "under-estimate: a heap is much more than it looks. In how, write what you saw in under 15 words, for example "
+          "\"three ladle pours of ghee\". "
           "lookFor: what the food visibly looks like at the END of this step (colour, texture, how much it has reduced), in plain words, "
           "only when you can see it; this is what a first-time cook should compare against. "
           "Never state a temperature, a cook time or a safety claim, and never say food is safe or done. "
@@ -181,7 +200,7 @@ def analyse(invoke: Callable[[str], str], transcript: dict, cues: list[dict],
         try:
             raw = invoke(ask)
             parsed = parse_model_json(raw, duration_s)
-            return {"source": "nova", "attempts": attempt, "events": [e.model_dump() for e in parsed.events]}
+            return {"source": "nova", "attempts": attempt, "events": [e.model_dump() for e in parsed.events], "dish": parsed.dish}
         except (ValueError, json.JSONDecodeError) as exc:  # noqa: PERF203
             error = str(exc).splitlines()[0][:200]
         except Exception as exc:  # throttling, timeouts: no point retrying the prompt
@@ -191,10 +210,60 @@ def analyse(invoke: Callable[[str], str], transcript: dict, cues: list[dict],
             "events": template_events(transcript, cues)}
 
 
+def screen_events(events: list[dict], blocked: Callable[[str], bool]) -> tuple[list[dict], int]:
+    """Run the words the model wrote (action, lookFor and the "how" behind an amount) through a safety check before anything is built from them.
+
+    blocked(text) -> True when the check refuses the text. A refused action becomes the plain label of its category and a
+    refused lookFor is dropped, so a step is never lost and nothing the check refused reaches the family. If the check cannot
+    run, the caller treats it as refusing everything (fail closed). Returns (events, how many fields were replaced).
+    """
+    out, replaced = [], 0
+    for ev in events:
+        ev = dict(ev)
+        if ev.get("action") and blocked(ev["action"]):
+            ev["action"] = ev.get("category", "other"); replaced += 1   # a bare label: the builder turns it into "Add the <ingredient>"
+        if ev.get("lookFor") and blocked(ev["lookFor"]):
+            ev["lookFor"] = None; replaced += 1
+        hint = ev.get("amountHint")
+        if isinstance(hint, dict) and hint.get("how") and blocked(hint["how"]):
+            ev["amountHint"] = {**hint, "how": None}; replaced += 1   # the number stays: it is checked in code, only the model's words are refused
+        out.append(ev)
+    return out, replaced
+
+
+SENTENCE_END = ("।", ".", "!", "?", "॥", "|")
+MERGE_GAP_S = 1.5      # a longer silence is a real pause between two steps
+MERGE_MAX_CHARS = 160  # the action text limit
+MERGE_MAX_S = 25.0     # a step this long is already long
+
+
+def _is_fragment(text: str) -> bool:
+    """A segment that stops mid-sentence: no closing mark. A short finished instruction ('घी डालो।') is a whole step."""
+    return not text.strip().endswith(SENTENCE_END)
+
+
+def merge_fragments(segments: list[dict]) -> list[dict]:
+    """Transcribe breaks segments at pauses, not at sentences, so one sentence can arrive as two ('...15 से' then 'ज़्यादा
+    चलाओ'). Join a fragment to the next segment when the pause is short and the result is still one readable step."""
+    if not any(s["text"].strip().endswith(SENTENCE_END) for s in segments):
+        return [dict(s) for s in segments]  # no punctuation at all: "fragment" would mean everything, so change nothing
+    out: list[dict] = []
+    for seg in segments:
+        prev = out[-1] if out else None
+        if (prev is not None and _is_fragment(prev["text"])
+                and (seg["startMs"] - prev["endMs"]) / 1000 <= MERGE_GAP_S
+                and len(prev["text"]) + 1 + len(seg["text"]) <= MERGE_MAX_CHARS
+                and (seg["endMs"] - prev["startMs"]) / 1000 <= MERGE_MAX_S):
+            out[-1] = {**prev, "text": prev["text"].rstrip() + " " + seg["text"].lstrip(), "endMs": seg["endMs"]}
+        else:
+            out.append(dict(seg))
+    return out
+
+
 def template_events(transcript: dict, cues: list[dict]) -> list[dict]:
-    """Labelled fallback: one event per transcript segment, no visual claims."""
+    """Labelled fallback: one event per sentence (fragments joined), no visual claims."""
     events = []
-    for seg in transcript.get("segments", []):
+    for seg in merge_fragments(transcript.get("segments", [])):
         events.append({
             "action": seg["text"][:160], "startS": seg["startMs"] / 1000, "endS": seg["endMs"] / 1000,
             "category": "other", "ingredient": None, "cue": None, "confidence": None,

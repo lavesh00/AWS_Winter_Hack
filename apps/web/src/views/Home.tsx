@@ -10,9 +10,12 @@ import { VesselGlyph, vesselFor } from "../components/ui/VesselGlyph";
 import { FrameArt } from "../components/film/FrameArt";
 import type { FilmRow } from "../components/film/types";
 import { amountOf } from "../engine/quest";
+import { TryPour } from "../components/TryPour";
 import { go } from "../lib/router";
 import { LIVE } from "../live/config";
+import { useStatus } from "../live/store";
 import { useSandbox } from "../store/sandbox";
+import { Dashboard } from "./Dashboard";
 
 const Film = lazy(() => import("../components/film/Film"));
 
@@ -24,11 +27,13 @@ const SAMPLE = [
   { label: "4 tbsp", level: 1 },
 ];
 
-export function Home() {
+/** The front page: the story for visitors and the judge sandbox. `onSignIn` is set when it is shown before sign-in. */
+export function Landing({ onSignIn }: { onSignIn?: () => void } = {}) {
   const s = useSandbox();
   const calm = useReducedMotion();
   const hero = useRef<HTMLElement>(null);
   const katoris = useRef<HTMLDivElement>(null);
+  const more = () => (onSignIn ? onSignIn() : go("arcade"));
   const poured = useInView(katoris, { once: true, margin: "-15% 0px" });
 
   const { scrollYProgress: heroP } = useScroll({ target: hero, offset: ["start start", "end start"] });
@@ -59,10 +64,6 @@ export function Home() {
 
         <motion.div style={calm ? undefined : { y: textY }} className="relative mx-auto grid min-h-[min(48rem,calc(100svh-7rem))] max-w-6xl items-center px-4 pb-20 pt-[22rem] lg:pb-24 lg:pt-16">
           <div className="max-w-[44rem]">
-            <motion.p className="mono mb-3 inline-flex items-center gap-2 rounded-full border-2 border-cream/40 bg-night/60 px-3.5 py-1 text-xs tracking-wide backdrop-blur"
-              initial={calm ? false : { opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}>
-              <span className="h-2 w-2 rounded-full bg-gajar" aria-hidden="true" /> A GRANDMOTHER&rsquo;S RECIPE, AS A GAME
-            </motion.p>
             <h1 aria-label="Thoda Sa. Dadi says thoda sa." className="relative">
               <span aria-hidden="true" className="deva neon neon-flicker block text-[clamp(4.6rem,15vw,11rem)] leading-[1.12]" lang="hi">थोड़ा सा</span>
               <span aria-hidden="true" className="aside neon-pink relative -mt-[0.2em] ml-[4%] inline-block w-fit -rotate-3 text-[clamp(2.6rem,7.5vw,5.6rem)] leading-none">
@@ -71,14 +72,16 @@ export function Home() {
             </h1>
             <p className="mt-5 max-w-[34ch] font-display text-[clamp(1.4rem,2.6vw,1.9rem)] leading-tight text-ghee">Dadi says thoda sa. Can you learn what she means?</p>
             <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
-              <Magnetic><SparkButton className="btn-gajar !min-h-14 !px-8 !text-lg" onClick={() => go("upload")}>Video daalo</SparkButton></Magnetic>
-              <a href="#/arcade" className="aside inline-flex min-h-11 items-center text-xl text-cream underline decoration-ghee decoration-2 underline-offset-[6px] hover:text-ghee">Pehle sample dekho</a>
+              <Magnetic><SparkButton className="btn-gajar !min-h-14 !px-8 !text-lg" onClick={more}>{onSignIn ? "Sign in to your family" : "Play the sample recipe"}</SparkButton></Magnetic>
+              <a href="#try" className="aside inline-flex min-h-11 items-center text-xl text-cream underline decoration-ghee decoration-2 underline-offset-[6px] hover:text-ghee">Try one pour</a>
+              <a href="#/forge" className="aside inline-flex min-h-11 items-center text-xl text-cream underline decoration-ghee decoration-2 underline-offset-[6px] hover:text-ghee">See how it was made</a>
             </div>
             <p className="mt-6 max-w-[52ch] text-lg text-cream/90">
               Dadi never measured. Film her once and the app listens to her words, watches her hands, estimates every &ldquo;thoda sa&rdquo;,
               writes the recipe and turns it into a game. Then you learn her amounts by pouring them.
             </p>
-            <p className="mono mt-4 max-w-[56ch] text-xs text-cream/70">{LIVE ? "SIGNED IN · clips go to your family's private storage and are erased after 7 days · every amount says whose it is" : "JUDGE DEMO · no sign-up, nothing is uploaded anywhere · everything is labelled sample or live"}</p>
+            <p className="mono mt-4 max-w-[56ch] text-xs text-cream/70">{onSignIn ? "Private to the family. You sign in on the Amazon Cognito page. Clips are erased after 7 days, and every amount says whose it is." : LIVE ? "Signed in. Clips go to your family's private storage and are erased after 7 days, and every amount says whose it is." : "Judge demo: no sign-up, nothing is uploaded anywhere, and everything is labelled sample or live."}</p>
+            {onSignIn && <p className="mt-3 max-w-[52ch] text-sm text-cream/85">Judging this entry? Sign in with the judge login from the submission, open <strong>Add video</strong> and press <strong>Run the demo video</strong>: the real AWS pipeline runs on the team&rsquo;s test clip. Or <a className="font-semibold text-ghee underline" href="/judge/">open the sandbox</a>, with no sign-up and nothing run on AWS.</p>}
             <div className="ruled mt-7 max-w-[21rem] -rotate-[1.6deg] rounded-sm border-2 border-kadhai px-5 py-3 text-kadhai shadow-[6px_6px_0_0_rgba(0,0,0,.4)]">
               <p className="note text-[1.55rem] leading-[34px]"><Typewriter text="बस थोड़ा सा घी डालो, चलाती रहो..." delay={0.6} /></p>
               <p className="mono text-right text-xs text-kadhai-soft">Dadi, gajar ka halwa, 0:00</p>
@@ -104,7 +107,7 @@ export function Home() {
             <p className="note text-xl text-halwa">Try it before you upload anything</p>
             <h2 className="mt-1 text-[clamp(2rem,4.6vw,3.2rem)]">Four katoris. <span className="aside text-mitti">One is hers.</span></h2>
             <p className="mt-3 max-w-[40ch] text-lg text-kadhai-soft">Same word, four very different amounts. The arcade teaches your eye which one Dadi means.</p>
-            <div className="mt-5"><SparkButton className="btn-gajar" onClick={() => go("arcade")}>Daal ke dekho</SparkButton></div>
+            <div className="mt-5"><SparkButton className="btn-gajar" onClick={more}>{onSignIn ? "Sign in to play" : "Play the recipe"}</SparkButton></div>
           </div>
           <div aria-label="Four katoris filled to different levels" className="relative">
             <div ref={katoris} className="grid grid-cols-4 items-end gap-2 sm:gap-5">
@@ -126,6 +129,10 @@ export function Home() {
             </motion.p>
           </div>
         </div>
+      </section>
+
+      <section id="try" className="mx-auto max-w-5xl scroll-mt-6 px-4 py-14">
+        <TryPour onMore={more} />
       </section>
 
       <div className="marquee border-b-[3px] border-kadhai bg-kadhai py-3 text-kohra" role="img" aria-label={`Ways a grandmother says a little: ${THODA_SA.join(", ")}`}>
@@ -157,8 +164,8 @@ export function Home() {
           <motion.h2 className="text-[clamp(2.8rem,9vw,6.5rem)] leading-[0.98]" {...rise(0)}>Ab Dadi ki <span className="aside text-ghee">baari.</span></motion.h2>
           <p className="mx-auto mt-4 max-w-[40ch] text-lg">One video of her cooking is all it takes. She only has to check.</p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
-            <SparkButton className="btn-gajar !min-h-14 !px-8 !text-lg" onClick={() => go("upload")}>Video daalo</SparkButton>
-            <a href="#/arcade" className="aside inline-flex min-h-11 items-center text-xl underline decoration-ghee decoration-2 underline-offset-[6px]">Pehle sample dekho</a>
+            <SparkButton className="btn-gajar !min-h-14 !px-8 !text-lg" onClick={more}>{onSignIn ? "Sign in to your family" : "Play the sample recipe"}</SparkButton>
+            <a href="#/forge" className="aside inline-flex min-h-11 items-center text-xl underline decoration-ghee decoration-2 underline-offset-[6px]">See how it was made</a>
           </div>
         </div>
       </section>
@@ -171,11 +178,18 @@ function FilmStatic({ rows, title }: { rows: FilmRow[]; title: string }) {
   const show = rows.slice(0, 5);
   return (
     <section aria-label="How it works">
-      <div className="night-sky px-4 py-14 text-cream"><div className="mx-auto max-w-5xl"><p className="mono text-sm text-cream/75">CHAPTER 1</p><h2 className="mt-2 text-[clamp(2.4rem,7vw,5rem)]">Dadi ne kabhi <span className="aside text-ghee">likha</span> nahi.</h2><p className="note mt-3 text-2xl text-ghee">&ldquo;bas thoda sa ghee, thoda sa chalo...&rdquo;</p></div></div>
-      <div className="bg-[#c4175f] px-4 py-14 text-cream"><div className="mx-auto grid max-w-5xl items-center gap-6 md:grid-cols-2"><div><p className="mono text-sm">CHAPTER 2</p><h2 className="mt-2 text-[clamp(2.4rem,7vw,5rem)]">Bas ek <span className="aside text-ghee">video.</span></h2><p className="mt-3 text-lg">Someone films her hands. The app listens, watches the pinch, and circles every vague amount.</p></div><div className="mx-auto w-[min(70vw,20rem)] rounded border-[3px] border-kadhai bg-paper p-2 text-kadhai"><FrameArt className="block w-full" /><p className="mono text-center text-[0.65rem]">PLACEHOLDER · hand-drawn stand-in, real footage pending</p></div></div></div>
-      <div className="bg-[#0b6f7a] px-4 py-14 text-cream"><div className="mx-auto max-w-3xl"><p className="mono text-sm">CHAPTER 3</p><h2 className="mt-2 text-[clamp(2.2rem,6vw,4rem)]">{title}, <span className="aside text-ghee">saaf-saaf.</span></h2>
+      <div className="night-sky px-4 py-14 text-cream"><div className="mx-auto max-w-5xl"><h2 className="mt-2 text-[clamp(2.4rem,7vw,5rem)]">Dadi ne kabhi <span className="aside text-ghee">likha</span> nahi.</h2><p className="note mt-3 text-2xl text-ghee">&ldquo;bas thoda sa ghee, thoda sa chalo...&rdquo;</p></div></div>
+      <div className="bg-[#c4175f] px-4 py-14 text-cream"><div className="mx-auto grid max-w-5xl items-center gap-6 md:grid-cols-2"><div><h2 className="mt-2 text-[clamp(2.4rem,7vw,5rem)]">Bas ek <span className="aside text-ghee">video.</span></h2><p className="mt-3 text-lg">Someone films her hands. The app listens, watches the pinch, and circles every vague amount.</p></div><div className="mx-auto w-[min(70vw,20rem)] rounded border-[3px] border-kadhai bg-paper p-2 text-kadhai"><FrameArt className="block w-full" /><p className="mono text-center text-[0.65rem]">PLACEHOLDER · hand-drawn stand-in, real footage pending</p></div></div></div>
+      <div className="bg-[#0b6f7a] px-4 py-14 text-cream"><div className="mx-auto max-w-3xl"><h2 className="mt-2 text-[clamp(2.2rem,6vw,4rem)]">{title}, <span className="aside text-ghee">saaf-saaf.</span></h2>
         <ul className="card mt-4 list-none px-4 py-2 text-kadhai">{show.map((r) => (<li key={r.id} className="flex items-center gap-3 border-b border-dashed border-steel-deep/50 py-1 last:border-0"><VesselGlyph vessel={r.vessel} fill={r.fill} dashed={r.approx} size={38} /><span className="flex-1 font-semibold">{r.ingredient}</span><span className="mono text-sm">{r.approx ? "~" : ""}{r.label}</span></li>))}</ul></div></div>
-      <div className="bg-[#ff9f1c] px-4 py-14 text-kadhai"><div className="mx-auto max-w-3xl text-center"><p className="mono text-sm">CHAPTER 4</p><h2 className="mt-2 text-[clamp(2.4rem,7vw,5rem)]">Ab khud <span className="aside text-mitti">daalo.</span></h2><button className="btn btn-gajar mt-6" onClick={() => go("arcade")}>Daal ke dekho</button></div></div>
+      <div className="bg-[#ff9f1c] px-4 py-14 text-kadhai"><div className="mx-auto max-w-3xl text-center"><h2 className="mt-2 text-[clamp(2.4rem,7vw,5rem)]">Ab khud <span className="aside text-mitti">daalo.</span></h2><button className="btn btn-gajar mt-6" onClick={() => go("arcade")}>Play the sample recipe</button></div></div>
     </section>
   );
+}
+
+/** The front door: the story for visitors and the judge sandbox, a personal "what next" page for someone signed in to a family. */
+export function Home() {
+  const st = useStatus();
+  const signedInToFamily = LIVE && st.phase === "ready";
+  return signedInToFamily ? <Dashboard /> : <Landing />;
 }

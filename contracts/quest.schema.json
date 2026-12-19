@@ -109,7 +109,7 @@
           "properties": {"rungId": {"type": "string"}, "sealedBy": {"type": "string"}, "sealedAt": {"type": "string"},
                          "via": {"enum": ["sealed", "confirmed_ai", "corrected_ai"], "description": "How Dadi arrived at it."}}
         },
-        "origin": {"enum": ["lexicon", "suggested", "keeper_added"], "description": "How this amount got on the list."},
+        "origin": {"enum": ["lexicon", "suggested", "keeper_added", "video"], "description": "How this amount got on the list. video: the step adds an ingredient and the video showed how much, though Dadi said nothing vague about it."},
         "status": {"enum": ["needs_seal", "ai_estimated", "sealed", "rejected"]},
         "levelN": {"type": "integer"}
       }

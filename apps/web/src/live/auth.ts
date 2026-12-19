@@ -91,6 +91,21 @@ export async function getIdToken(): Promise<string | null> {
   } catch { sessionStorage.removeItem(TOKENS); return null; }
 }
 
+/**
+ * Swap the ID token for a new one right now, even if the old one has not expired. The server may have changed this person's
+ * Cognito group (creating or joining a family does), and the group is read from the token, so only a fresh token carries it.
+ * Returns false when there is no refresh token or Cognito refuses; the caller then falls back to "sign in again".
+ */
+export async function forceRefresh(): Promise<boolean> {
+  const t = stored();
+  if (!t?.refresh) return false;
+  try {
+    const r = await tokenCall({ grant_type: "refresh_token", client_id: COGNITO.clientId, refresh_token: t.refresh });
+    save(toTokens(r, t.refresh));
+    return true;
+  } catch { return false; }
+}
+
 export const signedIn = () => stored() !== null;
 
 export function signOut(): void {

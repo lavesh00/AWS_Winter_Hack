@@ -100,7 +100,8 @@
           "questId.$": "States.Format('q-{}', $.v.media.videoId)",
           "questUri.$": "States.Format('s3://${ProcessedBucket}/quests/{}.json', $.v.media.videoId)",
           "durationS.$": "$.v.media.durationS", "title.$": "$.v.media.videoId",
-          "mediaUri.$": "$.v.media.uri", "sizeBytes.$": "$.v.media.sizeBytes", "enableAi": true
+          "mediaUri.$": "$.v.media.uri", "sizeBytes.$": "$.v.media.sizeBytes", "enableAi": true,
+          "familyId.$": "$.v.media.familyId"
         }
       },
       "ResultSelector": { "forge.$": "$.Payload" }, "ResultPath": "$.forged",
@@ -116,6 +117,7 @@
           "PK": { "S.$": "States.Format('FAMILY#{}', $.v.media.familyId)" }, "SK": { "S.$": "States.Format('QUEST#q-{}', $.v.media.videoId)" },
           "familyId": { "S.$": "$.v.media.familyId" }, "status": { "S.$": "$.forged.forge.status" },
           "visualSource": { "S.$": "$.forged.forge.visualSource" }, "questUri": { "S.$": "$.forged.forge.questUri" },
+          "title": { "S.$": "$.forged.forge.title" },
           "sourceType": { "S": "LIVE_UPLOAD" }, "schemaVersion": { "N": "1" }, "revision": { "N": "1" }, "v": { "N": "1" },
           "executionArn": { "S.$": "$$.Execution.Id" }
         }

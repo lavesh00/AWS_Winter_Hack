@@ -1,5 +1,6 @@
 // TypeScript mirror of the publish gate in services/pipeline/thodasa/quest_builder.py.
 // The pipeline is the source of truth; engine.test.ts runs this against the real generated quest.
+import { measurable } from "./measurable";
 import type { Andaaz, Candidate, LadderKind, Quest, Rung } from "../data/types";
 import ladders from "../../../../contracts/ladders.json";
 
@@ -157,6 +158,7 @@ export function dismissCandidate(q: Quest, candidateId: string): Quest {
 export function addManualAmount(q: Quest, phrase: string, levelN: number, kind: LadderKind, ingredient: string | null = null): Quest {
   const lvl = q.levels.find((L) => L.n === levelN);
   if (!lvl) throw new Error("no such step");
+  if (!measurable(lvl)) throw new Error("That step only stirs, waits, prepares or serves, so it has no amount. Amounts belong to steps that add an ingredient.");
   const { quest } = withNewAmount(q, { phrase, levelN, kind, ingredient, quote: lvl.quote, audioRange: lvl.audioRange ?? lvl.visualRange!, origin: "keeper_added" });
   return recount(quest);
 }

@@ -26,7 +26,7 @@ export const addAmountByHand = (p: string, n: number, k: LadderKind, ing: string
 export const publish = (): Promise<Result> => (LIVE ? L.publish() : sync(S.publish()));
 export const startLevel = (n: number): Promise<Result> => (LIVE ? L.startLevel(n) : sync((S.startLevel(n), { ok: true } as Result)));
 /** In the sandbox the screen measures the time itself; live, the server measured it from when the step started, so the number is ignored. */
-export const completeLevel = (n: number, elapsedSec: number): Promise<Xp> => (LIVE ? L.completeLevel(n) : sync(S.completeLevel(n, elapsedSec)));
+export const completeLevel = (n: number, elapsedSec: number, autoStart = false): Promise<Xp> => (LIVE ? L.completeLevel(n, autoStart) : sync(S.completeLevel(n, elapsedSec)));
 export const reviewBoss = (sub: string, stars: number): Promise<Xp> => (LIVE ? L.reviewBoss(sub, stars) : sync(S.reviewBoss(sub, stars)));
 export const submitBossPhoto = (f: File): Promise<Result> => (LIVE ? L.submitBossPhoto(f) : sync(S.submitBossPhoto(f)));
 export const bossPhotoUrl = (sub: string): string | null => (LIVE ? L.bossPhotoUrl(sub) : S.bossPhotoUrl(sub));
@@ -36,3 +36,5 @@ export const deleteMedia = (id: string, why: "delete" | "revoke"): Promise<Resul
 export const createRoom = (): Promise<Result> => L.createRoom();
 export const narrationUrl = (n: number, lang: "hi" | "en"): Promise<{ url: string }> => L.narrationUrl(n, lang);
 export const replayDemo = (): Promise<Result> => L.replayDemo();
+/** A private link to the family's own video (live only; the sandbox has no footage). Rejects with a sentence when the clip is gone. */
+export const clipUrl = (): Promise<string> => (LIVE ? L.clipLink() : Promise.reject(new Error("The sample recipe has no footage.")));

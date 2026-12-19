@@ -65,6 +65,22 @@ class ApiMediaTest {
         assertTrue(play.get("url").asText().contains(key));
     }
 
+    @Test void theRecipeListSaysWhenEachClipWasAddedSoRecipesAreToldApartByTimeNotByAnId() {
+        Harness h = new Harness();
+        JsonNode p = h.ok(presign(h, DADI, ConsentBody.ok(), "list-key-1"));
+        String qid = p.get("questId").asText();
+        h.uploads.objects.put(p.get("key").asText(), 5_000_000L);
+        assertEquals(202, h.call(DADI, "POST", "/quests/" + qid + "/complete", null).status());
+        // what the state machine's Persist step writes when the pipeline finishes: the quest record, carrying its own title
+        h.store.transact(java.util.List.of(thodasa.api.store.Store.put(thodasa.api.store.Store.family(thodasa.api.local.LocalServer.FAMILY), "QUEST#" + qid,
+            thodasa.api.http.Ctx.attrs("title", "Kheer", "status", "needs_review"))));
+        JsonNode mine = null;
+        for (JsonNode q : h.ok(h.call(RIYA, "GET", "/quests", null)).get("quests")) if (qid.equals(q.get("questId").asText())) mine = q;
+        assertNotNull(mine, "a finished recipe is in the list");
+        assertEquals("Kheer", mine.get("title").asText(), "named by the title the pipeline stored, not by its id");
+        assertEquals(h.now.get().toString(), mine.get("addedAt").asText(), "and stamped with when its clip was added");
+    }
+
     @Test void theSameIdempotencyKeyIsTheSameClip() {
         Harness h = new Harness();
         JsonNode a = h.ok(presign(h, DADI, ConsentBody.ok(), "same-key-1"));
@@ -119,6 +135,14 @@ class ApiMediaTest {
         assertFalse(h.uploads.exists(key));
         assertTrue(h.store.get("FAMILY#demo", "QUEST#" + qid).isEmpty());
         assertEquals(404, h.call(DADI, "DELETE", "/quests/" + qid, null).status());
+    }
+
+    @Test void theDemoRunsOnlyAFewTimesADayBecauseEachRunCostsMoney() {
+        Harness h = new Harness();
+        for (int i = 0; i < 3; i++) { h.ok(h.call(DADI, "POST", "/quests/replay-demo", null)); h.advance(60); }
+        assertEquals(429, h.call(DADI, "POST", "/quests/replay-demo", null).status());
+        h.advance(24 * 3600);
+        h.ok(h.call(DADI, "POST", "/quests/replay-demo", null));   // a day later it works again
     }
 
     @Test void replayDemoNeedsTheBundledClip() {

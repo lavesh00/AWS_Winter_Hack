@@ -22,6 +22,9 @@ final class FamilyRoutes {
         rt.add("GET", "/families/{f}/me", (r, p) -> me(c, r, p.get(0)));
         rt.add("GET", "/families/{f}/members", (r, p) -> members(c, r, p.get(0)));
         rt.add("PUT", "/families/{f}/members/{sub}", (r, p) -> setRole(c, r, p.get(0), p.get(1)));
+        rt.add("DELETE", "/families/{f}/members/{sub}", (r, p) -> removeMember(c, r, p.get(0), p.get(1)));
+        rt.add("GET", "/families/{f}/invite", (r, p) -> invite(c, r, p.get(0)));
+        rt.add("POST", "/families/{f}/invite/rotate", (r, p) -> rotateInvite(c, r, p.get(0)));
         rt.add("GET", "/families/{f}/settings", (r, p) -> Router.ok(settings(c, c.member(r, p.get(0)))));
         rt.add("PUT", "/families/{f}/settings", (r, p) -> putSettings(c, r, p.get(0)));
         rt.add("GET", "/families/{f}/leaderboard", (r, p) -> leaderboard(c, r, p.get(0)));
@@ -65,7 +68,7 @@ final class FamilyRoutes {
         w.add(Store.put("USER#" + who.sub(), "FAMILY#" + familyId, Ctx.attrs("familyId", familyId, "role", "FAMILY_ADMIN", "name", name)));
         c.commit(w);
         c.directory.setRole(who.sub(), null, "FAMILY_ADMIN");
-        return Router.created(Map.of("familyId", familyId, "inviteCode", invite, "role", "FAMILY_ADMIN", "signInAgain", true));
+        return Router.created(Map.of("familyId", familyId, "inviteCode", invite, "role", "FAMILY_ADMIN", "signInAgain", false));
     }
 
     private static Http.Response join(Ctx c, Http.Request r) {
@@ -102,31 +105,101 @@ final class FamilyRoutes {
             "rank", rank.name(), "nextRank", rank.nextName(), "nextRankAt", rank.nextAt()));
     }
 
+    /**
+     * Everyone in the family can see who is in it, with their role. Admins and Keepers also get each person's id, when they joined
+     * and their XP, because they manage the list. A Learner sees names and roles, and which row is them.
+     */
     private static Http.Response members(Ctx c, Http.Request r, String f) {
         Caller me = c.member(r, f);
-        Ctx.require(me, Role.KEEPER, Role.FAMILY_ADMIN);
+        boolean manager = Ctx.manages(me);
         List<Map<String, Object>> out = new ArrayList<>();
-        for (Map<String, Object> m : c.store.query(Store.family(f), "MEMBER#")) out.add(Ctx.attrs("sub", m.get("sub"), "role", m.get("role"), "name", m.get("name")));
-        return Router.ok(Map.of("members", out));
+        for (Map<String, Object> m : c.store.query(Store.family(f), "MEMBER#")) {
+            String sub = (String) m.get("sub");
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("name", m.getOrDefault("name", ""));
+            row.put("role", m.get("role"));
+            row.put("you", sub.equals(me.sub()));
+            if (manager || sub.equals(me.sub())) row.put("sub", sub);
+            if (manager) {
+                row.put("joinedAt", m.get("joinedAt"));
+                row.put("xp", c.store.get(Store.family(f), "XP#" + sub).map(x -> ((Number) x.get("xp")).intValue()).orElse(0));
+            }
+            out.add(row);
+        }
+        return Router.ok(Map.of("members", out, "canManage", manager));
+    }
+
+    /** How many people could still run the family (Admin or Keeper) if `sub` stopped being one. */
+    private static long otherManagers(Ctx c, String f, String sub) {
+        return c.store.query(Store.family(f), "MEMBER#").stream()
+            .filter(m -> !sub.equals(m.get("sub")) && ("FAMILY_ADMIN".equals(m.get("role")) || "KEEPER".equals(m.get("role")))).count();
     }
 
     private static Http.Response setRole(Ctx c, Http.Request r, String f, String sub) {
         Caller me = c.member(r, f);
-        Ctx.require(me, Role.FAMILY_ADMIN);
+        Ctx.require(me, Role.FAMILY_ADMIN, Role.KEEPER);
         String want = str(body(r), "role", 20);
         if (!List.of("KEEPER", "LEARNER", "FAMILY_ADMIN").contains(want)) throw new ApiError(400, "Role must be KEEPER, LEARNER or FAMILY_ADMIN.");
         Map<String, Object> target = c.memberItem(f, sub).orElseThrow(() -> new ApiError(404, "member not found"));
         String old = (String) target.get("role");
-        if (old.equals("FAMILY_ADMIN") && !want.equals("FAMILY_ADMIN")) {
-            long admins = c.store.query(Store.family(f), "MEMBER#").stream().filter(m -> "FAMILY_ADMIN".equals(m.get("role"))).count();
-            if (admins <= 1) throw new ApiError(409, "A family needs at least one admin.");
+        if (old.equals(want)) return Router.ok(Map.of("sub", sub, "role", want, "signInAgain", false));
+        // Only an Admin may make an Admin or take the Admin role away. A Keeper manages Learners and other Keepers.
+        if ((want.equals("FAMILY_ADMIN") || old.equals("FAMILY_ADMIN")) && me.role() != Role.FAMILY_ADMIN) {
+            c.commit(List.of(c.audit(me, "SET_ROLE", false, "only an Admin can grant or remove the Admin role")));
+            throw new ApiError(403, "Only an Admin can grant or remove the Admin role.");
         }
+        boolean wasManager = old.equals("FAMILY_ADMIN") || old.equals("KEEPER");
+        if (wasManager && want.equals("LEARNER") && otherManagers(c, f, sub) == 0) throw new ApiError(409, "A family needs at least one Admin or Keeper. Make someone else one first.");
         c.commit(List.of(
             Store.put(Store.family(f), "MEMBER#" + sub, Ctx.attrs("role", want)),
             Store.put("USER#" + sub, "FAMILY#" + f, Ctx.attrs("role", want)),
             c.audit(me, "SET_ROLE", true, sub + ": " + old + " -> " + want)));
         c.directory.setRole(sub, old, want);
-        return Router.ok(Map.of("sub", sub, "role", want, "signInAgain", true));
+        return Router.ok(Map.of("sub", sub, "role", want, "signInAgain", false)); // takes effect at once: the record decides, not the token
+    }
+
+    /** Take someone out of the family, or leave it yourself. Their XP row goes too, so nobody lingers on the board. */
+    private static Http.Response removeMember(Ctx c, Http.Request r, String f, String sub) {
+        Caller me = c.member(r, f);
+        boolean self = sub.equals(me.sub());
+        if (!self) Ctx.require(me, Role.FAMILY_ADMIN, Role.KEEPER);
+        Map<String, Object> target = c.memberItem(f, sub).orElseThrow(() -> new ApiError(404, "member not found"));
+        String old = (String) target.get("role");
+        if (!self && old.equals("FAMILY_ADMIN") && me.role() != Role.FAMILY_ADMIN) throw new ApiError(403, "Only an Admin can remove an Admin.");
+        boolean wasManager = old.equals("FAMILY_ADMIN") || old.equals("KEEPER");
+        if (wasManager && otherManagers(c, f, sub) == 0) throw new ApiError(409, "A family needs at least one Admin or Keeper. Make someone else one first.");
+        c.commit(List.of(
+            new Delete(Store.family(f), "MEMBER#" + sub),
+            new Delete("USER#" + sub, "FAMILY#" + f),
+            new Delete(Store.family(f), "XP#" + sub),
+            c.audit(me, self ? "LEAVE_FAMILY" : "REMOVE_MEMBER", true, sub + " (" + old + ")")));
+        c.directory.setRole(sub, old, null);
+        return Router.ok(Map.of("removed", sub));
+    }
+
+    // ---- invite code ---------------------------------------------------------------------------------------
+
+    /** The code to share. Admins and Keepers can read it any time, not just when the family is created. */
+    private static Http.Response invite(Ctx c, Http.Request r, String f) {
+        Caller me = c.member(r, f);
+        Ctx.require(me, Role.FAMILY_ADMIN, Role.KEEPER);
+        String code = c.store.get(Store.family(f), "META").map(m -> (String) m.get("inviteCode")).orElseThrow(() -> new ApiError(404, "family not found"));
+        return Router.ok(Map.of("inviteCode", code));
+    }
+
+    /** A new code, and the old one stops working at once. For when a code was shared too widely. People already in stay in. */
+    private static Http.Response rotateInvite(Ctx c, Http.Request r, String f) {
+        Caller me = c.member(r, f);
+        Ctx.require(me, Role.FAMILY_ADMIN, Role.KEEPER);
+        String old = c.store.get(Store.family(f), "META").map(m -> (String) m.get("inviteCode")).orElseThrow(() -> new ApiError(404, "family not found"));
+        String fresh = code(c.ids.get());
+        List<Write> w = new ArrayList<>();
+        w.add(new Upsert("INVITE#" + fresh, "META", Ctx.attrs("familyId", f), new Absent()));
+        w.add(Store.put(Store.family(f), "META", Ctx.attrs("inviteCode", fresh)));
+        if (old != null && !old.equals(fresh)) w.add(new Delete("INVITE#" + old, "META"));
+        w.add(c.audit(me, "ROTATE_INVITE", true, "new invite code issued"));
+        c.commit(w);
+        return Router.ok(Map.of("inviteCode", fresh));
     }
 
     // ---- kitchen settings ---------------------------------------------------------------------------------

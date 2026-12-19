@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Candidate, LadderKind } from "../data/types";
 import { useSandbox, useWho } from "../store/sandbox";
+import { measurable } from "../engine/measurable";
 import { addAmountByHand, addSuggestion, dismissSuggestion } from "../store/actions";
 import { useScopedAction } from "../lib/useAction";
 import { ActionButton } from "./ui/ActionButton";
@@ -92,7 +93,7 @@ function Open({ c, locked, say }: { c: Candidate; locked: boolean; say: (r: { ok
 function ByHand({ say }: { say: (r: { ok: boolean; error?: string }) => void }) {
   const s = useSandbox();
   const [phrase, setPhrase] = useState("");
-  const [step, setStep] = useState(s.quest.levels[0]?.n ?? 1);
+  const [step, setStep] = useState(s.quest.levels.find((L) => measurable(L))?.n ?? 1);
   const [kind, setKind] = useState<LadderKind>("spoon");
   const [ing, setIng] = useState("");
   const { pending, busy, run } = useScopedAction();
@@ -104,14 +105,14 @@ function ByHand({ say }: { say: (r: { ok: boolean; error?: string }) => void }) 
   });
   return (
     <details className="mt-6">
-      <summary className="min-h-11 cursor-pointer py-2 font-semibold">Dadi said an amount that is not listed above? Add it by hand</summary>
+      <summary className="min-h-11 cursor-pointer py-2 font-semibold">Dadi said an amount that is not listed above? Add it by hand (only steps that add an ingredient)</summary>
       <div className="mt-3 flex flex-wrap items-end gap-3">
         <label className="text-sm">What she said
           <input className={`${field} mt-1 block w-56`} value={phrase} onChange={(e) => setPhrase(e.target.value)} placeholder="e.g. ek aadh chammach" />
         </label>
         <label className="text-sm">In step
           <select className={`${field} mt-1 block`} value={step} onChange={(e) => setStep(Number(e.target.value))}>
-            {s.quest.levels.filter((L) => L.status !== "rejected").map((L) => <option key={L.n} value={L.n}>{L.n}. {L.title.slice(0, 28)}</option>)}
+            {s.quest.levels.filter((L) => L.status !== "rejected" && measurable(L)).map((L) => <option key={L.n} value={L.n}>{L.n}. {L.title.slice(0, 28)}</option>)}
           </select>
         </label>
         <label className="text-sm">Choices to guess from

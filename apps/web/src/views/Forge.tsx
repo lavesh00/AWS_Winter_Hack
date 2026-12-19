@@ -4,6 +4,7 @@ import forgeJson from "../data/gajar-halwa.forge.json";
 import type { ForgeStep } from "../data/types";
 import { Bunting } from "../components/ui/Marks";
 import { go } from "../lib/router";
+import { LIVE } from "../live/config";
 import { getState, useSandbox, useWho } from "../store/sandbox";
 
 const LOG = forgeJson as ForgeStep[];
@@ -45,6 +46,20 @@ export function Forge() {
   };
   void getState;
 
+  // A real run: this family's recipe has a Step Functions execution, so each helper's state comes from that recipe's own record.
+  const tel = s.live?.telemetry;
+  const real = LIVE && !!tel?.executionArn;
+  const prov = tel?.provenance ?? s.quest.provenance;
+  const nova = prov.visualSource === "nova";
+  const steps: ForgeStep[] = real ? LOG.map((st) => {
+    const status: ForgeStep["status"] =
+      st.helper === "Munshi" ? (prov.transcriptBackend?.startsWith("transcribe") ? "ran_aws" : "fixture")
+      : st.helper === "Nazar" ? (nova ? "ran_aws" : prov.visualSource === "manual" ? "fixture" : "fallback")
+      : st.helper === "Pehredar" ? (nova ? "ran_aws" : "not_run")
+      : st.helper === "Sur" ? "not_run"
+      : "ran_aws";
+    return { ...st, status, ms: null };
+  }) : LOG;
   const sealedCount = s.quest.andaaz.filter((a) => a.status === "sealed").length;
 
   return (
@@ -52,11 +67,11 @@ export function Forge() {
       <header className="night-sky relative overflow-hidden text-cream">
         <Bunting className="absolute inset-x-0 top-0 h-9" />
         <div className="relative mx-auto max-w-6xl px-4 pb-10 pt-16">
-          <p className="mono text-xs text-cream/75">RASOI KE HELPERS · {LOG.length} STAGES</p>
           <h1 className="mt-1 text-[clamp(2.6rem,7vw,5rem)] leading-none">Quest <span className="aside text-ghee">Forge</span></h1>
           <p className="mt-4 max-w-[62ch] text-lg text-cream/90">
-            Each helper lights up when its stage finishes. What you see is a <strong>replay of a local run</strong> of the
-            pipeline code. Munshi and Nazar used scripted stand-ins because no AWS account is connected to this build yet.
+            {real
+              ? <>Each helper below is a step of the <strong>AWS run that made this recipe</strong> (Step Functions, with Transcribe and Bedrock Nova inside it). Sur speaks only when someone taps Hear Dadi, and Pehredar screens the words Nova wrote.</>
+              : <>Each helper lights up when its stage finishes. This is a <strong>replay of a local run</strong> of the pipeline code on the sample recipe. Munshi and Nazar are scripted stand-ins here; sign in to a family and add a video to see a real AWS run.</>}
           </p>
           <div className="mt-5 flex items-center gap-3" aria-hidden="true">
             <div className="h-4 w-full max-w-md overflow-hidden rounded-full border-[3px] border-cream/80 bg-night">
@@ -68,7 +83,7 @@ export function Forge() {
       </header>
 
       <div className="mx-auto max-w-6xl px-4 py-10">
-      {s.live?.hasQuest && (
+      {s.live?.hasQuest && !real && (
         <p className="card max-w-[62ch] px-4 py-3 text-sm" role="note">
           The animation below replays the <strong>sample</strong> run. This quest&rsquo;s own record: visual source{" "}
           <strong>{s.live.telemetry?.visualSource ?? s.quest.provenance.visualSource}</strong>
@@ -78,8 +93,8 @@ export function Forge() {
 
       <ol className="relative m-0 mt-6 grid list-none gap-y-10 p-0 sm:grid-cols-2 lg:grid-cols-8" aria-label="Rasoi Helpers">
         <span aria-hidden="true" className="absolute left-[6%] right-[6%] top-10 hidden border-t-[3px] border-dashed border-steel-deep/60 lg:block" />
-        {LOG.map((st, i) => {
-          const on = i < lit;
+        {steps.map((st, i) => {
+          const on = real || i < lit;
           const meta = STATUS[st.status];
           const fake = st.status === "fixture" || st.status === "fallback";
           return (
@@ -96,17 +111,23 @@ export function Forge() {
               <h2 className="mt-6 text-lg">{st.helper}</h2>
               <p className="text-sm text-kadhai-soft">{st.service}</p>
               <p className="mt-1 text-sm">{JOB[st.helper]}</p>
-              <span className="chip mt-2" style={{ color: on ? meta.ring : "var(--color-kadhai-soft)" }}>{on ? meta.text : "waiting"}</span>
+              <span className="chip mt-2" style={{ color: on ? meta.ring : "var(--color-kadhai-soft)" }}>{on ? (real && st.helper === "Sur" ? "on demand" : meta.text) : "waiting"}</span>
               {on && st.ms !== null ? <p className="mt-1 text-sm tabular-nums text-kadhai-soft">{st.ms} ms measured</p> : null}
             </li>
           );
         })}
       </ol>
 
-      <div className="mt-10 flex flex-wrap items-center gap-3">
-        <button className="btn btn-kadhai" onClick={replay} disabled={playing}>{playing ? "Replaying..." : "Replay the forge"}</button>
-        <p className="text-sm text-kadhai-soft">Replay speed is fixed for viewing. The measured milliseconds are from the recorded run.</p>
-      </div>
+      {real ? (
+        <p className="mt-10 max-w-[62ch] text-sm text-kadhai-soft">
+          Execution <code className="break-all">{tel?.executionArn}</code>. Per-step timings are in the Step Functions console; this screen does not measure them.
+        </p>
+      ) : (
+        <div className="mt-10 flex flex-wrap items-center gap-3">
+          <button className="btn btn-kadhai" onClick={replay} disabled={playing}>{playing ? "Replaying..." : "Replay the forge"}</button>
+          <p className="text-sm text-kadhai-soft">Replay speed is fixed for viewing. The measured milliseconds are from the recorded local run.</p>
+        </div>
+      )}
 
       <section className="mt-12 grid gap-8 border-t-2 border-kadhai pt-8 md:grid-cols-[1fr_1.4fr]">
         <div>
@@ -129,7 +150,7 @@ export function Forge() {
             ))}
           </ul>
           <p className="mt-3 max-w-[56ch] text-sm text-kadhai-soft">
-            The words are found by a rule-based lexicon, not a model, so the same clip always gives the same words.
+            Found by a rule-based lexicon (plus a suggester for words outside it), not by a model deciding amounts, so the same clip always gives the same words.
             The amounts are different: a video model helps estimate them, so they can vary between runs until Dadi confirms them.
             Each word becomes a Thoda Sa? round.
           </p>

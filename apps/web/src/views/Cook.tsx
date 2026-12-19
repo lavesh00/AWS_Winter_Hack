@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { LockedPage } from "../components/ui/LockedPage";
 import { Boss } from "../components/Boss";
+import { ClipPlayer } from "../components/ClipPlayer";
 import { Stamp } from "../components/Stamp";
 import type { Level } from "../data/types";
 import { describeRung } from "../engine/measures";
@@ -70,7 +71,7 @@ export function Cook() {
 
   const finish = () => flight("finish", async () => {
     setMsg(null);
-    const r = await completeLevel(L.n, elapsed);
+    const r = await completeLevel(L.n, elapsed, !L.timerSec);
     setMsg(r.ok ? { ok: true, text: r.xp ? `+${r.xp} XP` : "Already counted. Nothing changed." } : { ok: false, text: r.error });
     if (r.ok) { const next = levels.find((x) => x.n > L.n && !(run?.done ?? []).includes(x.n)); if (next) setSel(next.n); }
   });
@@ -115,14 +116,14 @@ export function Cook() {
     <div className="mx-auto max-w-6xl px-4 pb-32 pt-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="mono text-xs text-kadhai-soft">COOK-ALONG · STEP {i + 1} OF {levels.length}</p>
+          <p className="mono text-xs text-kadhai-soft">Step {i + 1} of {levels.length}</p>
           <h1 className="text-[clamp(1.8rem,4vw,2.8rem)]">{s.quest.title}</h1>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <p className="mono text-sm text-kadhai-soft">{who.name} · combo x{combo(streak).toFixed(2)}</p>
           {wake.supported && (
             <button className="btn btn-ghost !min-h-11 !px-4 !text-sm" aria-pressed={wake.on} onClick={wake.toggle}>
-              {wake.on ? (wake.held ? "Screen jaagti rahegi" : "Screen lock not granted") : "Screen: normal"}
+              {wake.on ? (wake.held ? "Screen stays on" : "Screen lock not granted") : "Screen: normal"}
             </button>
           )}
         </div>
@@ -153,7 +154,7 @@ export function Cook() {
             <span aria-hidden="true" className="deva pointer-events-none absolute -right-2 -top-6 select-none font-display text-[9rem] leading-none opacity-20 sm:text-[13rem]">{i + 1}</span>
             <div className="relative">
               <div className="flex flex-wrap items-center gap-3">
-                <p className="mono text-sm">STEP {i + 1}</p>
+                <p className="mono text-sm">Step {i + 1}</p>
                 {done && <span className="chip !bg-paper !text-pudina">done</span>}
               </div>
               <h2 className="mt-1 max-w-[18ch] text-[clamp(2.2rem,6.5vw,4.6rem)] leading-[1.02]">{L.title}</h2>
@@ -165,6 +166,7 @@ export function Cook() {
                 ))}
               </div>
 
+              {L.clip && <ClipPlayer className="mt-5 max-w-xl" range={L.clip} label={`Watch Dadi do step ${L.n}`} />}
               {lang !== "hi" && <p className="mt-5 max-w-[34ch] text-[clamp(1.35rem,3vw,2rem)] leading-snug">{L.instruction}</p>}
               {lang !== "en" && (
                 <blockquote className="ruled m-0 mt-5 max-w-[34rem] -rotate-[0.6deg] rounded-sm border-2 border-kadhai px-4 py-1 text-kadhai shadow-[5px_5px_0_0_#22112f]">
@@ -199,7 +201,7 @@ export function Cook() {
           <div className="mt-6 flex flex-wrap items-center gap-3">
             {(LIVE || canSpeak()) && <ActionButton className="btn btn-ghost !min-h-12" {...btn("hear")} pendingLabel="Getting the voice..." onClick={() => void hear()}>Listen in Hindi</ActionButton>}
             {voiceSupported() && <button className="btn btn-ghost !min-h-12" aria-pressed={hands !== null} onClick={toggleHands}>{hands === null ? "Hands-free: off" : "Hands-free: on"}</button>}
-            <button className="btn btn-ghost !min-h-12" onClick={() => go("arcade")}>Daal ke dekho</button>
+            <button className="btn btn-ghost !min-h-12" onClick={() => go("arcade")}>Play the recipe</button>
           </div>
           {hands !== null && <p role="status" className="mt-3 text-sm text-kadhai-soft">{hands}</p>}
           {msg && <p role={msg.ok ? "status" : "alert"} className={`mt-3 text-lg font-semibold ${msg.ok ? "text-pudina" : "text-halwa"}`}>{msg.text}</p>}

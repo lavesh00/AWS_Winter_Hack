@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { ApiError } from "../live/client";
 import { LIVE } from "../live/config";
 import * as F from "../live/features";
@@ -6,15 +6,16 @@ import { Bunting } from "../components/ui/Marks";
 import { ActionButton } from "../components/ui/ActionButton";
 import { useAction } from "../lib/useAction";
 import { useSandbox, useWho } from "../store/sandbox";
+import { People } from "./People";
+import { useLoad } from "./useLoad";
 
-type Tab = "units" | "progress" | "cookoff" | "digest";
-const TABS: { id: Tab; label: string }[] = [{ id: "units", label: "Dadi's units" }, { id: "progress", label: "Streak and badges" }, { id: "cookoff", label: "Cook-Off" }, { id: "digest", label: "Family digest" }];
+type Tab = "people" | "units" | "progress" | "cookoff" | "digest";
+const TABS: { id: Tab; label: string }[] = [{ id: "people", label: "People and roles" }, { id: "units", label: "Dadi's units" }, { id: "progress", label: "Streak and badges" }, { id: "cookoff", label: "Cook-Off" }, { id: "digest", label: "Family digest" }];
 const field = "min-h-11 rounded-lg border-[3px] border-kadhai bg-paper px-3";
-const Band = ({ kicker, children }: { kicker: string; children: React.ReactNode }) => (
+const Band = ({ children }: { children: React.ReactNode }) => (
   <header className="night-sky relative overflow-hidden text-cream">
     <Bunting className="absolute inset-x-0 top-0 h-9" />
     <div className="relative mx-auto max-w-5xl px-4 pb-9 pt-16">
-      <p className="mono text-xs text-cream/75">{kicker}</p>
       <h1 className="mt-1 text-[clamp(2.6rem,7vw,5rem)] leading-none">{children}</h1>
     </div>
   </header>
@@ -25,20 +26,12 @@ const ML: Record<string, number> = { tbsp: 15, tsp: 5, ml: 1 };
 const ml = (v: number, unit: string) => (unit in ML ? Math.round(v * ML[unit] * 10) / 10 : null);
 const nice = (s: string) => s.replace(/_/g, " ");
 
-function useLoad<T>(fn: () => Promise<T>, deps: unknown[] = []) {
-  const [data, setData] = useState<T | null>(null);
-  const [err, setErr] = useState<string | null>(null);
-  const reload = useCallback(() => { fn().then((d) => { setData(d); setErr(null); }).catch((e) => setErr(problem(e))); }, deps); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { reload(); }, [reload]);
-  return { data, err, reload };
-}
-
 export function Family() {
-  const [tab, setTab] = useState<Tab>("units");
+  const [tab, setTab] = useState<Tab>("people");
   if (!LIVE) {
     return (
       <div>
-        <Band kicker="PARIVAR · FAMILY">The <span className="aside text-ghee">family</span></Band>
+        <Band>The <span className="aside text-ghee">family</span></Band>
         <div className="mx-auto max-w-3xl px-4 py-10">
           <p className="card px-5 py-4 text-lg">Dadi&rsquo;s units, streaks, badges, the Cook-Off and the weekly digest are saved by the server, so they only work when the app is connected to the API.</p>
           <p className="mt-4 text-kadhai-soft">Run the local API (see the README, &ldquo;Run the real API on your laptop&rdquo;) or open the deployed site. The Judge Demo sandbox does not fake them.</p>
@@ -48,7 +41,7 @@ export function Family() {
   }
   return (
     <div>
-      <Band kicker="PARIVAR · DADI'S WINTER KITCHEN">The <span className="aside text-ghee">family</span></Band>
+      <Band>The <span className="aside text-ghee">family</span></Band>
       <div className="mx-auto max-w-5xl px-4 py-8">
         <div role="tablist" aria-label="Family" className="flex flex-wrap gap-2">
           {TABS.map((t) => (
@@ -57,6 +50,7 @@ export function Family() {
           ))}
         </div>
         <div className="mt-6">
+          {tab === "people" && <People />}
           {tab === "units" && <Units />}
           {tab === "progress" && <Progress />}
           {tab === "cookoff" && <CookOff />}
@@ -227,11 +221,11 @@ function CookOff() {
   const qid = s.live?.activeQuestId ?? "";
   const list = useLoad(F.cookoffs);
   const [open, setOpen] = useState<string | null>(null);
-  const [cooks, setCooks] = useState<F.MemberDto[]>([]);
+  const [cooks, setCooks] = useState<F.Cook[]>([]);
   const [pick, setPick] = useState<string[]>([]);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const keeper = who.role === "KEEPER";
-  useEffect(() => { if (keeper) F.members().then((m) => setCooks(m.members.filter((x) => x.role === "LEARNER"))).catch(() => setCooks([])); }, [keeper]);
+  useEffect(() => { if (keeper) F.members().then((m) => setCooks(F.learnersOf(m))).catch(() => setCooks([])); }, [keeper]);
 
   const { pending, busy, run } = useAction();
   const create = () => run("create", async () => {

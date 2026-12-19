@@ -16,6 +16,7 @@ from .measures import DEFAULT_KATORI_L, add_rung
 
 SCHEMA = "thodasa.quest.v1"
 MIN_TIMER_S = 10
+QUOTE_LEAD_S = 3.0   # how far before a step's hands-action Dadi's words for it may start
 
 # Unit-normalised answer ladders. The Keeper seals one rung; learners guess among the same rungs.
 LADDERS: dict[str, list[tuple[str, float, str]]] = {
@@ -55,6 +56,51 @@ def _ladder(kind: str) -> list[dict]:
             for i, (lab, val, unit) in enumerate(LADDERS[kind])]
 
 
+GENERIC_VERBS = {"add", "stir", "wait", "prep", "prepare", "serve", "pour", "mix", "cook", "other", "chop", "heat", "put", "grate", "cut"}
+
+
+def step_text(ev: dict) -> str:
+    """One readable instruction for a step. The video model is asked for a full sentence; when it answers with a bare verb
+    ("add", "stir") the sentence is built here from the category and the ingredient, so a level is never just a word."""
+    action = " ".join((ev.get("action") or "").split())
+    cat, ing = ev.get("category", "other"), (ev.get("ingredient") or "").strip()
+    if len(action.split()) >= 2 and action.lower() not in GENERIC_VERBS:
+        return action[0].upper() + action[1:]
+    if cat == "add":
+        return f"Add the {ing}" if ing else "Add the next ingredient"
+    if cat == "stir":
+        return "Keep stirring"
+    if cat == "wait":
+        return "Let it cook"
+    if cat == "prep":
+        return f"Prepare the {ing}" if ing else "Prepare the ingredients"
+    if cat == "serve":
+        return "Serve it"
+    return action.capitalize() if action and action.lower() not in GENERIC_VERBS else "Next step"
+
+
+def tidy_events(events: list[dict]) -> list[dict]:
+    """Turn the video model's events into steps a cook would count as steps.
+
+    A stir, wait or unnamed event that happens entirely inside the previous event (the model saw "stir the carrots" while it was
+    already describing "add the carrots") is not a new step: its words are added to the previous one as "then ...". Events are
+    returned in time order, as copies.
+    """
+    out: list[dict] = []
+    for ev in sorted((dict(e) for e in events), key=lambda e: (e["startS"], e["endS"])):
+        prev = out[-1] if out else None
+        inside = prev is not None and ev["startS"] >= prev["startS"] - 0.5 and ev["endS"] <= prev["endS"] + 1.0
+        if inside and ev.get("category") in ("stir", "wait", "other") and not ev.get("ingredient"):
+            then = " ".join((ev.get("action") or "").split())
+            if len(then.split()) >= 2 and then.lower() not in GENERIC_VERBS and then.lower() not in prev["action"].lower():
+                prev["action"] = f"{prev['action'].rstrip('. ')}, then {then[0].lower() + then[1:]}"
+            if ev.get("lookFor") and not prev.get("lookFor"):
+                prev["lookFor"] = ev["lookFor"]
+            continue
+        out.append(ev)
+    return out
+
+
 def build_quest(quest_id: str, title: str, transcript: dict, cues: list[dict], events: list[dict],
                 alignments: list[dict], visual_source: str, source_type: str = "LIVE_UPLOAD",
                 title_hi: str | None = None, scripted: bool = False, suggested: list[dict] | None = None,
@@ -67,6 +113,7 @@ def build_quest(quest_id: str, title: str, transcript: dict, cues: list[dict], e
 
     order = sorted(range(len(events)), key=lambda i: events[i]["startS"])
     level_of_event = {ev_i: n for n, ev_i in enumerate(order, start=1)}
+    event_of_level = {n: events[ev_i] for ev_i, n in level_of_event.items()}
     levels = []
     for ev_i in order:
         ev = events[ev_i]
@@ -74,7 +121,7 @@ def build_quest(quest_id: str, title: str, transcript: dict, cues: list[dict], e
         dur = ev["endS"] - ev["startS"]
         timer = round(dur) if ev.get("category") in ("stir", "wait") and dur >= MIN_TIMER_S else None
         levels.append({
-            "n": n, "title": ev["action"][:80], "instruction": ev["action"], "category": ev.get("category", "other"),
+            "n": n, "title": step_text(ev)[:80], "instruction": step_text(ev), "category": ev.get("category", "other"),
             "ingredient": ev.get("ingredient"), "quote": "", "audioRange": None,
             "visualRange": {"startS": ev["startS"], "endS": ev["endS"]},
             "clip": {"startS": max(0.0, ev["startS"] - 0.5), "endS": ev["endS"] + 0.5},
@@ -97,6 +144,13 @@ def build_quest(quest_id: str, title: str, transcript: dict, cues: list[dict], e
         else:  # speech-only: attach to the nearest level in time, and say so
             lvl = min(levels, key=lambda L: abs(((L["visualRange"]["startS"] + L["visualRange"]["endS"]) / 2) - (a0 + a1) / 2))
             lvl["reviewReasons"].append(f"'{al['text']}' has no matching hands-action; check the clip range")
+        if al["kind"] == "quantity" and al["eventIndex"] is not None and lvl["andaazRefs"]:
+            # "this much" said right after an amount that is already on this step belongs to the NEXT step that adds something
+            # ("a little ghee, this much carrot"): speech leads the hands, so the next adding step starts just after it.
+            nxt = next((L for L in levels[lvl["n"]:] if L["category"] == "add" and L.get("ingredient") and not L["andaazRefs"]
+                        and 0 <= L["visualRange"]["startS"] - a0 <= 6.0), None)
+            if nxt is not None:
+                lvl = nxt
         rng = lvl["audioRange"] or {"startS": a0, "endS": a1}
         lvl["audioRange"] = {"startS": min(rng["startS"], a0), "endS": max(rng["endS"], a1)}
         if al["status"] == "ambiguous":
@@ -114,8 +168,7 @@ def build_quest(quest_id: str, title: str, transcript: dict, cues: list[dict], e
                 "keeperSealed": None, "status": "needs_seal", "levelN": lvl["n"], "origin": "lexicon",
             })
             lvl["andaazRefs"].append(item_id)
-            if al["eventIndex"] is not None:
-                hint_of_level[lvl["n"]] = events[al["eventIndex"]].get("amountHint")
+            hint_of_level[lvl["n"]] = event_of_level[lvl["n"]].get("amountHint")
             if auto_amounts:
                 _apply_estimate(andaaz[-1], hint_of_level.get(lvl["n"]), priors, katori_l)
         elif al["kind"] == "doneness" and lvl["checkpoint"] is None:
@@ -133,6 +186,7 @@ def build_quest(quest_id: str, title: str, transcript: dict, cues: list[dict], e
     for lvl in levels:
         a0 = lvl["audioRange"]["startS"] if lvl["audioRange"] else lvl["visualRange"]["startS"]
         a1 = lvl["audioRange"]["endS"] if lvl["audioRange"] else lvl["visualRange"]["endS"]
+        a0 = max(a0, lvl["visualRange"]["startS"] - QUOTE_LEAD_S)  # speech leads the hands a little; it does not belong to the step before
         lvl["quote"] = quote_for(a0, a1)
         if visual_source == "template":
             lvl["reviewReasons"].append("visual analysis unavailable; Keeper confirms the clip range")
@@ -144,6 +198,19 @@ def build_quest(quest_id: str, title: str, transcript: dict, cues: list[dict], e
 
     candidates = []
     temp = {"levels": levels, "andaaz": andaaz}
+    if auto_amounts:
+        # An ingredient goes in at this step but Dadi said nothing vague about it ("add the carrots"). The video still shows how
+        # much, so the step gets an estimated amount too: every step that ADDS something is measurable, and no other step ever is.
+        for ev_i, ev in enumerate(events):
+            lvl = levels[level_of_event[ev_i] - 1]
+            hint = ev.get("amountHint")
+            if lvl["category"] != "add" or not lvl.get("ingredient") or lvl["andaazRefs"] or not hint:
+                continue
+            kind = ladder_for("visual_amount", lvl["ingredient"])
+            new_id = _new_amount(temp, lvl["ingredient"], lvl["n"], kind, lvl["ingredient"], lvl["quote"], lvl["audioRange"], "video")
+            _apply_estimate(next(a for a in andaaz if a["id"] == new_id), hint, priors, katori_l)
+            andaaz[-1]["cueId"] = "visual_amount"
+            hint_of_level[lvl["n"]] = hint
     for c in suggested or []:
         a0, a1 = c["startMs"] / 1000, c["endMs"] / 1000
         near = min(levels, key=lambda L: abs(((L["visualRange"]["startS"] + L["visualRange"]["endS"]) / 2) - (a0 + a1) / 2))
@@ -152,8 +219,12 @@ def build_quest(quest_id: str, title: str, transcript: dict, cues: list[dict], e
             "quote": quote_for(a0, a1), "audioRange": {"startS": a0, "endS": a1}, "levelN": near["n"],
             "suggestedLadder": c["suggestedLadder"], "status": "suggested", "addedAs": None,
         })
-        if auto_amounts:  # nobody is there to add or dismiss it, so it becomes an estimated amount and Dadi can dismiss it later
+        taken = bool(near["andaazRefs"]) or near["category"] in ("serve", "prep")
+        if auto_amounts:  # nobody is there to add or dismiss it, so it is settled here and Dadi can still look at it later
             cand = candidates[-1]
+            if taken:   # the step already has its one amount (or adds nothing, D-063): this phrase is the same thing said twice
+                cand["status"] = "dismissed"
+                continue
             new_id = _new_amount(temp, cand["text"], cand["levelN"], cand["suggestedLadder"], None, cand["quote"], cand["audioRange"], "suggested")
             _apply_estimate(next(a for a in andaaz if a["id"] == new_id), hint_of_level.get(cand["levelN"]), priors, katori_l)
             cand["status"], cand["addedAs"] = "added", new_id
@@ -168,7 +239,11 @@ def build_quest(quest_id: str, title: str, transcript: dict, cues: list[dict], e
 
 def _apply_estimate(item: dict, hint: dict | None, priors: dict | None, katori_l: float) -> None:
     """Fill the AI estimate. The item stays unsealed: only Dadi's tap makes it sealed."""
-    item["aiGuess"] = estimator.estimate(item, hint, priors, katori_l)
+    guess = estimator.estimate(item, hint, priors, katori_l)
+    rebuilt = guess.pop("ladder", None)
+    if rebuilt:  # five round numbers around what the video shows, so a big amount can be written down and Dadi can correct either way
+        item["ladder"] = rebuilt
+    item["aiGuess"] = guess
     item["status"] = "ai_estimated"
 
 

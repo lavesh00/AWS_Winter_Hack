@@ -51,8 +51,17 @@ public final class LocalServer {
         }
         Path sample = Path.of(System.getProperty("thodasa.sampleQuest", "../../apps/web/src/data/gajar-halwa.quest.json"));
         if (Files.exists(sample)) {
-            w.add(Store.put(Store.family(FAMILY), "QUEST#q-sample", Ctx.attrs("questUri", "s3://local/quests/sample.json", "status", "needs_review", "visualSource", "template", "sourceType", "CURATED_SAMPLE")));
+            w.add(Store.put(Store.family(FAMILY), "QUEST#q-sample", Ctx.attrs("questUri", "s3://local/quests/sample.json", "title", "Gajar ka Halwa", "status", "needs_review", "visualSource", "template", "sourceType", "CURATED_SAMPLE")));
             blobs.docs.put("s3://local/quests/sample.json", Files.readString(sample));
+        }
+        // Optional, dev only: -Dthodasa.devClip=<an .mp4 on this computer> makes the sample recipe play that real video (never committed).
+        if (System.getProperty("thodasa.devClip") != null) {
+            var m = new thodasa.api.engine.MediaRules.Media();
+            m.id = "sample"; m.fileName = "Halwa.mp4"; m.mime = "video/mp4"; m.sizeBytes = 1; m.durationSec = 59.0; m.addedBy = "dadi"; m.addedAt = now;
+            m.expiresAt = Instant.parse(now).plusSeconds(7 * 86_400L).toString(); m.consentVersion = thodasa.api.engine.MediaRules.CONSENT_VERSION;
+            m.consentIds = new java.util.ArrayList<>(thodasa.api.engine.MediaRules.CONSENT_IDS); m.status = "uploaded"; m.s3Key = "uploads/" + FAMILY + "/sample.mp4";
+            w.add(Store.put(Store.family(FAMILY), "MEDIA#sample", Ctx.attrs("doc", Json.write(m), "status", m.status)));
+            uploads.objects.put(m.s3Key, 1L);
         }
         store.transact(w);
         return ctx;
@@ -83,6 +92,24 @@ public final class LocalServer {
         System.out.println("Thoda Sa local API on http://localhost:" + port + "  (in-memory, dev sign-in, data is lost on exit)");
     }
 
+    /** A video needs byte ranges to seek. Dev only. */
+    private static void serveRange(HttpExchange ex, Path file) throws IOException {
+        long size = Files.size(file), from = 0, to = size - 1;
+        String range = ex.getRequestHeaders().getFirst("Range");
+        if (range != null && range.startsWith("bytes=")) {
+            String[] p = range.substring(6).split("-", 2);
+            try { if (!p[0].isEmpty()) from = Long.parseLong(p[0]); if (p.length > 1 && !p[1].isEmpty()) to = Math.min(to, Long.parseLong(p[1])); } catch (NumberFormatException ignored) { /* whole file */ }
+        }
+        long len = to - from + 1;
+        ex.getResponseHeaders().set("content-type", "video/mp4");
+        ex.getResponseHeaders().set("accept-ranges", "bytes");
+        if (range != null) ex.getResponseHeaders().set("content-range", "bytes " + from + "-" + to + "/" + size);
+        ex.sendResponseHeaders(range != null ? 206 : 200, len);
+        try (var in = Files.newInputStream(file); OutputStream os = ex.getResponseBody()) { in.skipNBytes(from); os.write(in.readNBytes((int) Math.min(len, Integer.MAX_VALUE))); }
+        catch (IOException ignored) { /* the player closed early */ }
+        ex.close();
+    }
+
     private static void handle(HttpExchange ex, Api api, Fakes.Uploads uploads) throws IOException {
         Map<String, String> cors = Map.of("access-control-allow-origin", "*", "access-control-allow-headers", "authorization,content-type,idempotency-key,x-family-id,if-none-match",
             "access-control-allow-methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS", "access-control-expose-headers", "etag,x-request-id");
@@ -95,6 +122,8 @@ public final class LocalServer {
         if (path.startsWith("/_s3/")) { // the fake bucket: a PUT "uploads" the file, a GET says what it would serve
             String key = java.net.URLDecoder.decode(path.substring(5), StandardCharsets.UTF_8);
             if (method.equals("PUT")) { uploads.objects.put(key, (long) in.length); ex.sendResponseHeaders(200, -1); ex.close(); return; }
+            String dev = System.getProperty("thodasa.devClip");
+            if (dev != null && key.endsWith("/sample.mp4") && Files.exists(Path.of(dev))) { serveRange(ex, Path.of(dev)); return; }
             byte[] msg = ("fake object " + key).getBytes(StandardCharsets.UTF_8);
             ex.sendResponseHeaders(200, msg.length); ex.getResponseBody().write(msg); ex.close(); return;
         }

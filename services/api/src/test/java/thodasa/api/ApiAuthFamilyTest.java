@@ -45,12 +45,14 @@ class ApiAuthFamilyTest {
         assertEquals(404, h.call(DADI, "GET", "/quests", null, "x-family-id", "no-such-family").status()); // same answer as a real one he isn't in
     }
 
-    @Test void aStaleTokenWithoutTheRoleGroupSaysSignInAgain() {
+    @Test void theMembershipRecordDecidesTheRoleNotTheTokenGroup() {
         Harness h = new Harness();
+        // A token with no groups at all: the record says Dadi is the Keeper, so she is. No "sign in again".
         Http.Response r = h.call(User.bare("dadi"), "PATCH", "/quests/q-sample/levels/1", Map.of("title", "x"));
-        assertEquals(403, r.status());
-        assertEquals("STALE_ROLE", j(r).at("/error/code").asText());
-        assertEquals(200, h.call(User.bare("riya"), "GET", "/quests", null).status()); // a Learner needs no group
+        assertNotEquals(403, r.status());
+        assertEquals(200, h.call(User.bare("riya"), "GET", "/quests", null).status());
+        // And a Learner with a Keeper group in the token is still a Learner: the record wins in both directions.
+        assertEquals(403, h.call(User.with("riya", "KEEPER"), "PUT", "/families/demo/settings", Map.of("katoriL", 0.2)).status());
     }
 
     @Test void unknownRouteAndMethod() {
@@ -63,7 +65,7 @@ class ApiAuthFamilyTest {
         Harness h = new Harness();
         JsonNode r = h.ok(h.call(User.bare("newbie"), "POST", "/families", Map.of("name", "Sharma ghar", "displayName", "Nina")));
         assertEquals("FAMILY_ADMIN", r.get("role").asText());
-        assertTrue(r.get("signInAgain").asBoolean());
+        assertFalse(r.get("signInAgain").asBoolean());
         assertEquals(6, r.get("inviteCode").asText().length());
         assertTrue(h.dir.calls.contains("newbie:null->FAMILY_ADMIN"));
         assertEquals(400, h.call(User.bare("x"), "POST", "/families", Map.of("name", "  ")).status());
@@ -80,14 +82,58 @@ class ApiAuthFamilyTest {
         assertEquals(1, h.ok(h.call(User.bare("tara"), "POST", "/me/families", null)).get("families").size());
     }
 
-    @Test void onlyAnAdminChangesRolesAndTheLastAdminStays() {
+    @Test void adminsAndKeepersChangeRolesAndSomeoneAlwaysKeepsRunningTheFamily() {
         Harness h = new Harness();
-        assertEquals(403, h.call(DADI, "PUT", "/families/demo/members/riya", Map.of("role", "KEEPER")).status());
+        assertEquals(403, h.call(RIYA, "PUT", "/families/demo/members/kabir", Map.of("role", "KEEPER")).status()); // a Learner may not
         assertEquals(200, h.call(ADMIN, "PUT", "/families/demo/members/riya", Map.of("role", "KEEPER")).status());
         assertTrue(h.dir.calls.contains("riya:LEARNER->KEEPER"));
+        assertEquals(200, h.call(DADI, "PUT", "/families/demo/members/kabir", Map.of("role", "KEEPER")).status()); // a Keeper may too
+        assertEquals(403, h.call(DADI, "PUT", "/families/demo/members/kabir", Map.of("role", "FAMILY_ADMIN")).status()); // but only an Admin makes an Admin
+        assertEquals(403, h.call(DADI, "PUT", "/families/demo/members/admin", Map.of("role", "LEARNER")).status());  // or removes one
+        assertEquals(403, h.call(DADI, "DELETE", "/families/demo/members/admin", null).status());
         assertEquals(400, h.call(ADMIN, "PUT", "/families/demo/members/riya", Map.of("role", "JUDGE_DEMO")).status());
-        assertEquals(409, h.call(ADMIN, "PUT", "/families/demo/members/admin", Map.of("role", "LEARNER")).status()); // the only admin
         assertEquals(404, h.call(ADMIN, "PUT", "/families/demo/members/ghost", Map.of("role", "KEEPER")).status());
+        // Demote everyone who runs the family except one: allowed. The last one: refused.
+        assertEquals(200, h.call(ADMIN, "PUT", "/families/demo/members/riya", Map.of("role", "LEARNER")).status());
+        assertEquals(200, h.call(ADMIN, "PUT", "/families/demo/members/kabir", Map.of("role", "LEARNER")).status());
+        assertEquals(200, h.call(ADMIN, "PUT", "/families/demo/members/dadi", Map.of("role", "LEARNER")).status());
+        assertEquals(409, h.call(ADMIN, "PUT", "/families/demo/members/admin", Map.of("role", "LEARNER")).status());
+    }
+
+    @Test void aNewRoleWorksOnTheVeryNextRequestWithTheSameToken() {
+        Harness h = new Harness();
+        assertEquals(403, h.call(User.bare("riya"), "PUT", "/families/demo/settings", Map.of("katoriL", 0.2)).status());
+        assertEquals(200, h.call(DADI, "PUT", "/families/demo/members/riya", Map.of("role", "KEEPER")).status());
+        assertEquals(200, h.call(User.bare("riya"), "PUT", "/families/demo/settings", Map.of("katoriL", 0.2)).status()); // same token, no groups
+        assertEquals(200, h.call(DADI, "PUT", "/families/demo/members/riya", Map.of("role", "LEARNER")).status());
+        assertEquals(403, h.call(User.bare("riya"), "PUT", "/families/demo/settings", Map.of("katoriL", 0.15)).status()); // and it ends at once too
+    }
+
+    @Test void theInviteCodeCanBeReadAgainAndRenewed() {
+        Harness h = new Harness();
+        JsonNode fam = h.ok(h.call(User.bare("nina"), "POST", "/families", Map.of("name", "Sharma ghar", "displayName", "Nina")));
+        String f = fam.get("familyId").asText(), code = fam.get("inviteCode").asText();
+        assertEquals(code, h.ok(h.call(User.with("nina", "FAMILY_ADMIN"), "GET", "/families/" + f + "/invite", null)).get("inviteCode").asText()); // not only at creation
+        h.ok(h.call(User.bare("tara"), "POST", "/families/join", Map.of("code", code, "displayName", "Tara")));
+        assertEquals(403, h.call(User.bare("tara"), "GET", "/families/" + f + "/invite", null).status()); // a Learner may not read it
+        String fresh = h.ok(h.call(User.bare("nina"), "POST", "/families/" + f + "/invite/rotate", null)).get("inviteCode").asText();
+        assertNotEquals(code, fresh);
+        assertEquals(fresh, h.ok(h.call(User.bare("nina"), "GET", "/families/" + f + "/invite", null)).get("inviteCode").asText());
+        assertEquals(404, h.call(User.bare("omar"), "POST", "/families/join", Map.of("code", code)).status()); // the old code is dead
+        assertEquals("LEARNER", h.ok(h.call(User.bare("omar"), "POST", "/families/join", Map.of("code", fresh))).get("role").asText());
+        assertEquals(1, h.auditCount(f, "ROTATE_INVITE", true));
+    }
+
+    @Test void peopleCanBeRemovedOrLeaveAndTheLastManagerCannot() {
+        Harness h = new Harness();
+        assertEquals(403, h.call(RIYA, "DELETE", "/families/demo/members/kabir", null).status());
+        assertEquals(200, h.call(ADMIN, "DELETE", "/families/demo/members/kabir", null).status());
+        assertEquals(3, h.ok(h.call(DADI, "GET", "/families/demo/members", null)).get("members").size());
+        assertEquals(404, h.call(User.of("kabir"), "GET", "/families/demo/me", null).status()); // he is out
+        assertEquals(200, h.call(RIYA, "DELETE", "/families/demo/members/riya", null).status()); // a Learner may leave
+        assertEquals(200, h.call(ADMIN, "DELETE", "/families/demo/members/admin", null).status()); // Dadi still keeps the family
+        assertEquals(409, h.call(DADI, "DELETE", "/families/demo/members/dadi", null).status()); // but not the last one
+        assertEquals(404, h.call(ADMIN, "DELETE", "/families/demo/members/ghost", null).status());
     }
 
     @Test void katoriSizeIsTheKeepersAndAudited() {
@@ -115,9 +161,18 @@ class ApiAuthFamilyTest {
         assertEquals(404, h.call(User.of("eve"), "GET", "/families/demo/me", null).status());
     }
 
-    @Test void membersListIsForKeepersAndAdmins() {
+    @Test void everyoneSeesWhoIsInTheFamilyButOnlyManagersSeeTheDetail() {
         Harness h = new Harness();
-        assertEquals(403, h.call(RIYA, "GET", "/families/demo/members", null).status());
-        assertEquals(4, h.ok(h.call(DADI, "GET", "/families/demo/members", null)).get("members").size());
+        JsonNode asLearner = h.ok(h.call(RIYA, "GET", "/families/demo/members", null));
+        assertEquals(4, asLearner.get("members").size());
+        assertFalse(asLearner.get("canManage").asBoolean());
+        for (JsonNode m : asLearner.get("members")) {
+            assertTrue(m.has("name") && m.has("role"));
+            assertEquals(m.get("you").asBoolean(), m.has("sub")); // only her own id
+            assertFalse(m.has("joinedAt"));
+        }
+        JsonNode asKeeper = h.ok(h.call(DADI, "GET", "/families/demo/members", null));
+        assertTrue(asKeeper.get("canManage").asBoolean());
+        for (JsonNode m : asKeeper.get("members")) assertTrue(m.has("sub") && m.has("joinedAt") && m.has("xp"));
     }
 }

@@ -278,12 +278,41 @@ public final class QuestRules {
         return recount(q);
     }
 
+    private static final java.util.Set<String> BARE = java.util.Set.of("add", "stir", "wait", "prep", "prepare", "serve", "pour", "mix", "cook", "other", "chop", "heat", "put", "grate", "cut");
+
+    /** A step is shown as a sentence. Quests made before the pipeline wrote sentences have a bare verb ("add"), so build one here. */
+    public static String stepText(JsonNode l, String cat) {
+        String t = l.path("instruction").asText("").trim();
+        if (t.split("\\s+").length >= 2 && !BARE.contains(t.toLowerCase())) return t;
+        String ing = l.path("ingredient").asText("").trim();
+        return switch (cat) {
+            case "add" -> ing.isEmpty() ? "Add the next ingredient" : "Add the " + ing;
+            case "stir" -> "Keep stirring";
+            case "wait" -> "Let it cook";
+            case "prep" -> ing.isEmpty() ? "Prepare the ingredients" : "Prepare the " + ing;
+            case "serve" -> "Serve it";
+            default -> t.isEmpty() || BARE.contains(t.toLowerCase()) ? "Next step" : t;
+        };
+    }
+
+    /**
+     * Only a step that puts something in can have an amount. Preparing and serving never do. A step that stirs or waits has one only
+     * when it also names an ingredient ("add the cardamom and stir"); a plain stir has none.
+     */
+    public static boolean measurable(JsonNode level) {
+        String cat = level.path("category").asText("other");
+        if (cat.equals("serve") || cat.equals("prep")) return false;
+        if (cat.equals("stir") || cat.equals("wait")) return !level.path("ingredient").asText("").isBlank();
+        return true;
+    }
+
     public static ObjectNode addManualAmount(JsonNode quest, String phrase, int levelN, String kind, String ingredient) {
         assertEditable(quest);
         ObjectNode q = copy(quest);
         ObjectNode lvl = null;
         for (JsonNode l : q.get("levels")) if (l.get("n").asInt() == levelN) lvl = (ObjectNode) l;
         if (lvl == null) throw new ApiError(400, "no such step");
+        if (!measurable(lvl)) throw new ApiError(400, "That step only stirs, waits, prepares or serves, so it has no amount. Amounts belong to steps that add an ingredient.");
         JsonNode range = lvl.hasNonNull("audioRange") ? lvl.get("audioRange") : lvl.get("visualRange");
         if (range == null || range.isNull()) throw new ApiError(400, "that step has no time range to attach the amount to");
         newAmount(q, phrase, levelN, kind, ingredient, lvl.get("quote"), range, "keeper_added");

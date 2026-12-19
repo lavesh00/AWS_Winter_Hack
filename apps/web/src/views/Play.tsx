@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { AddChoice } from "../components/AddChoice";
 import { AmountPicker } from "../components/AmountPicker";
-import { ClipSlot } from "../components/ClipSlot";
+import { ClipPlayer } from "../components/ClipPlayer";
 import { ActionButton } from "../components/ui/ActionButton";
 import { PageBand } from "../components/ui/PageBand";
 import { Stamp } from "../components/Stamp";
@@ -116,9 +116,9 @@ export function Play() {
       {a && view.phase !== "LOBBY" && view.phase !== "DONE" && (
         <section className="mt-8 grid gap-8 lg:grid-cols-[1fr_1.15fr]">
           <div>
-            <ClipSlot range={a.visualRange} label="Dadi's gesture loop" />
-            <div className="ruled mt-4 -rotate-[0.8deg] rounded-sm border-2 border-kadhai px-4 py-2 shadow-[5px_5px_0_0_#22112f]">
-              <p className="note text-2xl leading-[34px]">{a.quote}</p>
+            <ClipPlayer range={a.visualRange} label="Dadi's gesture" />
+            <div className="ruled mt-4 -rotate-[0.8deg] rounded-sm border-2 border-kadhai px-4 py-2 shadow-[5px_5px_0_0_rgba(30,34,41,.16)]">
+              <p className="font-hand text-2xl leading-[34px]">{a.quote}</p>
               <p className="text-right text-sm text-kadhai-soft">round {view.roundIndex + 1} of {view.roundCount}</p>
             </div>
           </div>
