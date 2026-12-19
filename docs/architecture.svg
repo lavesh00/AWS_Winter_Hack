@@ -1,0 +1,185 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 960" width="1600" height="960" font-family="Segoe UI, Inter, Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4b5563"/></marker></defs>
+<rect width="1600" height="960" fill="#fbfaf7"/>
+<text x="14" y="34" font-size="23" font-weight="600" fill="#111827">THODA SA · AWS ARCHITECTURE</text>
+<text x="14" y="58" font-size="13" fill="#4b5563">One video of Dadi cooking, turned into a verified recipe and a game · the AI estimates, Dadi verifies, code enforces · region ap-southeast-2 (Sydney)</text>
+<rect x="12" y="84" width="1576" height="126" rx="10" fill="#f6f7f9" stroke="#cfd4dc" stroke-width="1.2"/>
+<rect x="20" y="92" width="208" height="26" rx="5" fill="#ffffff" fill-opacity=".85" stroke="#cfd4dc" stroke-width=".8"/>
+<text x="32" y="110" font-size="13.5" font-weight="600" fill="#374151" letter-spacing=".4">A · PEOPLE &amp; DEVICES</text>
+<rect x="12" y="224" width="1576" height="122" rx="10" fill="#eef4fb" stroke="#b9cde6" stroke-width="1.2"/>
+<rect x="20" y="232" width="154" height="26" rx="5" fill="#ffffff" fill-opacity=".85" stroke="#b9cde6" stroke-width=".8"/>
+<text x="32" y="250" font-size="13.5" font-weight="600" fill="#374151" letter-spacing=".4">B · FRONT DOOR</text>
+<rect x="12" y="360" width="1576" height="124" rx="10" fill="#eef3fb" stroke="#b9cde6" stroke-width="1.2"/>
+<rect x="20" y="368" width="226" height="26" rx="5" fill="#ffffff" fill-opacity=".85" stroke="#b9cde6" stroke-width=".8"/>
+<text x="32" y="386" font-size="13.5" font-weight="600" fill="#374151" letter-spacing=".4">C · SERVERLESS RUNTIME</text>
+<rect x="12" y="498" width="1576" height="124" rx="10" fill="#edf7f0" stroke="#b5d9c0" stroke-width="1.2"/>
+<rect x="20" y="506" width="217" height="26" rx="5" fill="#ffffff" fill-opacity=".85" stroke="#b5d9c0" stroke-width=".8"/>
+<text x="32" y="524" font-size="13.5" font-weight="600" fill="#374151" letter-spacing=".4">D · AI &amp; VOICE ON AWS</text>
+<rect x="12" y="636" width="1025" height="220" rx="10" fill="#eef7f1" stroke="#b5d9c0" stroke-width="1.2"/>
+<rect x="20" y="644" width="172" height="26" rx="5" fill="#ffffff" fill-opacity=".85" stroke="#b5d9c0" stroke-width=".8"/>
+<text x="32" y="662" font-size="13.5" font-weight="600" fill="#374151" letter-spacing=".4">E · DATA &amp; TRUST</text>
+<rect x="1050" y="636" width="538" height="220" rx="10" fill="#fdf4e6" stroke="#ebcf9c" stroke-width="1.2"/>
+<rect x="1058" y="644" width="181" height="26" rx="5" fill="#ffffff" fill-opacity=".85" stroke="#ebcf9c" stroke-width=".8"/>
+<text x="1070" y="662" font-size="13.5" font-weight="600" fill="#374151" letter-spacing=".4">F · COST &amp; ALERTS</text>
+<rect x="60" y="128" width="240" height="58" rx="8" fill="#ffffff" stroke="#6b7280" stroke-width="1.4"/>
+<rect x="70" y="144.0" width="26" height="26" rx="5" fill="#c4175f"/>
+<text x="83" y="162.0" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">D</text>
+<text x="106" y="154.0" font-size="14.5" font-weight="600" fill="#111827">Dadi (Keeper)</text>
+<text x="106" y="173.0" font-size="11.2" fill="#6b7280">uploads · checks · answers</text>
+<rect x="330" y="128" width="240" height="58" rx="8" fill="#ffffff" stroke="#6b7280" stroke-width="1.4"/>
+<rect x="340" y="144.0" width="26" height="26" rx="5" fill="#0b6f7a"/>
+<text x="353" y="162.0" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">C</text>
+<text x="376" y="154.0" font-size="14.5" font-weight="600" fill="#111827">Cook (Learner)</text>
+<text x="376" y="173.0" font-size="11.2" fill="#6b7280">cooks along · asks · plays</text>
+<rect x="600" y="128" width="240" height="58" rx="8" fill="#ffffff" stroke="#6b7280" stroke-width="1.4"/>
+<rect x="610" y="144.0" width="26" height="26" rx="5" fill="#6a2c91"/>
+<text x="623" y="162.0" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">F</text>
+<text x="646" y="154.0" font-size="14.5" font-weight="600" fill="#111827">Family admin</text>
+<text x="646" y="173.0" font-size="11.2" fill="#6b7280">people · roles · invites</text>
+<rect x="870" y="128" width="300" height="58" rx="8" fill="#ffffff" stroke="#6b7280" stroke-width="1.4"/>
+<rect x="880" y="144.0" width="26" height="26" rx="5" fill="#ff9f1c"/>
+<text x="893" y="162.0" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">J</text>
+<text x="916" y="154.0" font-size="14.5" font-weight="600" fill="#111827">Judge</text>
+<text x="916" y="173.0" font-size="11.2" fill="#6b7280">demo login, or the /judge/ sandbox</text>
+<rect x="60" y="262" width="260" height="58" rx="8" fill="#ffffff" stroke="#6b7280" stroke-width="1.4"/>
+<rect x="70" y="278.0" width="26" height="26" rx="5" fill="#111827"/>
+<text x="83" y="296.0" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">▲</text>
+<text x="106" y="288.0" font-size="14.5" font-weight="600" fill="#111827">Web app on Vercel</text>
+<text x="106" y="307.0" font-size="11.2" fill="#6b7280">React · installable · night mode</text>
+<rect x="400" y="262" width="240" height="58" rx="8" fill="#ffffff" stroke="#6b7280" stroke-width="1.4"/>
+<rect x="410" y="278.0" width="26" height="26" rx="5" fill="#dd344c"/>
+<text x="423" y="296.0" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">ID</text>
+<text x="446" y="288.0" font-size="14.5" font-weight="600" fill="#111827">Amazon Cognito</text>
+<text x="446" y="307.0" font-size="11.2" fill="#6b7280">sign-in · JWT · roles</text>
+<rect x="720" y="262" width="250" height="58" rx="8" fill="#ffffff" stroke="#6b7280" stroke-width="1.4"/>
+<rect x="730" y="278.0" width="26" height="26" rx="5" fill="#8c4fff"/>
+<text x="743" y="296.0" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">API</text>
+<text x="766" y="288.0" font-size="14.5" font-weight="600" fill="#111827">Amazon API Gateway</text>
+<text x="766" y="307.0" font-size="11.2" fill="#6b7280">HTTP API · rate limited</text>
+<rect x="60" y="398" width="230" height="62" rx="8" fill="#ffffff" stroke="#6b7280" stroke-width="1.4"/>
+<rect x="70" y="416.0" width="26" height="26" rx="5" fill="#ed7100"/>
+<text x="83" y="434.0" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">λ</text>
+<text x="106" y="426.0" font-size="14.5" font-weight="600" fill="#111827">Lambda: API</text>
+<text x="106" y="445.0" font-size="11.2" fill="#6b7280">Java 21 · roles, XP, safety in code</text>
+<rect x="390" y="398" width="210" height="62" rx="8" fill="#ffffff" stroke="#6b7280" stroke-width="1.4"/>
+<rect x="400" y="416.0" width="26" height="26" rx="5" fill="#e7157b"/>
+<text x="413" y="434.0" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">EB</text>
+<text x="436" y="426.0" font-size="14.5" font-weight="600" fill="#111827">Amazon EventBridge</text>
+<text x="436" y="445.0" font-size="11.2" fill="#6b7280">on upload: start the forge</text>
+<rect x="650" y="398" width="230" height="62" rx="8" fill="#ffffff" stroke="#6b7280" stroke-width="1.4"/>
+<rect x="660" y="416.0" width="26" height="26" rx="5" fill="#e7157b"/>
+<text x="673" y="434.0" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">SF</text>
+<text x="696" y="426.0" font-size="14.5" font-weight="600" fill="#111827">AWS Step Functions</text>
+<text x="696" y="445.0" font-size="11.2" fill="#6b7280">QuestForge workflow</text>
+<rect x="930" y="398" width="310" height="62" rx="8" fill="#ffffff" stroke="#6b7280" stroke-width="1.4"/>
+<rect x="940" y="416.0" width="26" height="26" rx="5" fill="#ed7100"/>
+<text x="953" y="434.0" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">λ</text>
+<text x="976" y="426.0" font-size="14.5" font-weight="600" fill="#111827">Lambda: forge helpers</text>
+<text x="976" y="445.0" font-size="11.2" fill="#6b7280">lexicon · aligner · amounts · quest</text>
+<rect x="60" y="536" width="230" height="58" rx="8" fill="#ffffff" stroke="#6b7280" stroke-width="1.4"/>
+<rect x="70" y="552.0" width="26" height="26" rx="5" fill="#01a88d"/>
+<text x="83" y="570.0" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">T</text>
+<text x="106" y="562.0" font-size="14.5" font-weight="600" fill="#111827">Amazon Transcribe</text>
+<text x="106" y="581.0" font-size="11.2" fill="#6b7280">Hindi · custom vocabulary</text>
+<rect x="390" y="536" width="230" height="58" rx="8" fill="#ffffff" stroke="#6b7280" stroke-width="1.4"/>
+<rect x="400" y="552.0" width="26" height="26" rx="5" fill="#01a88d"/>
+<text x="413" y="570.0" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">N</text>
+<text x="436" y="562.0" font-size="14.5" font-weight="600" fill="#111827">Amazon Bedrock Nova</text>
+<text x="436" y="581.0" font-size="11.2" fill="#6b7280">watches the hands</text>
+<rect x="650" y="536" width="230" height="58" rx="8" fill="#ffffff" stroke="#6b7280" stroke-width="1.4"/>
+<rect x="660" y="552.0" width="26" height="26" rx="5" fill="#01a88d"/>
+<text x="673" y="570.0" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">G</text>
+<text x="696" y="562.0" font-size="14.5" font-weight="600" fill="#111827">Bedrock Guardrails</text>
+<text x="696" y="581.0" font-size="11.2" fill="#6b7280">blocks unsafe food claims</text>
+<rect x="1300" y="536" width="240" height="58" rx="8" fill="#ffffff" stroke="#6b7280" stroke-width="1.4"/>
+<rect x="1310" y="552.0" width="26" height="26" rx="5" fill="#01a88d"/>
+<text x="1323" y="570.0" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">P</text>
+<text x="1346" y="562.0" font-size="14.5" font-weight="600" fill="#111827">Amazon Polly</text>
+<text x="1346" y="581.0" font-size="11.2" fill="#6b7280">Hindi narration · on demand</text>
+<rect x="40" y="692" width="240" height="60" rx="8" fill="#ffffff" stroke="#6b7280" stroke-width="1.4"/>
+<rect x="50" y="709.0" width="26" height="26" rx="5" fill="#3f8624"/>
+<text x="63" y="727.0" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">S3</text>
+<text x="86" y="719.0" font-size="14.5" font-weight="600" fill="#111827">S3: raw video</text>
+<text x="86" y="738.0" font-size="11.2" fill="#6b7280">private · KMS · gone in 7 days</text>
+<rect x="300" y="692" width="240" height="60" rx="8" fill="#ffffff" stroke="#6b7280" stroke-width="1.4"/>
+<rect x="310" y="709.0" width="26" height="26" rx="5" fill="#3b48cc"/>
+<text x="323" y="727.0" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">DB</text>
+<text x="346" y="719.0" font-size="14.5" font-weight="600" fill="#111827">Amazon DynamoDB</text>
+<text x="346" y="738.0" font-size="11.2" fill="#6b7280">one table · TTL · audit trail</text>
+<rect x="560" y="692" width="240" height="60" rx="8" fill="#ffffff" stroke="#6b7280" stroke-width="1.4"/>
+<rect x="570" y="709.0" width="26" height="26" rx="5" fill="#3f8624"/>
+<text x="583" y="727.0" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">S3</text>
+<text x="606" y="719.0" font-size="14.5" font-weight="600" fill="#111827">S3: processed media</text>
+<text x="606" y="738.0" font-size="11.2" fill="#6b7280">clips, audio, quest files</text>
+<rect x="820" y="692" width="200" height="60" rx="8" fill="#ffffff" stroke="#6b7280" stroke-width="1.4"/>
+<rect x="830" y="709.0" width="26" height="26" rx="5" fill="#dd344c"/>
+<text x="843" y="727.0" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">K</text>
+<text x="866" y="719.0" font-size="14.5" font-weight="600" fill="#111827">AWS KMS</text>
+<text x="866" y="738.0" font-size="11.2" fill="#6b7280">one key for the data</text>
+<text x="40" y="790" font-size="12" fill="#4b5563">The browser uploads the clip straight to S3 with a presigned link: no server sits in between.</text>
+<text x="40" y="812" font-size="12" fill="#4b5563">Raw video is private and gone after 7 days. A recipe keeps only what the family approved.</text>
+<text x="40" y="834" font-size="12" fill="#4b5563">Scores, XP, access, doneness and food safety are decided by code, never by the AI.</text>
+<rect x="1070" y="692" width="230" height="60" rx="8" fill="#ffffff" stroke="#6b7280" stroke-width="1.4"/>
+<rect x="1080" y="709.0" width="26" height="26" rx="5" fill="#c97f00"/>
+<text x="1093" y="727.0" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">$</text>
+<text x="1116" y="719.0" font-size="14.5" font-weight="600" fill="#111827">AWS Budgets</text>
+<text x="1116" y="738.0" font-size="11.2" fill="#6b7280">two budgets · email alerts</text>
+<rect x="1320" y="692" width="250" height="60" rx="8" fill="#ffffff" stroke="#6b7280" stroke-width="1.4"/>
+<rect x="1330" y="709.0" width="26" height="26" rx="5" fill="#dd344c"/>
+<text x="1343" y="727.0" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">IAM</text>
+<text x="1366" y="719.0" font-size="14.5" font-weight="600" fill="#111827">IAM guard</text>
+<text x="1366" y="738.0" font-size="11.2" fill="#6b7280">denies costly APIs outright</text>
+<rect x="1070" y="770" width="230" height="60" rx="8" fill="#ffffff" stroke="#6b7280" stroke-width="1.4"/>
+<rect x="1080" y="787.0" width="26" height="26" rx="5" fill="#e7157b"/>
+<text x="1093" y="805.0" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">SNS</text>
+<text x="1116" y="797.0" font-size="14.5" font-weight="600" fill="#111827">Amazon SNS</text>
+<text x="1116" y="816.0" font-size="11.2" fill="#6b7280">weekly family digest</text>
+<rect x="1320" y="770" width="250" height="60" rx="8" fill="#ffffff" stroke="#6b7280" stroke-width="1.4"/>
+<rect x="1330" y="787.0" width="26" height="26" rx="5" fill="#e7157b"/>
+<text x="1343" y="805.0" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">CW</text>
+<text x="1366" y="797.0" font-size="14.5" font-weight="600" fill="#111827">CloudWatch Logs</text>
+<text x="1366" y="816.0" font-size="11.2" fill="#6b7280">API logs · errors</text>
+<path d="M180,186 V222 M450,186 V222 M720,186 V222 M1020,186 V222 M180,222 H1020" fill="none" stroke="#4b5563" stroke-width="1.6"/>
+<path d="M250,222 L250,262" fill="none" stroke="#4b5563" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="539.0" y="206" width="202.0" height="17" fill="#ffffff" fill-opacity=".92"/>
+<text x="640" y="218" font-size="11.5" fill="#4b5563" text-anchor="middle">HTTPS from any phone or laptop</text>
+<path d="M320,291 L400,291" fill="none" stroke="#4b5563" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="332.6" y="272" width="54.800000000000004" height="17" fill="#ffffff" fill-opacity=".92"/>
+<text x="360" y="284" font-size="11.5" fill="#4b5563" text-anchor="middle">sign in</text>
+<path d="M640,291 L720,291" fill="none" stroke="#4b5563" stroke-width="1.6" stroke-dasharray="6 5" marker-end="url(#a)"/>
+<rect x="665.4" y="272" width="29.200000000000003" height="17" fill="#ffffff" fill-opacity=".92"/>
+<text x="680" y="284" font-size="11.5" fill="#4b5563" text-anchor="middle">JWT</text>
+<path d="M150,320 L150,336 L845,336 L845,320" fill="none" stroke="#4b5563" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="416.2" y="320" width="67.6" height="17" fill="#ffffff" fill-opacity=".92"/>
+<text x="450" y="332" font-size="11.5" fill="#4b5563" text-anchor="middle">API calls</text>
+<path d="M760,320 L760,353 L270,353 L270,398" fill="none" stroke="#4b5563" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="495.8" y="337" width="48.400000000000006" height="17" fill="#ffffff" fill-opacity=".92"/>
+<text x="520" y="349" font-size="11.5" fill="#4b5563" text-anchor="middle">routes</text>
+<path d="M290,415 L345,415 L345,692" fill="none" stroke="#4b5563" stroke-width="1.6" stroke-dasharray="6 5" marker-end="url(#a)"/>
+<rect x="352" y="472" width="112.4" height="17" fill="#ffffff" fill-opacity=".92"/>
+<text x="352" y="484" font-size="11.5" fill="#4b5563" text-anchor="start">reads and writes</text>
+<path d="M235,692 L235,660 L312,660 L312,444 L390,444" fill="none" stroke="#4b5563" stroke-width="1.6" marker-end="url(#a)"/>
+<circle cx="312" cy="600" r="11" fill="#1f4e79"/><text x="312" y="604.5" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">2</text>
+<rect x="246" y="644" width="99.60000000000001" height="17" fill="#ffffff" fill-opacity=".92"/>
+<text x="246" y="656" font-size="11.5" fill="#4b5563" text-anchor="start">object created</text>
+<circle cx="60" cy="692" r="11" fill="#1f4e79"/><text x="60" y="696.5" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">1</text>
+<path d="M600,429 L650,429" fill="none" stroke="#4b5563" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M880,429 L930,429" fill="none" stroke="#4b5563" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M765,460 V514 M270,514 H1420" fill="none" stroke="#4b5563" stroke-width="1.6"/>
+<path d="M270,514 L270,536" fill="none" stroke="#4b5563" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M505,514 L505,536" fill="none" stroke="#4b5563" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M765,514 L765,536" fill="none" stroke="#4b5563" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M1420,514 L1420,536" fill="none" stroke="#4b5563" stroke-width="1.6" marker-end="url(#a)"/>
+<circle cx="1100" cy="514" r="11" fill="#1f4e79"/><text x="1100" y="518.5" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">3</text>
+<rect x="1154.6" y="498" width="150.8" height="17" fill="#ffffff" fill-opacity=".92"/>
+<text x="1230" y="510" font-size="11.5" fill="#4b5563" text-anchor="middle">each step calls AWS AI</text>
+<path d="M1000,460 L1000,676 L420,676 L420,692" fill="none" stroke="#4b5563" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M680,676 L680,692" fill="none" stroke="#4b5563" stroke-width="1.6" marker-end="url(#a)"/>
+<circle cx="1000" cy="600" r="11" fill="#1f4e79"/><text x="1000" y="604.5" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">4</text>
+<rect x="790.2" y="660" width="99.60000000000001" height="17" fill="#ffffff" fill-opacity=".92"/>
+<text x="840" y="672" font-size="11.5" fill="#4b5563" text-anchor="middle">quest is saved</text>
+<path d="M1185,692 L1185,672" fill="none" stroke="#4b5563" stroke-width="1.6" stroke-dasharray="6 5" marker-end="url(#a)"/>
+<text x="14" y="892" font-size="12.5" fill="#374151">① Dadi uploads: browser to S3 by a presigned link, no server in between.   ② S3 "object created" wakes EventBridge, which starts Step Functions.</text>
+<text x="14" y="914" font-size="12.5" fill="#374151">③ The forge calls Transcribe, Bedrock Nova, Guardrails and (on demand) Polly.   ④ The quest lands in DynamoDB; Dadi verifies each amount; the code enforces the rest.</text>
+<text x="14" y="942" font-size="11.5" fill="#6b7280">Legend: solid line = runtime data path · dashed = auth, reads and writes, alerts. Hosting: the web app is on Vercel, everything else runs in one CDK stack.</text>
+</svg>

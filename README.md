@@ -79,6 +79,12 @@ It is built to feel like a game: Dadi reacts to every pour (and says so in Hindi
 
 ## How it works
 
+### The AWS architecture at a glance
+
+![Thoda Sa AWS architecture: people, front door, serverless runtime, AI and voice, data and trust, cost and alerts](docs/architecture.svg)
+
+The numbered steps: (1) the browser uploads Dadi's clip straight to a private, encrypted S3 bucket with a presigned link; (2) the S3 "object created" event starts the QuestForge workflow through EventBridge; (3) the workflow calls Transcribe, Bedrock Nova, Guardrails and, on demand, Polly; (4) the quest is saved to DynamoDB, Dadi verifies each amount, and the code enforces the rest. A PNG copy is at [`docs/architecture.png`](docs/architecture.png). The detailed diagram follows.
+
 ```mermaid
 flowchart TB
   Web["Family web app<br/>React, on phone or laptop"]
