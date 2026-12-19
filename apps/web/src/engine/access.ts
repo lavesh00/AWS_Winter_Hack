@@ -20,8 +20,8 @@ export const DOORS: readonly Door[] = [
   { r: "family", label: "Family", job: "People, streaks and the leaderboard.", roles: EVERYONE },
 ];
 
-/** Screens open to everybody: the home page and the page that explains how the recipe was made. */
-const OPEN: readonly Route[] = ["home", "forge"];
+/** Screens open to everybody: the home page, the page that explains how the recipe was made, and the not-found page. */
+const OPEN: readonly Route[] = ["home", "forge", "notfound"];
 
 export const doorsFor = (role: Role): Door[] => DOORS.filter((d) => d.roles.includes(role));
 export const canOpen = (role: Role, route: Route): boolean => OPEN.includes(route) || DOORS.some((d) => d.r === route && d.roles.includes(role));

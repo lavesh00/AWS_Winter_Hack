@@ -12,6 +12,12 @@ import "@fontsource/mukta/latin-700.css";
 import "@fontsource/mukta/devanagari-400.css";
 import "@fontsource/mukta/devanagari-600.css";
 import "@fontsource/mukta/devanagari-700.css";
+import "@fontsource-variable/fraunces/soft.css";
+import "@fontsource-variable/fraunces/soft-italic.css";
+import "@fontsource/tiro-devanagari-hindi/devanagari-400.css";
+import "@fontsource/tiro-devanagari-hindi/latin-400.css";
+import "@fontsource/dm-mono/latin-400.css";
+import "@fontsource/dm-mono/latin-500.css";
 import "./index.css";
 import App from "./App";
 

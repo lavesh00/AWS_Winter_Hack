@@ -23,7 +23,7 @@ export function AmountPicker({ legend, ladder, ingredient, value, onChange, disa
           return (
             <label key={r.id} className={`relative flex cursor-pointer flex-col items-center rounded-xl px-1 pb-2 pt-2 text-center transition-colors
               ${picked ? "bg-gajar/25" : "hover:bg-kadhai/5"} ${disabled ? "cursor-default" : ""}`}
-              style={{ outline: picked ? "3px solid #ee6a12" : isTruth ? "3px solid #a1271d" : "3px solid transparent", outlineOffset: 1 }}>
+              style={{ outline: picked ? "3px solid var(--color-mitti)" : isTruth ? "3px solid var(--color-halwa)" : "3px solid transparent", outlineOffset: 1 }}>
               <input type="radio" name={name} value={r.id} checked={picked} onChange={() => onChange?.(r.id)} className="peer sr-only" />
               <span className="pointer-events-none absolute inset-0 rounded-xl peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-kadhai" />
               <Katori level={r.value / max} tint={tint} />
@@ -32,10 +32,10 @@ export function AmountPicker({ legend, ladder, ingredient, value, onChange, disa
               {r.custom ? <span className="text-xs italic text-kadhai-soft">added by Dadi</span> : null}
               {marks?.[r.id]?.length ? (
                 <span className="mt-1 flex flex-wrap justify-center gap-1">
-                  {marks[r.id].map((m) => <span key={m} className="chip bg-paper !text-xs" style={{ color: "#1e2229" }}>{m}</span>)}
+                  {marks[r.id].map((m) => <span key={m} className="chip bg-paper !text-xs" style={{ color: "var(--color-kadhai)" }}>{m}</span>)}
                 </span>
               ) : null}
-              {isTruth ? <span className="chip mt-1 bg-paper !text-xs" style={{ color: "#a1271d" }}>Dadi&rsquo;s answer</span> : null}
+              {isTruth ? <span className="chip mt-1 bg-paper !text-xs" style={{ color: "var(--color-halwa)" }}>Dadi&rsquo;s answer</span> : null}
             </label>
           );
         })}

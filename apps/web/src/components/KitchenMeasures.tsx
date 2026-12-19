@@ -14,11 +14,11 @@ export function KitchenMeasures() {
   const locked = !isKeeper || quest.status === "published";
 
   return (
-    <section className="mt-10 rounded-sm border-2 border-kadhai bg-paper px-5 py-4" aria-labelledby="measures">
-      <h2 id="measures" className="text-2xl">Kitchen measures</h2>
+    <section className="card ruled mt-10 px-5 py-4" aria-labelledby="measures">
+      <h2 id="measures" className="text-2xl">Kitchen <span className="aside text-mitti">measures</span></h2>
       <ul className="m-0 mt-2 list-none space-y-1 p-0">
-        <li>1 tbsp = {SPOON_ML.tbsp} ml (0.015 L) and 1 tsp = {SPOON_ML.tsp} ml (0.005 L): standard spoons.</li>
-        <li><strong>{katoriNote(settings)}</strong></li>
+        <li className="mono text-sm">1 tbsp = {SPOON_ML.tbsp} ml (0.015 L) and 1 tsp = {SPOON_ML.tsp} ml (0.005 L): standard spoons.</li>
+        <li><strong className="mono text-sm">{katoriNote(settings)}</strong></li>
       </ul>
       <p className="mt-2 max-w-[66ch] text-sm text-kadhai-soft">
         Katoris are not a standard size. {DEFAULT_KATORI_L} L is a typical guess, not a measurement of Dadi&rsquo;s kitchen.
@@ -27,7 +27,7 @@ export function KitchenMeasures() {
       {locked ? <p className="mt-2 text-sm text-kadhai-soft">{quest.status === "published" ? "The quest is published, so measures are locked." : "Only Dadi (Keeper) can set the katori size."}</p> : (
         <div className="mt-3 flex flex-wrap items-end gap-3">
           <label className="text-sm">Her katori holds (litres)
-            <input className="mt-1 block min-h-11 w-32 rounded-lg border-2 border-kadhai bg-kohra px-2" inputMode="decimal" value={text}
+            <input className="mt-1 block min-h-11 w-32 rounded-lg border-[3px] border-kadhai bg-paper px-2" inputMode="decimal" value={text}
               onChange={(e) => { setText(e.target.value); setErr(null); }} />
           </label>
           <button className="btn btn-kadhai" onClick={() => { void setKatoriLitres(Number(text)).then((r) => setErr(r.ok ? null : r.error)); }}>Save katori size</button>

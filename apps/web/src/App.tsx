@@ -1,5 +1,10 @@
 import { useEffect, useState } from "react";
 import { Drawer } from "./components/Drawer";
+import { Preloader } from "./components/Preloader";
+import { NavToggles } from "./components/NavToggles";
+import { MobileNav } from "./components/MobileNav";
+import { Wordmark } from "./components/Wordmark";
+import { NotFound } from "./views/NotFound";
 import { Home, Landing } from "./views/Home";
 import { Forge } from "./views/Forge";
 import { Upload } from "./views/Upload";
@@ -34,6 +39,7 @@ export default function App() {
   const me = usePersona();
   const who = useWho();
   const [drawer, setDrawer] = useState(false);
+  const [menu, setMenu] = useState(false);
   const st = useStatus();
   useEffect(() => { if (LIVE) void startLive(); }, []);
   const l = s.live;
@@ -45,58 +51,72 @@ export default function App() {
   const allowed = canOpen(who.role, route);
   const recipes = LIVE && l ? newestFirst(l.quests) : [];
 
+  const xpBlock = gated ? null : (
+    <div className="text-right leading-tight" aria-live="polite">
+      <div className="mono text-sm font-medium">{xp} XP</div>
+      <div className="text-xs text-kadhai-soft">{rank.name}</div>
+    </div>
+  );
+  const controls = (
+    <>
+      {LIVE && !DEV_AUTH && l && !gated && (
+        <div className="flex items-center gap-3 text-sm">
+          <span><strong>{l.me.name || "You"}</strong> <span className="text-kadhai-soft">({ROLE_NAME[l.me.role]}{l.familyName ? `, ${l.familyName}` : ""})</span></span>
+          <button className="btn btn-ghost !min-h-10 !text-sm" onClick={leave}>Sign out</button>
+        </div>
+      )}
+      {LIVE && !gated && recipes.length > 1 && (
+        <label className="flex items-center gap-2 text-sm">
+          <span className="text-kadhai-soft">Recipe</span>
+          <select value={l?.activeQuestId ?? ""} onChange={(e) => void selectQuest(e.target.value)} className="min-h-11 max-w-[16rem] rounded-lg border-2 border-kadhai bg-paper px-2 font-semibold">
+            {recipes.map((q) => <option key={q.questId} value={q.questId}>{recipeName(q)} ({statusWords(q.status)})</option>)}
+          </select>
+        </label>
+      )}
+      {(!LIVE || DEV_AUTH) && <label className="flex items-center gap-2 text-sm">
+        <span className="text-kadhai-soft">Playing as</span>
+        <select value={me} onChange={(e) => { setPersona(e.target.value as PersonaId); if (DEV_AUTH) void switchDevUser(); }}
+          className="min-h-11 rounded-lg border-2 border-kadhai bg-paper px-2 font-semibold">
+          {(Object.keys(PERSONAS) as PersonaId[]).map((p) => (
+            <option key={p} value={p}>{PERSONAS[p].name} ({PERSONAS[p].role === "KEEPER" ? "Keeper" : "Learner"})</option>
+          ))}
+        </select>
+      </label>}
+    </>
+  );
+
   return (
     <div className="min-h-screen">
+      <div className="grain" aria-hidden="true" />
+      <Preloader />
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:bg-paper focus:p-2">Skip to content</a>
-      <header className="no-print border-b-2 border-kadhai bg-kohra">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
-          <a href={href("home")} className="font-display text-3xl leading-none text-kadhai no-underline" aria-label="Thoda Sa, home">
-            थोड़ा सा
-          </a>
+      <header className="no-print relative border-b border-steel-deep bg-kohra">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-1 px-4 py-2.5">
+          <a href={href("home")} className="inline-flex min-h-11 items-center no-underline" aria-label="Thoda Sa, home"><Wordmark /></a>
           {!gated && (
-            <nav aria-label="Main" className="order-3 flex w-full flex-wrap gap-1 md:order-none md:w-auto">
+            <nav aria-label="Main" className="hidden flex-wrap gap-x-1 lg:flex">
               {doors.map(({ r, label }) => (
                 <a key={r} href={href(r)} aria-current={route === r ? "page" : undefined}
-                  className={`rounded-full px-3 py-1.5 font-semibold no-underline ${route === r ? "bg-kadhai text-kohra" : "text-kadhai hover:bg-kadhai/10"}`}>
+                  className={`inline-flex min-h-11 items-center border-b-[3px] px-2.5 text-[0.95rem] font-semibold no-underline transition-colors ${route === r ? "border-gajar text-kadhai" : "border-transparent text-kadhai-soft hover:text-kadhai"}`}>
                   {label}
                 </a>
               ))}
             </nav>
           )}
-          <div className="ml-auto flex flex-wrap items-center gap-3">
-            {LIVE && !DEV_AUTH && l && !gated && (
-              <div className="flex items-center gap-3 text-sm">
-                <span><strong>{l.me.name || "You"}</strong> <span className="text-kadhai-soft">({ROLE_NAME[l.me.role]}{l.familyName ? `, ${l.familyName}` : ""})</span></span>
-                <button className="btn btn-ghost !min-h-10 !text-sm" onClick={leave}>Sign out</button>
-              </div>
-            )}
-            {LIVE && !gated && recipes.length > 1 && (
-              <label className="flex items-center gap-2 text-sm">
-                <span className="text-kadhai-soft">Recipe</span>
-                <select value={l?.activeQuestId ?? ""} onChange={(e) => void selectQuest(e.target.value)} className="min-h-11 max-w-[16rem] rounded-lg border-2 border-kadhai bg-paper px-2 font-semibold">
-                  {recipes.map((q) => <option key={q.questId} value={q.questId}>{recipeName(q)} ({statusWords(q.status)})</option>)}
-                </select>
-              </label>
-            )}
-            {(!LIVE || DEV_AUTH) && <label className="flex items-center gap-2 text-sm">
-              <span className="text-kadhai-soft">Playing as</span>
-              <select value={me} onChange={(e) => { setPersona(e.target.value as PersonaId); if (DEV_AUTH) void switchDevUser(); }}
-                className="min-h-11 rounded-lg border-2 border-kadhai bg-paper px-2 font-semibold">
-                {(Object.keys(PERSONAS) as PersonaId[]).map((p) => (
-                  <option key={p} value={p}>{PERSONAS[p].name} ({PERSONAS[p].role === "KEEPER" ? "Keeper" : "Learner"})</option>
-                ))}
-              </select>
-            </label>}
-            {!gated && (
-              <div className="text-right leading-tight" aria-live="polite">
-                <div className="font-bold tabular-nums">{xp} XP</div>
-                <div className="text-xs text-kadhai-soft">{rank.name}</div>
-              </div>
-            )}
+          <div className="ml-auto hidden flex-wrap items-center gap-3 lg:flex">
+            {LIVE && !DEV_AUTH && st.phase === "signed_out" && <button className="btn btn-gajar !min-h-11 !text-sm" onClick={() => void signIn()}>Sign in</button>}
+            {controls}
+            {xpBlock}
+            <NavToggles />
+          </div>
+          <div className="ml-auto flex items-center gap-3 lg:hidden">
+            {LIVE && !DEV_AUTH && st.phase === "signed_out" && <button className="btn btn-gajar !min-h-11 !px-4 !text-sm" onClick={() => void signIn()}>Sign in</button>}
+            {xpBlock}
+            {route === "cook" && <button type="button" className="btn btn-ghost !min-h-11 !px-4 !text-sm" onClick={() => setMenu(true)} aria-haspopup="dialog">Menu</button>}
           </div>
         </div>
         <div className="bg-kadhai text-kohra">
-          <p className="mx-auto max-w-6xl px-4 py-1.5 text-sm">
+          <p className="mono mx-auto max-w-6xl px-4 py-1 text-[0.7rem] leading-snug md:py-1.5 md:text-[0.78rem]">
             {LIVE ? (DEV_AUTH ? <><strong>Local API</strong> on this computer, in memory, with stand-in sign-in. Not AWS.</> : <><strong>Live.</strong> Connected to {l?.apiHost ?? "the API"}. What you do here is saved to the family&rsquo;s own account.{st.inviteCode && <> Invite code for the family: <strong className="tracking-widest">{st.inviteCode}</strong></>}</>)
               : <>Judge Demo sandbox. <strong>Curated sample</strong>, scripted by the team (footage pending). Saved in this browser. AWS backend not connected.</>}
           </p>
@@ -108,6 +128,7 @@ export default function App() {
         {gated ? (route === "home" && st.phase === "signed_out" ? <Landing onSignIn={() => void signIn()} /> : <LiveGate />) : !allowed ? <NotForYou route={route} role={who.role} /> : (
           <>
             {route === "home" && <Home />}
+            {route === "notfound" && <NotFound />}
             {route === "upload" && <Upload />}
             {route === "family" && <Family />}
             {LIVE && needsQuest && !l?.hasQuest ? <NoQuest /> : (
@@ -124,7 +145,7 @@ export default function App() {
         )}
       </main>
 
-      <footer className="no-print mt-16 border-t-2 border-kadhai px-4 py-6 text-sm text-kadhai-soft">
+      <footer className="no-print mt-16 border-t-2 border-kadhai px-4 py-6 pb-24 text-sm text-kadhai-soft lg:pb-6">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
           <p className="max-w-xl">Dadi says thoda sa. Can you learn what she means? The AI estimates, Dadi verifies, code enforces.</p>
           <div className="flex flex-wrap items-center gap-2">
@@ -136,6 +157,13 @@ export default function App() {
           </button>}
         </div>
       </footer>
+      <MobileNav route={route} open={menu} setOpen={setMenu} showBar={!gated} doors={doors}>
+        {controls}
+        <div className="flex items-center justify-between gap-3">
+          <button className="btn btn-ghost !min-h-11 !text-sm" onClick={() => { setMenu(false); setDrawer(true); }}>For judges: AWS details</button>
+          <NavToggles />
+        </div>
+      </MobileNav>
       <Drawer open={drawer} onClose={() => setDrawer(false)} />
     </div>
   );
