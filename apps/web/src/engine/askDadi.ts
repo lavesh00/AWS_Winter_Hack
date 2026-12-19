@@ -1,5 +1,6 @@
 import type { Andaaz, Quest } from "../data/types";
 import { amountOf } from "./quest";
+import { ofIngredient } from "../lib/phrase";
 
 /**
  * "Ask Dadi": the questions the app could NOT settle, written so a family member can read them out to her.
@@ -23,8 +24,8 @@ const SOURCE: Record<string, string> = {
 
 function amountQuestion(a: Andaaz): AskItem | null {
   if (a.status === "rejected" || a.status === "sealed" || a.keeperSealed) return null;
-  const what = a.ingredient ? ` of ${a.ingredient}` : "";
-  const whatHi = a.ingredient ? ` (${a.ingredient})` : "";
+  const what = ofIngredient(a.spokenPhrase, a.ingredient);
+  const whatHi = what ? ` (${a.ingredient})` : "";
   const g = a.aiGuess;
   const guess = g ? (g.label ?? amountOf(a)?.rung.label ?? null) : null;
   if (!g || !guess) {

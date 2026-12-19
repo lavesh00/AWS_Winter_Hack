@@ -4,7 +4,7 @@ import forgeJson from "../data/gajar-halwa.forge.json";
 import type { ForgeStep } from "../data/types";
 import { Bunting } from "../components/ui/Marks";
 import { go } from "../lib/router";
-import { getState, useSandbox } from "../store/sandbox";
+import { getState, useSandbox, useWho } from "../store/sandbox";
 
 const LOG = forgeJson as ForgeStep[];
 
@@ -26,6 +26,7 @@ const STATUS: Record<ForgeStep["status"], { text: string; ring: string; note: st
 
 export function Forge() {
   const s = useSandbox();
+  const who = useWho(); // only the Keeper can open Review; for anyone else the button leads to "not your part of the kitchen"
   const calm = useReducedMotion();
   const [lit, setLit] = useState(LOG.length); // static view first: everything shown
   const [playing, setPlaying] = useState(false);
@@ -117,7 +118,7 @@ export function Forge() {
           <p className="mt-1 text-kadhai-soft">{sealedCount} of {s.quest.andaaz.length} checked by Dadi so far.</p>
           <div className="mt-5 flex flex-wrap gap-3">
             {s.quest.status === "published" && <button className="btn btn-gajar" onClick={() => go("arcade")}>Play the arcade</button>}
-            <button className="btn btn-ghost" onClick={() => go("review")}>Review the recipe</button>
+            {who.role === "KEEPER" && <button className="btn btn-ghost" onClick={() => go("review")}>Review the recipe</button>}
           </div>
         </div>
         <div>
@@ -128,8 +129,9 @@ export function Forge() {
             ))}
           </ul>
           <p className="mt-3 max-w-[56ch] text-sm text-kadhai-soft">
-            Found by a rule-based lexicon, not a model, so the same words always give the same result.
-            Each one becomes a Thoda Sa? round.
+            The words are found by a rule-based lexicon, not a model, so the same clip always gives the same words.
+            The amounts are different: a video model helps estimate them, so they can vary between runs until Dadi confirms them.
+            Each word becomes a Thoda Sa? round.
           </p>
         </div>
       </section>

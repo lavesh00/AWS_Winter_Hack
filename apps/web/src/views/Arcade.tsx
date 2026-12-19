@@ -177,7 +177,7 @@ function Stir({ stage, done }: { stage: Stage; done: number | null }) {
   return (
     <div className="rounded-[16px_24px_14px_22px] border-2 border-kadhai bg-paper p-5 shadow-[5px_5px_0_0_var(--color-kadhai)]">
       <p className="text-sm text-kadhai-soft">Keep the flame steady</p>
-      <p className="mt-1">Dadi stirred for {stage.timerSec ?? "a while"} seconds. Here it is {total} seconds: tap <strong>Stir</strong> to cool the pan and keep the heat in the green band.</p>
+      <p className="mt-1">{stage.timerSec ? `Dadi stirred for ${stage.timerSec} seconds. Here it is ${total} seconds` : `Dadi stirred for a while. Here it is ${total} seconds`}: tap <strong>Stir</strong> to cool the pan and keep the heat in the green band.</p>
       <div className="relative mt-4 h-8 rounded-full border-2 border-kadhai bg-kohra" role="meter" aria-label="Heat" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(heat * 100)}>
         <div className="absolute inset-y-0 rounded-full bg-pudina/30" style={{ left: "35%", width: "30%" }} />
         <div className="absolute top-0 h-full w-2 rounded-full" style={{ left: `calc(${heat * 100}% - 4px)`, background: band ? "var(--color-pudina)" : "var(--color-halwa)" }} />
@@ -204,6 +204,7 @@ function Summary({ play, stages, paid, onAgain }: { play: Play; stages: Stage[];
   const [busy, setBusy] = useState(false);
   const rows = stages.flatMap((st) => st.pours.map((p) => ({ st, p, a: byId.get(p.andaazId) }))).filter((r): r is { st: Stage; p: Stage["pours"][number]; a: Answer } => Boolean(r.a));
   const mastered = rows.filter((r) => r.a.band === "Perfect" || r.a.band === "Shabaash").length;
+  const fromDadi = rows.filter((r) => r.a.target.source === "dadi").length;
   useEffect(() => { sizzle(); }, []);
 
   const ticket = async (): Promise<Blob> => {
@@ -224,7 +225,7 @@ function Summary({ play, stages, paid, onAgain }: { play: Play; stages: Stage[];
     setBusy(true); setMsg(null);
     try {
       const file = new File([await ticket()], "dadi-score.png", { type: "image/png" });
-      if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: "Dadi score", text: `${pct}% of Dadi's amounts in ${s.quest.title}` });
+      if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: "Dadi score", text: `${pct}% of the points in ${s.quest.title}` });
       else { await download(); setMsg("This browser cannot share directly, so the ticket was downloaded."); }
     } catch (e) { if ((e as Error).name !== "AbortError") setMsg("Arre, kuch gadbad ho gayi. Sharing did not work."); }
     setBusy(false);
@@ -234,11 +235,17 @@ function Summary({ play, stages, paid, onAgain }: { play: Play; stages: Stage[];
     <section className="mt-8 grid gap-8 md:grid-cols-[1.1fr_1fr]" aria-labelledby="arc-done">
       <div>
         <p className="mono text-sm text-kadhai-soft">RECIPE DONE</p>
-        <h2 id="arc-done" className="text-[clamp(2rem,5vw,3.2rem)]">{pct}% of Dadi&rsquo;s amounts</h2>
+        <h2 id="arc-done" className="text-[clamp(2rem,5vw,3.2rem)]">{pct}% of the points</h2>
         <p className="mt-2 text-lg">
           <span className="mono">{play.total} of {play.max} points.</span>{" "}
           {paid === null ? "" : paid > 0 ? <strong>+{paid} XP, paid once for this recipe.</strong> : "XP for this recipe was already paid on your first finish. Replays are for fun."}
         </p>
+        {rows.length > 0 && (
+          <p className="mt-2 text-sm text-kadhai-soft">
+            {fromDadi === rows.length ? `All ${rows.length} targets are amounts Dadi sealed.`
+              : `${fromDadi} of ${rows.length} targets are amounts Dadi sealed. The other ${rows.length - fromDadi} are AI estimates she has not checked yet, so a score against them can change.`}
+          </p>
+        )}
         <ul className="m-0 mt-5 list-none space-y-0 p-0">
           {rows.map(({ st, p, a }) => (
             <li key={p.andaazId} className="grid gap-x-3 border-t border-steel-deep/60 py-3 grid-cols-[2.2rem_1fr_auto]">

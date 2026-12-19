@@ -29,6 +29,10 @@ export function Drawer({ open, onClose }: { open: boolean; onClose: () => void }
   const audit = [...s.room.audit].reverse().slice(0, 10);
   const denied = s.room.audit.filter((a) => !a.allowed).length;
   const total = Object.keys(s.room.ledger.grants).length;
+  const amounts = s.quest.andaaz.filter((a) => a.status !== "rejected");
+  const total_amounts = amounts.length;
+  const estimated = amounts.filter((a) => a.status === "ai_estimated").length;
+  const checked = total_amounts - estimated - amounts.filter((a) => a.status === "needs_seal").length;
   void getState; void xpFor;
 
   return (
@@ -66,8 +70,8 @@ export function Drawer({ open, onClose }: { open: boolean; onClose: () => void }
           <dl className="m-0">
             <Row k="XP grants" v={`${total} recorded, each keyed by an action id`} tone="real" />
             <Row k="Duplicates prevented" v={`${s.counters.duplicatesPrevented} of ${s.counters.awardAttempts} award attempts in cook-along`} />
-            <Row k="Denied commands" v={`${denied} (role or phase check failed)`} />
-            <Row k="Publish gate" v={gate.ok ? "open: every amount is sealed" : `closed: ${gate.reasons.length} blocker${gate.reasons.length === 1 ? "" : "s"}`} />
+            <Row k="Denied commands" v={LIVE ? "Refused by the server, which does not report them to this browser, so none are counted here." : `${denied} refused in this browser (a role or phase check failed)`} tone={LIVE ? "none" : undefined} />
+            <Row k="Publish gate" v={gate.ok ? `open: no amount is waiting for a first answer. ${checked} of ${total_amounts} checked by Dadi${estimated ? `, ${estimated} still AI estimates` : ""}.` : `closed: ${gate.reasons.length} blocker${gate.reasons.length === 1 ? "" : "s"}`} />
             <Row k="AI amount guesses" v="0. No model is allowed to propose an amount." />
             <Row k="Clips held" v={`${s.media.filter((m) => m.status === "ready_to_upload").length} in this browser, ${s.media.filter((m) => m.status !== "ready_to_upload").length} deleted or expired. 0 uploaded.`} />
           </dl>

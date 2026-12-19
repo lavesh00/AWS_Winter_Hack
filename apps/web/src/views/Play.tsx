@@ -12,6 +12,7 @@ import { createRoom, send } from "../store/actions";
 import { LIVE } from "../live/config";
 import { go } from "../lib/router";
 import { ActionContext, useAction } from "../lib/useAction";
+import { ofIngredient } from "../lib/phrase";
 
 export function Play() {
   const s = useSandbox();
@@ -123,7 +124,7 @@ export function Play() {
           </div>
 
           <div>
-            <h2 className="dots rounded-[18px_26px_16px_24px] border-[3px] border-kadhai bg-[#c4175f] px-5 py-4 text-[clamp(1.6rem,3.4vw,2.3rem)] leading-tight text-cream shadow-[5px_5px_0_0_#22112f]">How much is <span className="note text-[1.2em] text-ghee">&ldquo;{a.spokenPhrase}&rdquo;</span>{a.ingredient ? ` of ${a.ingredient}` : ""}?</h2>
+            <h2 className="dots rounded-[18px_26px_16px_24px] border-[3px] border-kadhai bg-[#c4175f] px-5 py-4 text-[clamp(1.6rem,3.4vw,2.3rem)] leading-tight text-cream shadow-[5px_5px_0_0_#22112f]">How much is <span className="note text-[1.2em] text-ghee">&ldquo;{a.spokenPhrase}&rdquo;</span>{ofIngredient(a.spokenPhrase, a.ingredient)}?</h2>
 
             {view.phase === "OPEN" && !isKeeper && (
               <div className="mt-5">
@@ -137,7 +138,7 @@ export function Play() {
                     <AmountPicker legend="Your guess" ladder={a.ladder} ingredient={a.ingredient} value={pick} onChange={setPick} />
                     <label className="mt-4 flex items-start gap-3">
                       <input type="checkbox" className="mt-1.5 h-5 w-5 accent-gajar" checked={double} onChange={(e) => setDouble(e.target.checked)} />
-                      <span><strong>Double or nothing.</strong> Exact is worth 200 XP. One step off is worth 0.</span>
+                      <span><strong>Double or nothing.</strong> Exact is worth 200 XP instead of 100. One step off is worth 0 instead of 50. Without it: 100 for exact, 50 for one step off.</span>
                     </label>
                     <ActionButton className="btn btn-gajar mt-4" {...btn("guess")} pendingLabel="Locking in..." disabled={!pick} onClick={() => void run("guess", { type: "SUBMIT_GUESS", rungId: pick!, double })}>Lock in my guess</ActionButton>
                   </>
@@ -169,7 +170,7 @@ export function Play() {
               <div className="mt-5">
                 <div className="mb-3 flex items-center gap-4">
                   <Stamp animate size={112} />
-                  <p className="text-xl">Dadi&rsquo;s {a.spokenPhrase}{a.ingredient ? ` of ${a.ingredient}` : ""} is <strong>{sealedLabel}</strong>.</p>
+                  <p className="text-xl">Dadi&rsquo;s {a.spokenPhrase}{ofIngredient(a.spokenPhrase, a.ingredient)} is <strong>{sealedLabel}</strong>.</p>
                 </div>
                 <AmountPicker legend="Result" ladder={a.ladder} ingredient={a.ingredient} value={view.myGuess?.rungId ?? null} truth={view.sealedRungId} marks={marks} disabled />
                 <div role="status" className="mt-4 text-lg">

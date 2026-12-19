@@ -19,7 +19,7 @@ export async function drawScoreTicket(title: string, pct: number, points: string
   g.font = '40px "Tiro Devanagari Hindi", serif'; g.fillStyle = "#c4175f"; g.fillText("दादी के अंदाज़ का स्कोर", 120, 350);
   g.strokeStyle = "#8a5a00"; g.setLineDash([10, 8]); g.lineWidth = 2; g.beginPath(); g.moveTo(120, 392); g.lineTo(W - 120, 392); g.stroke(); g.setLineDash([]);
   g.fillStyle = "#22112f"; g.font = '500 150px "Fraunces Variable", serif'; g.fillText(`${pct}%`, 120, 540);
-  g.font = '500 28px "DM Mono", monospace'; g.fillStyle = "#5b4670"; g.fillText(`of Dadi's amounts · ${points}`, 120, 584);
+  g.font = '500 28px "DM Mono", monospace'; g.fillStyle = "#5b4670"; g.fillText(`of the points · ${points}`, 120, 584);
   let y = 650;
   for (const r of rows.slice(0, 8)) {
     // a vessel filled to the line

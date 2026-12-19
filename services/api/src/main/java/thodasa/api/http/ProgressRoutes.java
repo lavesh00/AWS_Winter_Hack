@@ -20,6 +20,11 @@ import thodasa.api.store.Store.Upsert;
 final class ProgressRoutes {
     private ProgressRoutes() {}
 
+    /** "Jan", not "1": 10/1 reads as October 1st to half the family and January 10th to the rest. */
+    private static String monthName(int month) {
+        return java.time.Month.of(month).getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.ENGLISH);
+    }
+
     static void register(Router rt, Ctx c) {
         rt.add("GET", "/families/{f}/me/streak", (r, p) -> streak(c, r, p.get(0)));
         rt.add("GET", "/families/{f}/me/badges", (r, p) -> badges(c, r, p.get(0)));
@@ -60,7 +65,7 @@ final class ProgressRoutes {
         List<Map<String, Object>> out = new ArrayList<>();
         for (Festival.Pack p : Festival.PACKS)
             out.add(Ctx.attrs("id", p.id(), "name", p.name(), "nameHi", p.nameHi(), "active", Festival.active(p, today), "ideas", p.ideas(),
-                "window", p.window().fromDay() + "/" + p.window().fromMonth() + " to " + p.window().toDay() + "/" + p.window().toMonth()));
+                "window", p.window().fromDay() + " " + monthName(p.window().fromMonth()) + " to " + p.window().toDay() + " " + monthName(p.window().toMonth())));
         return Router.ok(Map.of("today", today.toString(), "packs", out));
     }
 

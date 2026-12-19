@@ -16,7 +16,7 @@ import { VesselGlyph, vesselFor } from "../components/ui/VesselGlyph";
 import { go } from "../lib/router";
 import { ActionContext, useAction } from "../lib/useAction";
 import { ActionButton } from "../components/ui/ActionButton";
-import { useSandbox, useWho } from "../store/sandbox";
+import { nameOf, useSandbox, useWho } from "../store/sandbox";
 import { editLevelAs, publish, sealDirect, verifyAll, verifyAmount } from "../store/actions";
 import { LIVE } from "../live/config";
 
@@ -97,7 +97,7 @@ export function Review() {
                     <div className="mt-2 flex items-center gap-3">
                       <Stamp size={84} />
                       <GlyphFor a={a} rung={sealed} />
-                      <p className="text-lg"><strong>{describeRung(sealed, s.settings)}</strong><br /><span className="text-sm text-kadhai-soft">verified by {a.keeperSealed!.sealedBy}</span><br /><AmountBadge a={a} /></p>
+                      <p className="text-lg"><strong>{describeRung(sealed, s.settings)}</strong><br /><span className="text-sm text-kadhai-soft">verified by {nameOf(a.keeperSealed!.sealedBy)}</span><br /><AmountBadge a={a} /></p>
                     </div>
                   ) : am ? (
                     <div className="mt-2 flex items-start gap-3">
@@ -145,7 +145,7 @@ export function Review() {
           <div className="flex flex-wrap items-start gap-4">
             <ActionButton className="btn btn-gajar" {...btn("publish")} pendingLabel="Publishing..." disabled={!gate.ok || !isKeeper} onClick={() => void act("publish", publish)}>Publish quest</ActionButton>
             <div className="min-w-0 flex-1 text-sm">
-              {gate.ok ? <p className="text-pudina">Everything has evidence and every amount is sealed.</p> : (
+              {gate.ok ? <p className="text-pudina">Everything has evidence and no amount is still waiting for a first answer from Dadi.</p> : (
                 <>
                   <p className="font-semibold">Cannot publish yet:</p>
                   <ul className="m-0 mt-1 list-disc pl-5 text-kadhai-soft">
