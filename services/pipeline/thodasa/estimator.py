@@ -34,6 +34,9 @@ SPOKEN_FACTOR = 1.5
 NEAR_CHARS = 18
 # A model hint and the family dictionary agree when they are within this ratio of each other.
 AGREE_FACTOR = 1.6
+# A hint this far beyond the top rung (or below the bottom one) is clipped to that end rung. The ladder was built for the usual
+# range of this phrase, so a number outside it is the model overreaching; it must not come out as a clean figure.
+OUTSIDE_FACTOR = 1.25
 
 # Typical reading of a phrase when nothing else is known: index into the ladder (0 = smallest). Conservative.
 DEFAULT_RUNG = {
@@ -146,7 +149,13 @@ def estimate(item: dict, hint: dict | None = None, priors: dict | None = None, k
             conf = min(_ORDER.get(hint.get("confidence") or "low", 0), 1)
             basis.append(f"the video model read about {hint['value']:g} {hint['unit']} from the hands and the spoon or bowl "
                          f"({hint.get('confidence') or 'low'} confidence)")
-            if fam_snap and family_l and hl and max(hl, family_l) / min(hl, family_l) <= AGREE_FACTOR:
+            sizes = [_rung_litres(r, katori_l) for r in ladder if _rung_litres(r, katori_l) > 0]
+            outside = bool(sizes) and (hl > max(sizes) * OUTSIDE_FACTOR or hl < min(sizes) / OUTSIDE_FACTOR)
+            if outside:
+                conf = 0
+                basis.append("that number is outside the range of choices for this amount, so the nearest end choice is shown "
+                             "with low confidence: Dadi should check it")
+            if fam_snap and family_l and hl and max(hl, family_l) / min(hl, family_l) <= AGREE_FACTOR and not outside:
                 conf = 2
                 basis.append("this family's own measurements agree")
             elif fam_snap and fam_snap[0]["id"] != rung["id"]:

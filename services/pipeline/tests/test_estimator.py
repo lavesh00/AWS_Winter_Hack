@@ -60,6 +60,21 @@ def test_an_implausible_hint_is_ignored_and_said_so():
     assert e["source"] == "default" and any("not plausible" in b for b in e["basis"])
 
 
+def test_a_hint_far_outside_the_ladder_is_clipped_and_low_confidence_even_if_the_model_is_sure():
+    # 6 tbsp (90 ml) on a spoon ladder that tops out at 4 tbsp: the live demo showed this as a clean figure
+    e = estimator.estimate(item(), {"value": 6, "unit": "tbsp", "confidence": "high"})
+    assert e["source"] == "visual" and e["confidence"] == "low" and e["label"] == "4 tbsp"
+    assert any("outside the range" in b for b in e["basis"])
+    # ... and a family record that agrees with it cannot lift it back up
+    e2 = estimator.estimate(item(), {"value": 6, "unit": "tbsp", "confidence": "high"}, {"thoda_sa|ghee": 0.09})
+    assert e2["confidence"] == "low"
+
+
+def test_a_hint_just_inside_or_at_the_end_of_the_ladder_keeps_its_confidence():
+    e = estimator.estimate(item(), {"value": 4, "unit": "tbsp", "confidence": "high"})
+    assert (e["label"], e["confidence"]) == ("4 tbsp", "medium")
+
+
 def test_family_history_alone_is_medium_and_default_is_low():
     fam = estimator.estimate(item(), None, {"thoda_sa|": 0.015})
     assert (fam["label"], fam["confidence"], fam["source"]) == ("1 tbsp", "medium", "family")
