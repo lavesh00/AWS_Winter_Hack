@@ -83,14 +83,25 @@ final class MediaRoutes {
     }
 
     /** Runs the REAL pipeline on the team's own bundled clip: copying it under uploads/ is the same trigger as a live upload. */
+    static final String DEMO_NAME = "demo clip (team-owned)";
+    static final int DEMO_RUNS_PER_DAY = 3;
+
     private static Http.Response replayDemo(Ctx c, Http.Request r) {
         Caller me = c.memberFromHeader(r);
         Ctx.require(me, Role.KEEPER, Role.FAMILY_ADMIN, Role.JUDGE_DEMO);
+        // Every demo run is a real pipeline run that costs a few cents, so a family gets only a few a day. The result stays on screen after that.
+        String since = java.time.Instant.parse(c.now()).minusSeconds(86_400L).toString();
+        int today = 0;
+        for (Map<String, Object> item : c.store.query(Store.family(me.familyId()), "MEDIA#")) {
+            Media prev = Json.read((String) item.get("doc"), Media.class);
+            if (DEMO_NAME.equals(prev.fileName) && prev.addedAt != null && prev.addedAt.compareTo(since) > 0) today++;
+        }
+        if (today >= DEMO_RUNS_PER_DAY) throw new ApiError(429, "RATE_LIMITED", "The demo has already run " + DEMO_RUNS_PER_DAY + " times in the last day. Open the recipe it made, or try again tomorrow.");
         String mediaId = UUID.nameUUIDFromBytes(("demo|" + me.familyId() + "|" + c.ids.get()).getBytes(StandardCharsets.UTF_8)).toString();
         String key = keyOf(me.familyId(), mediaId);
         if (!c.uploads.copyDemo(key)) throw new ApiError(503, "UNAVAILABLE", "No demo clip has been uploaded to this deployment yet.");
         Media m = new Media();
-        m.id = mediaId; m.fileName = "demo clip (team-owned)"; m.mime = MediaRules.MIME; m.addedBy = me.sub(); m.addedAt = c.now();
+        m.id = mediaId; m.fileName = DEMO_NAME; m.mime = MediaRules.MIME; m.addedBy = me.sub(); m.addedAt = c.now();
         m.expiresAt = java.time.Instant.parse(m.addedAt).plusSeconds(MediaRules.TTL_DAYS * 86_400L).toString();
         m.consentVersion = MediaRules.CONSENT_VERSION; m.consentIds = new ArrayList<>(MediaRules.CONSENT_IDS);
         m.status = "uploaded"; m.s3Key = key;

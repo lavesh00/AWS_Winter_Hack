@@ -81,7 +81,7 @@ export function Landing({ onSignIn }: { onSignIn?: () => void } = {}) {
               writes the recipe and turns it into a game. Then you learn her amounts by pouring them.
             </p>
             <p className="mono mt-4 max-w-[56ch] text-xs text-cream/70">{onSignIn ? "Private to the family. You sign in on the Amazon Cognito page. Clips are erased after 7 days, and every amount says whose it is." : LIVE ? "Signed in. Clips go to your family's private storage and are erased after 7 days, and every amount says whose it is." : "Judge demo: no sign-up, nothing is uploaded anywhere, and everything is labelled sample or live."}</p>
-            {onSignIn && <p className="mt-3 text-sm text-cream/85">Judging this entry? <a className="font-semibold text-ghee underline" href="/judge/">Open the sandbox</a>: no sign-up, every page open, with the team&rsquo;s test clip.</p>}
+            {onSignIn && <p className="mt-3 max-w-[52ch] text-sm text-cream/85">Judging this entry? Sign in with the judge login from the submission, open <strong>Add video</strong> and press <strong>Run the demo video</strong>: the real AWS pipeline runs on the team&rsquo;s test clip. Or <a className="font-semibold text-ghee underline" href="/judge/">open the sandbox</a>, with no sign-up and nothing run on AWS.</p>}
             <div className="ruled mt-7 max-w-[21rem] -rotate-[1.6deg] rounded-sm border-2 border-kadhai px-5 py-3 text-kadhai shadow-[6px_6px_0_0_rgba(0,0,0,.4)]">
               <p className="note text-[1.55rem] leading-[34px]"><Typewriter text="बस थोड़ा सा घी डालो, चलाती रहो..." delay={0.6} /></p>
               <p className="mono text-right text-xs text-kadhai-soft">Dadi, gajar ka halwa, 0:00</p>

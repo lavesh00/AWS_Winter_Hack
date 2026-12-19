@@ -137,6 +137,14 @@ class ApiMediaTest {
         assertEquals(404, h.call(DADI, "DELETE", "/quests/" + qid, null).status());
     }
 
+    @Test void theDemoRunsOnlyAFewTimesADayBecauseEachRunCostsMoney() {
+        Harness h = new Harness();
+        for (int i = 0; i < 3; i++) { h.ok(h.call(DADI, "POST", "/quests/replay-demo", null)); h.advance(60); }
+        assertEquals(429, h.call(DADI, "POST", "/quests/replay-demo", null).status());
+        h.advance(24 * 3600);
+        h.ok(h.call(DADI, "POST", "/quests/replay-demo", null));   // a day later it works again
+    }
+
     @Test void replayDemoNeedsTheBundledClip() {
         Harness h = new Harness();
         assertEquals(403, h.call(RIYA, "POST", "/quests/replay-demo", null).status());

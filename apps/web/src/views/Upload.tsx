@@ -132,6 +132,22 @@ export function Upload() {
           connected, so the file is not uploaded, not transcribed and not stored. Only its name, size and length are kept in this browser.
         </p>
       )}
+      {/* The one-click path for judges: the team's own clip is copied inside AWS and the real pipeline runs on it, exactly as for an upload. */}
+      <section className="ticket mt-6 max-w-[64ch] bg-paper px-5 py-4" aria-labelledby="demo-run">
+        <h2 id="demo-run" className="text-2xl">No video handy? Run the demo video</h2>
+        {LIVE ? (
+          <>
+            <p className="mt-1 text-[0.95rem]">One click starts the same pipeline a real upload starts (Step Functions, Transcribe, Bedrock Nova), on the team&rsquo;s own test clip, which is stored in this deployment. It takes under a minute; watch the Forge page, then play the recipe. Each family can run it 3 times a day, because every run costs a few cents.</p>
+            <button className="btn btn-gajar mt-3" disabled={working || !allowed} onClick={() => void demo()}>{working ? "Starting..." : "Run the demo video"}</button>
+            {!allowed && <p className="mt-2 text-sm text-kadhai-soft">Only a Keeper or family admin can start it.</p>}
+          </>
+        ) : (
+          <>
+            <p className="mt-1 text-[0.95rem]">This sandbox has no AWS behind it, so it cannot run the pipeline. To see the real thing, open the live app, sign in with the judge login from the submission, come back to this page and press <strong>Run the demo video</strong>.</p>
+            <a className="btn btn-gajar mt-3 no-underline" href="/">Open the live app</a>
+          </>
+        )}
+      </section>
       {!allowed && (
         <p role="status" className="card mt-4 max-w-[64ch] !border-halwa px-4 py-3 text-halwa">
           {LIVE ? <>{who.name} is a Learner, so adding clips is switched off. The family&rsquo;s <strong>Keeper</strong> adds clips.</> : <>{who.name} is a Learner, so adding clips is switched off. Switch to <strong>Dadi (Keeper)</strong> at the top.</>}
@@ -177,7 +193,6 @@ export function Upload() {
           </div>
 
           <button className="btn btn-gajar mt-2" disabled={!ready || working} onClick={() => void submit()}>{working ? "Working..." : LIVE ? "Check and upload" : "Check and add to sandbox"}</button>
-          {LIVE && allowed && <button className="btn btn-ghost ml-3 mt-2" disabled={working} onClick={() => void demo()}>No clip yet? Run the team&rsquo;s sample</button>}
           {!ready && (
             <p className="mt-2 text-sm text-kadhai-soft">
               {!allowed ? "Switch to a Keeper to add clips." : !consented ? "Tick every box first." : !cand ? "Choose a clip." : "Fix the problems above."}
