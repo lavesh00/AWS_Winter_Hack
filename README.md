@@ -1,5 +1,25 @@
 # Thoda Sa: Dadi's Winter Kitchen Quest
 
+## For judges: try it in two minutes
+
+**Live app (real AWS):** https://thodasa-web.vercel.app  |  **No sign-up sandbox (nothing runs on AWS):** https://thodasa-web.vercel.app/judge/
+
+Sign in on the live app with any of these demo accounts (all three share one password, `1234567890`). They belong to one family, "Judge Demo":
+
+| Role | Email | What it can do |
+|---|---|---|
+| Family admin | josuel.caster@mallmy.store | Everything an admin can: family, people, clips |
+| Dadi (Keeper) | zlaty.azelyn@mallmy.store | Adds videos, checks the estimates, answers cooks' questions |
+| Riya (Learner) | elizar.yariel@mallmy.store | Cooks along, plays the game, asks Dadi |
+
+1. Sign in as **Dadi**, open **Add video**, press **Run the demo video**. The real pipeline (Transcribe, Bedrock Nova, Step Functions) runs on the team's own test clip and finishes in about a minute. Or upload your own hands-only MP4 (up to 3 minutes).
+2. Open **Check recipe** to tap yes or no on each "thoda sa" estimate, then **Cook** and **Play**.
+3. In another window sign in as **Riya** to cook along and use **Live Rasoi**.
+
+These are throwaway demo accounts for this entry. The demo run is limited to 3 per family per day because each run costs a few cents. Footage is deleted after 7 days.
+
+---
+
 > Dadi says *thoda sa*. Can you learn what she means?
 
 **Thoda Sa turns one video of a grandmother cooking into a recipe a first-timer can follow, and then into a game where you learn her amounts by pouring them.**
