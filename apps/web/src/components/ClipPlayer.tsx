@@ -7,9 +7,12 @@ import { ClipSlot } from "./ClipSlot";
 
 type Phase = "loading" | "ready" | "gone";
 
+/** The judge sandbox plays the team's own test clip, a file shipped with the site. A signed-in family plays its own upload instead. */
+const SAMPLE_CLIP = `${import.meta.env.BASE_URL}demo/halwa.mp4`;
+
 /** One private link per recipe, shared by every player on the screen. */
 function useClip(): { phase: Phase; url: string | null; why: string } {
-  const [state, set] = useState<{ phase: Phase; url: string | null; why: string }>({ phase: LIVE ? "loading" : "gone", url: null, why: "The sample recipe has no footage." });
+  const [state, set] = useState<{ phase: Phase; url: string | null; why: string }>(LIVE ? { phase: "loading", url: null, why: "" } : { phase: "ready", url: SAMPLE_CLIP, why: "" });
   useEffect(() => {
     if (!LIVE) return;
     let live = true;
@@ -91,7 +94,7 @@ export function ClipPlayer({ range, label = "Dadi's hands", className = "", big 
           </span>
         </div>
       </div>
-      {!big && <figcaption className="mt-1 text-sm text-kadhai-soft">{label}. This is Dadi&rsquo;s own video, cut to this step.</figcaption>}
+      {!big && <figcaption className="mt-1 text-sm text-kadhai-soft">{label}. {LIVE ? "This is Dadi\u2019s own video, cut to this step." : "This is the team\u2019s test clip, cut to this step by hand."}</figcaption>}
     </figure>
     </div>
   );

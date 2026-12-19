@@ -227,3 +227,6 @@ Checked on the local Java API with the stand-in sign-in, in the browser: Riya (l
 
 ## Design merge (branch design/merge-dadi-kitchen, local only)
 Type check clean, 223 web tests pass, production build succeeds. In the browser (judge sandbox) I looked at the front page and its pinned film, Quest Forge, Cook, Cookbook, Family, Add video and Check recipe as Dadi, and the start and first level of the Play game. Review, Arcade and Play files are byte-identical to `main`. Not checked: the live (signed-in) screens on this branch, phone widths below 640 px, the night theme on every page, and screen readers. Not deployed.
+
+## Sandbox plays the test clip (local build)
+In the judge sandbox, Cook step 1 loops the ghee being poured at 0:02 to 0:07 of `halwa.mp4` (59 s), muted with a sound toggle. The video element reported a 59.17 s duration and no error. The front page has no video. Step times were matched by hand, so they are close but were not produced by the pipeline. Not yet checked on the deployed site; the other steps, the Check recipe page and phone widths were not viewed.

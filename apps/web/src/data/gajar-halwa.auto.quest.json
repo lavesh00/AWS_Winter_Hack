@@ -10,16 +10,16 @@
       "ingredient": "ghee",
       "quote": "देखो बेटा, पहले कड़ाही में थोड़ा सा घी डालो",
       "audioRange": {
-        "startS": 3.457,
-        "endS": 4.557
+        "startS": 5.643,
+        "endS": 6.643
       },
       "visualRange": {
-        "startS": 0.5,
-        "endS": 5.0
+        "startS": 2.955,
+        "endS": 7.045
       },
       "clip": {
-        "startS": 0.0,
-        "endS": 5.5
+        "startS": 2.5,
+        "endS": 7.5
       },
       "timerSec": null,
       "timerSource": null,
@@ -42,16 +42,16 @@
       "ingredient": "gajar",
       "quote": "बस इतना, ज़्यादा नहीं, और अब गाजर डाल दो",
       "audioRange": {
-        "startS": 5.5,
-        "endS": 6.703
+        "startS": 7.5,
+        "endS": 8.594
       },
       "visualRange": {
-        "startS": 6.0,
-        "endS": 10.5
+        "startS": 7.955,
+        "endS": 12.045
       },
       "clip": {
-        "startS": 5.5,
-        "endS": 11.0
+        "startS": 7.5,
+        "endS": 12.5
       },
       "timerSec": null,
       "timerSource": null,
@@ -74,16 +74,16 @@
       "ingredient": "gajar",
       "quote": "अब चलाती रहो, धीमी आँच पर, जब तक रंग न बदले",
       "audioRange": {
-        "startS": 11.787,
-        "endS": 24.0
+        "startS": 12.984,
+        "endS": 20.5
       },
       "visualRange": {
-        "startS": 11.5,
-        "endS": 23.5
+        "startS": 12.808,
+        "endS": 20.192
       },
       "clip": {
-        "startS": 11.0,
-        "endS": 24.0
+        "startS": 12.5,
+        "endS": 20.5
       },
       "timerSec": 12,
       "timerSource": "dadi_step_length",
@@ -105,16 +105,16 @@
       "ingredient": "doodh",
       "quote": "फिर दूध डालो, एक कटोरी, और चलाते रहो",
       "audioRange": {
-        "startS": 26.275,
-        "endS": 30.0
+        "startS": 22.775,
+        "endS": 26.5
       },
       "visualRange": {
-        "startS": 24.5,
-        "endS": 29.5
+        "startS": 21.0,
+        "endS": 26.0
       },
       "clip": {
-        "startS": 24.0,
-        "endS": 30.0
+        "startS": 20.5,
+        "endS": 26.5
       },
       "timerSec": null,
       "timerSource": null,
@@ -137,16 +137,16 @@
       "ingredient": "cheeni",
       "quote": "अब चीनी डालो, अंदाज़ से, ज़्यादा मीठा नहीं करना",
       "audioRange": {
-        "startS": 32.256,
-        "endS": 34.102
+        "startS": 31.756,
+        "endS": 33.602
       },
       "visualRange": {
-        "startS": 30.5,
-        "endS": 37.5
+        "startS": 30.0,
+        "endS": 37.0
       },
       "clip": {
-        "startS": 30.0,
-        "endS": 38.0
+        "startS": 29.5,
+        "endS": 37.5
       },
       "timerSec": null,
       "timerSource": null,
@@ -165,16 +165,16 @@
       "ingredient": "elaichi",
       "quote": "चुटकी भर इलायची डालो और खुशबू आने तक भूनो",
       "audioRange": {
-        "startS": 38.0,
-        "endS": 46.0
+        "startS": 37.5,
+        "endS": 42.5
       },
       "visualRange": {
-        "startS": 38.5,
-        "endS": 45.5
+        "startS": 37.812,
+        "endS": 42.188
       },
       "clip": {
-        "startS": 38.0,
-        "endS": 46.0
+        "startS": 37.5,
+        "endS": 42.5
       },
       "timerSec": null,
       "timerSource": null,
@@ -197,16 +197,16 @@
       "ingredient": null,
       "quote": "बस ऐसे गाढ़ा होने तक चलाओ, फिर उतार लो, ऊपर से कुछ काजू डाल दो",
       "audioRange": {
-        "startS": 46.25,
-        "endS": 48.0
+        "startS": 42.792,
+        "endS": 44.833
       },
       "visualRange": {
-        "startS": 46.5,
-        "endS": 51.5
+        "startS": 43.083,
+        "endS": 48.917
       },
       "clip": {
-        "startS": 46.0,
-        "endS": 52.0
+        "startS": 42.5,
+        "endS": 49.5
       },
       "timerSec": null,
       "timerSource": null,
@@ -230,12 +230,12 @@
       "spokenPhrase": "थोड़ा सा",
       "quote": "देखो बेटा, पहले कड़ाही में थोड़ा सा घी डालो",
       "audioRange": {
-        "startS": 3.457,
-        "endS": 4.557
+        "startS": 5.643,
+        "endS": 6.643
       },
       "visualRange": {
-        "startS": 0.5,
-        "endS": 5.0
+        "startS": 2.955,
+        "endS": 7.045
       },
       "ingredient": "ghee",
       "ladderKind": "spoon",
@@ -287,12 +287,12 @@
       "spokenPhrase": "बस इतना",
       "quote": "बस इतना, ज़्यादा नहीं, और अब गाजर डाल दो",
       "audioRange": {
-        "startS": 5.5,
-        "endS": 6.703
+        "startS": 7.5,
+        "endS": 8.594
       },
       "visualRange": {
-        "startS": 6.0,
-        "endS": 10.5
+        "startS": 7.955,
+        "endS": 12.045
       },
       "ingredient": "gajar",
       "ladderKind": "katori",
@@ -344,12 +344,12 @@
       "spokenPhrase": "एक कटोरी",
       "quote": "फिर दूध डालो, एक कटोरी, और चलाते रहो",
       "audioRange": {
-        "startS": 26.275,
-        "endS": 27.931
+        "startS": 22.775,
+        "endS": 24.431
       },
       "visualRange": {
-        "startS": 24.5,
-        "endS": 29.5
+        "startS": 21.0,
+        "endS": 26.0
       },
       "ingredient": "doodh",
       "ladderKind": "katori",
@@ -401,12 +401,12 @@
       "spokenPhrase": "अंदाज़ से",
       "quote": "अब चीनी डालो, अंदाज़ से, ज़्यादा मीठा नहीं करना",
       "audioRange": {
-        "startS": 32.256,
-        "endS": 34.102
+        "startS": 31.756,
+        "endS": 33.602
       },
       "visualRange": {
-        "startS": 30.5,
-        "endS": 37.5
+        "startS": 30.0,
+        "endS": 37.0
       },
       "ingredient": "cheeni",
       "ladderKind": "spoon",
@@ -458,12 +458,12 @@
       "spokenPhrase": "चुटकी भर",
       "quote": "चुटकी भर इलायची डालो और खुशबू आने तक भूनो",
       "audioRange": {
-        "startS": 38.0,
-        "endS": 39.696
+        "startS": 37.5,
+        "endS": 38.56
       },
       "visualRange": {
-        "startS": 38.5,
-        "endS": 45.5
+        "startS": 37.812,
+        "endS": 42.188
       },
       "ingredient": "elaichi",
       "ladderKind": "pinch",
@@ -515,12 +515,12 @@
       "spokenPhrase": "कुछ काजू",
       "quote": "बस ऐसे गाढ़ा होने तक चलाओ, फिर उतार लो, ऊपर से कुछ काजू डाल दो",
       "audioRange": {
-        "startS": 50.5,
-        "endS": 51.375
+        "startS": 47.75,
+        "endS": 48.771
       },
       "visualRange": {
-        "startS": 46.5,
-        "endS": 51.5
+        "startS": 43.083,
+        "endS": 48.917
       },
       "ingredient": null,
       "ladderKind": "spoon",

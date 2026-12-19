@@ -148,7 +148,7 @@ export function Cook() {
                 ))}
               </div>
 
-              {LIVE && L.clip && <ClipPlayer className="mt-5 max-w-xl" range={L.clip} label={`Watch Dadi do step ${L.n}`} />}
+              {L.clip && <ClipPlayer className="mt-5 max-w-xl" range={L.clip} label={`Watch Dadi do step ${L.n}`} />}
               {lang !== "hi" && <p className="mt-5 max-w-[34ch] text-[clamp(1.35rem,3vw,2rem)] leading-snug">{L.instruction}</p>}
               {lang !== "en" && (
                 <blockquote className="ruled m-0 mt-5 max-w-[34rem] -rotate-[0.6deg] rounded-sm border-2 border-kadhai px-4 py-1 text-kadhai shadow-[5px_5px_0_0_#22112f]">
