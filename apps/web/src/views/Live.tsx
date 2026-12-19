@@ -1,4 +1,7 @@
 import { useState } from "react";
+import { useMotionValue } from "framer-motion";
+import { DadiScene } from "../components/DadiScene";
+import { Bunting } from "../components/ui/Marks";
 import { DEV_AUTH } from "../live/config";
 import { chooseFamily, createFamily, joinFamily, leave, signIn, startLive, useStatus } from "../live/store";
 import { useSandbox } from "../store/sandbox";
@@ -17,6 +20,7 @@ function Shell({ title, children }: { title: string; children: React.ReactNode }
 /** Everything that stands between opening the page and the family's kitchen: connecting, signing in, choosing a family. */
 export function LiveGate() {
   const st = useStatus();
+  const still = useMotionValue(0.3);
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
   const [me, setMe] = useState("");
@@ -35,12 +39,25 @@ export function LiveGate() {
 
   if (st.phase === "signed_out") {
     return (
-      <Shell title="Sign in">
-        <p>Dadi&rsquo;s kitchen is private to the family. Sign in to see it.</p>
-        {st.error && <p role="alert" className="text-halwa">{st.error}</p>}
-        <button className="btn btn-gajar" onClick={() => void signIn()}>Sign in</button>
-        <p className="text-sm text-kadhai-soft">You sign in on the Amazon Cognito page. This app never sees your password.</p>
-      </Shell>
+      <div className="mx-auto grid max-w-6xl items-stretch gap-8 px-4 py-10 lg:grid-cols-[1fr_1.15fr] lg:py-16">
+        <div className="flex flex-col justify-center">
+          <p className="font-hand text-xl text-halwa">थोड़ा सा</p>
+          <h1 className="mt-1 text-4xl lg:text-5xl">Sign in</h1>
+          <div className="mt-5 space-y-4 text-lg">
+            <p>Dadi&rsquo;s kitchen is private to the family. Sign in to see it.</p>
+            {st.error && <p role="alert" className="text-halwa">{st.error}</p>}
+            <button className="btn btn-gajar" onClick={() => void signIn()}>Sign in</button>
+            <p className="text-sm text-kadhai-soft">You sign in on the Amazon Cognito page. This app never sees your password.</p>
+          </div>
+        </div>
+        <figure className="night-sky relative m-0 min-h-[20rem] overflow-hidden rounded-2xl border-[3px] border-kadhai shadow-[6px_6px_0_0_#22112f] lg:min-h-[28rem]">
+          <Bunting className="absolute inset-x-0 top-0 z-10 h-8" />
+          <div aria-hidden="true" className="absolute inset-x-0 bottom-0 top-6"><DadiScene scroll={still} fill={0.55} className="h-full w-full" /></div>
+          <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-night via-night/80 to-transparent px-5 pb-4 pt-14 font-hand text-xl text-cream">
+            Dadi says thoda sa. Can you learn what she means?
+          </figcaption>
+        </figure>
+      </div>
     );
   }
 

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { LockedPage } from "../components/ui/LockedPage";
 import { Boss } from "../components/Boss";
 import { ClipPlayer } from "../components/ClipPlayer";
 import { Stamp } from "../components/Stamp";
@@ -13,6 +14,7 @@ import { narrate } from "../lib/narrate";
 import { LIVE } from "../live/config";
 import { RasoiLive } from "../components/RasoiLive";
 import { listen, voiceSupported, type VoiceCommand } from "../lib/voice";
+import { useWakeLock } from "../lib/wakeLock";
 import { useSandbox, useWho } from "../store/sandbox";
 import { completeLevel, narrationUrl, startLevel } from "../store/actions";
 
@@ -37,6 +39,7 @@ export function Cook() {
   const [lang, setLang] = useState<Lang>("both");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const now = useNow();
+  const wake = useWakeLock(true);
   const [hands, setHands] = useState<string | null>(null); // null = off, otherwise what was last heard
   const stopVoice = useRef<(() => void) | null>(null);
   const act = useRef<(c: VoiceCommand) => void>(() => {});
@@ -44,11 +47,11 @@ export function Cook() {
 
   if (s.quest.status !== "published") {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-14">
-        <h1 className="text-4xl">The cook-along is locked</h1>
-        <p className="mt-4 text-lg">A quest opens for cooking only after Dadi has sealed every amount and published it. That keeps the recipe hers.</p>
-        <button className="btn btn-gajar mt-6" onClick={() => go("review")}>Go to review</button>
-      </div>
+      <LockedPage kicker="COOK-ALONG" title={<>Abhi <span className="aside text-ghee">thoda ruko</span></>}
+        action={<button className="btn btn-gajar" onClick={() => go("review")}>Go to review</button>}>
+        <p className="font-display text-2xl">The cook-along is locked</p>
+        <p className="mt-1 text-kadhai-soft">A quest opens for cooking only after Dadi has sealed every amount and published it. That keeps the recipe hers.</p>
+      </LockedPage>
     );
   }
 
@@ -86,92 +89,143 @@ export function Cook() {
     if (stop) { stopVoice.current = stop; setHands("Listening. Say next, back, repeat or timer."); }
   };
 
+  const i = levels.findIndex((x) => x.n === L.n);
+  const prev = levels[i - 1], next = levels[i + 1];
+  const paint = PAINT[i % PAINT.length];
+  const go2 = (n: number) => { setSel(n); setMsg(null); };
+
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10">
+    <div className="mx-auto max-w-6xl px-4 pb-32 pt-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="text-4xl">{s.quest.title}</h1>
-        <p className="text-kadhai-soft">Cooking as {who.name}. Combo x{combo(streak).toFixed(2)}</p>
+        <div>
+          <p className="mono text-xs text-kadhai-soft">COOK-ALONG · STEP {i + 1} OF {levels.length}</p>
+          <h1 className="text-[clamp(1.8rem,4vw,2.8rem)]">{s.quest.title}</h1>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="mono text-sm text-kadhai-soft">{who.name} · combo x{combo(streak).toFixed(2)}</p>
+          {wake.supported && (
+            <button className="btn btn-ghost !min-h-11 !px-4 !text-sm" aria-pressed={wake.on} onClick={wake.toggle}>
+              {wake.on ? (wake.held ? "Screen stays on" : "Screen lock not granted") : "Screen: normal"}
+            </button>
+          )}
+        </div>
       </div>
       {run?.finished && (
-        <p role="status" className="mt-4 flex flex-wrap items-center gap-3 rounded-lg border-2 border-pudina bg-paper px-4 py-3">
+        <p role="status" className="card mt-4 flex flex-wrap items-center gap-3 px-4 py-3">
           <strong>Quest finished.</strong> Your cookbook card is unlocked.
-          <button className="btn btn-gajar !min-h-10" onClick={() => go("cookbook")}>Open the card</button>
+          <button className="btn btn-gajar !min-h-11" onClick={() => go("cookbook")}>Open the card</button>
         </p>
       )}
 
-      <div className="mt-8 grid gap-10 lg:grid-cols-[22rem_1fr]">
-        <LevelMap levels={levels} done={run?.done ?? []} sel={L.n} onSel={(n) => { setSel(n); setMsg(null); }} />
+      {/* the stepper: one katori per step, filled when done */}
+      <nav aria-label="Steps" className="mt-5 flex gap-2 overflow-x-auto pb-2 lg:hidden">
+        {levels.map((x, k) => {
+          const d = (run?.done ?? []).includes(x.n);
+          return (
+            <button key={x.n} onClick={() => go2(x.n)} aria-current={x.n === L.n ? "step" : undefined} aria-label={`Step ${k + 1}: ${x.title}${d ? ", done" : ""}`}
+              className={`grid h-11 min-w-11 shrink-0 place-items-center rounded-full border-[3px] border-kadhai font-display text-lg ${d ? "bg-pudina text-cream" : x.n === L.n ? "bg-gajar text-[#22112f]" : "bg-paper"}`}>{d ? "✓" : k + 1}</button>
+          );
+        })}
+      </nav>
 
-        <section aria-live="polite">
-          <div className="flex flex-wrap items-center gap-3">
-            <h2 className="text-3xl">Level {L.n}: {L.title}</h2>
-            {done && <span className="chip" style={{ color: "#256849" }}>done</span>}
-          </div>
-          <div role="group" aria-label="Language" className="mt-3 inline-flex overflow-hidden rounded-full border-2 border-kadhai">
-            {(["both", "hi", "en"] as Lang[]).map((l) => (
-              <button key={l} onClick={() => setLang(l)} aria-pressed={lang === l}
-                className={`min-h-10 px-4 font-semibold ${lang === l ? "bg-kadhai text-kohra" : ""}`}>{l === "both" ? "Both" : l === "hi" ? "हिन्दी" : "English"}</button>
-            ))}
-          </div>
+      <div className="mt-6 grid gap-8 lg:grid-cols-[19rem_1fr]">
+        <div className="hidden lg:block"><LevelMap levels={levels} done={run?.done ?? []} sel={L.n} onSel={go2} /></div>
 
-          {LIVE && L.clip && <ClipPlayer className="mt-4 max-w-xl" range={L.clip} label={`Watch Dadi do step ${L.n}`} />}
-          {lang !== "hi" && <p className="mt-4 text-xl">{L.instruction}</p>}
-          {lang !== "en" && (
-            <blockquote className="ruled m-0 mt-4 max-w-[52ch] -rotate-[0.4deg] border-l-4 border-gajar px-3">
-              <p className="font-hand text-2xl">{L.quote}</p>
-              <footer className="text-xs text-kadhai-soft">Dadi, original evidence</footer>
-            </blockquote>
-          )}
+        <section aria-live="polite" className="min-w-0">
+          <div className={`${paint.bg} ${paint.dots ? "dots" : ""} relative overflow-hidden rounded-[22px_32px_20px_30px] border-[3px] border-kadhai p-5 shadow-[7px_7px_0_0_#22112f] sm:p-8`}>
+            <span aria-hidden="true" className="deva pointer-events-none absolute -right-2 -top-6 select-none font-display text-[9rem] leading-none opacity-20 sm:text-[13rem]">{i + 1}</span>
+            <div className="relative">
+              <div className="flex flex-wrap items-center gap-3">
+                <p className="mono text-sm">STEP {i + 1}</p>
+                {done && <span className="chip !bg-paper !text-pudina">done</span>}
+              </div>
+              <h2 className="mt-1 max-w-[18ch] text-[clamp(2.2rem,6.5vw,4.6rem)] leading-[1.02]">{L.title}</h2>
+
+              <div role="group" aria-label="Language" className="mt-4 inline-flex overflow-hidden rounded-full border-[3px] border-kadhai bg-paper text-kadhai">
+                {(["both", "hi", "en"] as Lang[]).map((l) => (
+                  <button key={l} onClick={() => setLang(l)} aria-pressed={lang === l}
+                    className={`min-h-11 px-4 font-semibold ${lang === l ? "bg-kadhai text-kohra" : ""}`}>{l === "both" ? "Both" : l === "hi" ? "हिन्दी" : "English"}</button>
+                ))}
+              </div>
+
+              {LIVE && L.clip && <ClipPlayer className="mt-5 max-w-xl" range={L.clip} label={`Watch Dadi do step ${L.n}`} />}
+              {lang !== "hi" && <p className="mt-5 max-w-[34ch] text-[clamp(1.35rem,3vw,2rem)] leading-snug">{L.instruction}</p>}
+              {lang !== "en" && (
+                <blockquote className="ruled m-0 mt-5 max-w-[34rem] -rotate-[0.6deg] rounded-sm border-2 border-kadhai px-4 py-1 text-kadhai shadow-[5px_5px_0_0_#22112f]">
+                  <p className="note text-[clamp(1.5rem,3.4vw,2.2rem)] leading-[34px]">{L.quote}</p>
+                  <footer className="mono text-right text-xs text-kadhai-soft">Dadi, original evidence</footer>
+                </blockquote>
+              )}
+            </div>
+          </div>
 
           <Amounts L={L} />
           {L.checkpoint && (
-            <p className="mt-4 max-w-[56ch] rounded-lg border-2 border-kadhai bg-paper px-4 py-3">
+            <p className="card mt-5 max-w-[60ch] px-4 py-3 text-lg">
               <strong>Look for:</strong> {L.checkpoint.cueId === "visual" ? L.checkpoint.text : <>&ldquo;{L.checkpoint.text}&rdquo;{L.checkpoint.seen ? `. In the video: ${L.checkpoint.seen}` : ""}</>}. Compare your pan to Dadi&rsquo;s clip. This is a visual match hint,
               not a guarantee of doneness. If unsure, ask Dadi.
             </p>
           )}
 
           {L.timerSec ? (
-            <div className="mt-5 flex flex-wrap items-center gap-4">
-              <div className="font-display text-5xl tabular-nums" role="timer" aria-label="Step timer">
+            <div className="mt-6 flex flex-wrap items-center gap-4">
+              <div className="rounded-2xl border-[3px] border-kadhai bg-kadhai px-5 py-2 font-display text-[clamp(3rem,9vw,5.5rem)] tabular-nums leading-none text-ghee shadow-[5px_5px_0_0_#ffb300]" role="timer" aria-label="Step timer">
                 {started ? fmt(Math.max(0, L.timerSec - elapsed)) : fmt(L.timerSec)}
               </div>
-              <p className="max-w-[28ch] text-sm text-kadhai-soft">Taken from how long Dadi stirred in her clip. It is a guide, not a deadline.</p>
-              {!started && !done && <button className="btn btn-kadhai" onClick={() => { void startLevel(L.n); }}>Start timer</button>}
+              <div>
+                <p className="max-w-[30ch] text-sm text-kadhai-soft">Taken from how long Dadi stirred in her clip. It is a guide, not a deadline.</p>
+                {!started && !done && <button className="btn btn-kadhai mt-2 !min-h-12" onClick={() => { void startLevel(L.n); }}>Start timer</button>}
+              </div>
             </div>
           ) : null}
 
           <div className="mt-6 flex flex-wrap items-center gap-3">
-            <button className="btn btn-gajar" disabled={done} onClick={finish}>{done ? "Step counted" : "I did this step"}</button>
-            {(LIVE || canSpeak()) && <button className="btn btn-ghost" onClick={hear}>Listen in Hindi</button>}
-            {voiceSupported() && <button className="btn btn-ghost" aria-pressed={hands !== null} onClick={toggleHands}>{hands === null ? "Hands-free: off" : "Hands-free: on"}</button>}
+            {(LIVE || canSpeak()) && <button className="btn btn-ghost !min-h-12" onClick={hear}>Listen in Hindi</button>}
+            {voiceSupported() && <button className="btn btn-ghost !min-h-12" aria-pressed={hands !== null} onClick={toggleHands}>{hands === null ? "Hands-free: off" : "Hands-free: on"}</button>}
+            <button className="btn btn-ghost !min-h-12" onClick={() => go("arcade")}>Play the recipe</button>
           </div>
           {hands !== null && <p role="status" className="mt-3 text-sm text-kadhai-soft">{hands}</p>}
-          {msg && <p role={msg.ok ? "status" : "alert"} className="mt-3 text-lg font-semibold" style={{ color: msg.ok ? "#256849" : "#a1271d" }}>{msg.text}</p>}
+          {msg && <p role={msg.ok ? "status" : "alert"} className={`mt-3 text-lg font-semibold ${msg.ok ? "text-pudina" : "text-halwa"}`}>{msg.text}</p>}
           {LIVE && s.live?.activeQuestId && <RasoiLive questId={s.live.activeQuestId} />}
           <p className="mt-6 max-w-[58ch] text-sm text-kadhai-soft">
             Combo grows when you finish a step at the pace Dadi cooked it. Taking longer never costs you the step&rsquo;s XP.
           </p>
         </section>
       </div>
+
+      {/* thumb-reach action bar: back, the one big action, next. Every target is at least 44px tall. */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t-[3px] border-kadhai bg-paper/95 px-3 py-3 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl items-center gap-3">
+          <button className="btn btn-ghost !min-h-14 !px-5" disabled={!prev} onClick={() => prev && go2(prev.n)} aria-label="Previous step">&larr;<span className="hidden sm:inline"> Back</span></button>
+          <button className="btn btn-gajar !min-h-14 flex-1 !text-lg" disabled={done} onClick={finish}>{done ? "Step counted" : "I did this step"}</button>
+          <button className="btn btn-ghost !min-h-14 !px-5" disabled={!next} onClick={() => next && go2(next.n)} aria-label="Next step"><span className="hidden sm:inline">Next </span>&rarr;</button>
+        </div>
+      </div>
       <Boss />
     </div>
   );
 }
+
+const PAINT = [
+  { bg: "bg-[#c4175f] text-cream", dots: true },
+  { bg: "bg-[#0b6f7a] text-cream", dots: true },
+  { bg: "bg-[#ff9f1c] text-[#22112f]", dots: false },
+  { bg: "bg-[#1b7a49] text-cream", dots: true },
+];
 
 function Amounts({ L }: { L: Level }) {
   const s = useSandbox();
   const items = L.andaazRefs.map((id) => s.quest.andaaz.find((a) => a.id === id)).filter(Boolean);
   if (!items.length) return null;
   return (
-    <ul className="m-0 mt-5 flex list-none flex-col gap-2 p-0">
+    <ul className="card m-0 mt-5 flex list-none flex-col gap-3 px-4 py-3">
       {items.map((a) => {
         const am = a ? amountOf(a) : null;
         const r = am?.rung ?? null;
         return a && (
           <li key={a.id} className="flex items-center gap-3">
             {am?.source === "dadi" ? <Stamp size={64} tilt={-6} top="DADI" bottom="VERIFIED" hi="सही" /> : null}
-            <p className="text-lg">
+            <p className="text-xl">
               {a.ingredient ?? "Amount"}: <strong>{r ? describeRung(r, s.settings) : "no amount yet"}</strong>{" "}
               <span className="text-kadhai-soft">(Dadi said &ldquo;{a.spokenPhrase}&rdquo;)</span> <AmountBadge a={a} />
             </p>
@@ -194,7 +248,7 @@ function LevelMap({ levels, done, sel, onSel }: { levels: Level[]; done: number[
   return (
     <nav aria-label="Level map" className="relative mx-auto w-full max-w-[22rem]" style={{ height: H }}>
       <svg viewBox={`0 0 100 ${H}`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden="true">
-        <path d={d} fill="none" stroke="#7f8c94" strokeWidth="3" strokeDasharray="1 9" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+        <path d={d} fill="none" stroke="var(--color-steel-deep)" strokeWidth="3" strokeDasharray="1 9" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
       </svg>
       {levels.map((L, i) => {
         const isDone = done.includes(L.n);
@@ -203,9 +257,9 @@ function LevelMap({ levels, done, sel, onSel }: { levels: Level[]; done: number[
           <button key={L.n} onClick={() => onSel(L.n)} aria-current={sel === L.n ? "step" : undefined}
             aria-label={`Level ${L.n}: ${L.title}${isDone ? ", done" : ""}`}
             className="absolute flex w-[9.5rem] -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-full bg-paper py-1 pl-1 pr-3 text-left"
-            style={{ left: `${x(i)}%`, top: y(i), border: `3px solid ${sel === L.n ? "#ee6a12" : "#1e2229"}`, boxShadow: isCur ? "0 0 0 5px rgba(238,106,18,.28)" : undefined }}>
+            style={{ left: `${x(i)}%`, top: y(i), border: `3px solid ${sel === L.n ? "#c4175f" : "#22112f"}`, boxShadow: isCur ? "0 0 0 5px rgba(255,179,0,.5)" : undefined }}>
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-display text-lg"
-              style={{ background: isDone ? "#256849" : "#f4be3a", color: isDone ? "#fff8e8" : "#1e2229" }}>{isDone ? "✓" : L.n}</span>
+              style={{ background: isDone ? "#1b7a49" : "#ffb300", color: isDone ? "#fff3dc" : "#22112f" }}>{isDone ? "✓" : L.n}</span>
             <span className="line-clamp-2 text-sm font-semibold leading-tight">{L.title}</span>
           </button>
         );
