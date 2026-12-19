@@ -230,3 +230,4 @@ Type check clean, 223 web tests pass, production build succeeds. In the browser 
 
 ## Sandbox plays the test clip (local build)
 In the judge sandbox, Cook step 1 loops the ghee being poured at 0:02 to 0:07 of `halwa.mp4` (59 s), muted with a sound toggle. The video element reported a 59.17 s duration and no error. The front page has no video. Step times were matched by hand, so they are close but were not produced by the pipeline. Not yet checked on the deployed site; the other steps, the Check recipe page and phone widths were not viewed.
+On the deployed site (checked 2026-12-19): `/judge/#/cook` loads the sandbox and its video element reported 59.17 s with no error; the live front page has no video element and shows the link to `/judge/`; `/judge/demo/halwa.mp4` answers 206 (range requests work) and `/demo/halwa.mp4` is 404 on purpose. Signed-in screens on the live side were not re-tested.

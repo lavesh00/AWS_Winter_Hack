@@ -95,7 +95,7 @@ jobs:
           VITE_COGNITO_CLIENT_ID: ${{ vars.VITE_COGNITO_CLIENT_ID }}
         run: |
           npm ci
-          npx vite build
+          npm run build:site
       - name: Publish to Vercel
         if: steps.gate.outputs.go == 'true'
         run: |
