@@ -5,6 +5,8 @@ import { addMedia, deleteMedia, replayDemo } from "../store/actions";
 import { LIVE } from "../live/config";
 import { Bunting } from "../components/ui/Marks";
 import { go } from "../lib/router";
+import { useAction } from "../lib/useAction";
+import { ActionButton } from "../components/ui/ActionButton";
 
 /** Read the length with the browser's own decoder. The file never leaves the page. */
 function readDuration(file: File): Promise<number | null> {
@@ -42,7 +44,9 @@ export function Upload() {
   const [ticked, setTicked] = useState<ConsentId[]>([]);
   const [cand, setCand] = useState<Candidate | null>(null);
   const [file, setFile] = useState<File | null>(null);
-  const [working, setWorking] = useState(false);
+  // One action at a time: upload, the sample run and delete each say what they are doing, and the others wait (see useAction).
+  const { pending, busy, run } = useAction();
+  const btn = (key: string) => ({ pending: pending === key, busy });
   const [reading, setReading] = useState(false);
   const [msg, setMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const [confirmDel, setConfirmDel] = useState<{ id: string; why: "delete" | "revoke" } | null>(null);
@@ -65,23 +69,31 @@ export function Upload() {
     setCand({ name: f.name, mime: f.type, sizeBytes: f.size, durationSec });
   }
 
-  async function submit() {
+  const submit = () => run("upload", async () => {
     if (!cand) return;
-    setWorking(true);
+    setMsg(null);
     const r = await addMedia(cand, ticked, file);
-    setWorking(false);
     if (r.ok) {
       setMsg({ kind: "ok", text: LIVE ? "Uploaded. QuestForge is turning it into a quest. This page updates when it is ready. The clip is deleted after 7 days." : "Added. It stays in this browser and expires in 7 days. Nothing was uploaded." });
       setCand(null); setFile(null); setTicked([]); if (input.current) input.current.value = "";
     } else setMsg({ kind: "err", text: r.error });
-  }
+  });
 
-  async function demo() {
-    setWorking(true);
+  // The sample run starts a Step Functions execution, so the server answers at once but the recipe appears about a minute later.
+  // Say so, instead of leaving "Starting..." on screen with nothing to show it worked.
+  const demo = () => run("demo", async () => {
+    setMsg(null);
     const r = await replayDemo();
-    setWorking(false);
-    setMsg(r.ok ? { kind: "ok", text: "Started on the team's own sample clip. The same pipeline runs; watch the Forge page." } : { kind: "err", text: r.error });
-  }
+    setMsg(r.ok ? { kind: "ok", text: "Started on the team's own sample clip. The same pipeline runs and the new recipe appears in about a minute; watch the Forge page." } : { kind: "err", text: r.error });
+  });
+
+  const removeClip = (id: string, why: "delete" | "revoke") => run(`del:${id}`, async () => {
+    setMsg(null);
+    const r = await deleteMedia(id, why);
+    setConfirmDel(null);
+    setMsg(r.ok ? { kind: "ok", text: why === "delete" ? "Clip deleted." : "Consent withdrawn and the clip removed." }
+      : { kind: "err", text: why === "delete" ? "Only the person who added it, or the Keeper, can delete this clip." : "Only the person who added it, or the Keeper, can withdraw consent." });
+  });
 
   const clips = [...s.media].reverse();
 
@@ -177,8 +189,8 @@ export function Upload() {
             )}
           </div>
 
-          <button className="btn btn-gajar mt-2" disabled={!ready || working} onClick={() => void submit()}>{working ? "Working..." : LIVE ? "Check and upload" : "Check and add to sandbox"}</button>
-          {LIVE && allowed && <button className="btn btn-ghost ml-3 mt-2" disabled={working} onClick={() => void demo()}>No clip yet? Run the team&rsquo;s sample</button>}
+          <ActionButton className="btn btn-gajar mt-2" {...btn("upload")} pendingLabel={LIVE ? "Uploading..." : "Adding..."} disabled={!ready} onClick={() => void submit()}>{LIVE ? "Check and upload" : "Check and add to sandbox"}</ActionButton>
+          {LIVE && allowed && <ActionButton className="btn btn-ghost ml-3 mt-2" {...btn("demo")} pendingLabel="Starting the sample..." onClick={() => void demo()}>No clip yet? Run the team&rsquo;s sample</ActionButton>}
           {!ready && (
             <p className="mt-2 text-sm text-kadhai-soft">
               {!allowed ? "Switch to a Keeper to add clips." : !consented ? "Tick every box first." : !cand ? "Choose a clip." : "Fix the problems above."}
@@ -210,8 +222,8 @@ export function Upload() {
                     confirmDel?.id === m.id ? (
                       <div role="group" aria-label="Confirm" className="flex flex-wrap items-center gap-2">
                         <span className="text-sm font-semibold">{confirmDel.why === "delete" ? "Delete this clip for good?" : "Withdraw consent and remove the clip?"}</span>
-                        <button className="btn btn-kadhai !min-h-10" onClick={() => { const why = confirmDel.why; setConfirmDel(null); void deleteMedia(m.id, why).then((r) => setMsg(r.ok ? { kind: "ok", text: why === "delete" ? "Clip deleted." : "Consent withdrawn and the clip removed." } : { kind: "err", text: why === "delete" ? "Only the person who added it, or the Keeper, can delete this clip." : "Only the person who added it, or the Keeper, can withdraw consent." })); }}>{confirmDel.why === "delete" ? "Yes, delete" : "Yes, withdraw"}</button>
-                        <button className="btn btn-ghost !min-h-10" onClick={() => setConfirmDel(null)}>Keep it</button>
+                        <ActionButton className="btn btn-kadhai !min-h-10" {...btn(`del:${m.id}`)} pendingLabel={confirmDel.why === "delete" ? "Deleting..." : "Withdrawing..."} onClick={() => void removeClip(m.id, confirmDel.why)}>{confirmDel.why === "delete" ? "Yes, delete" : "Yes, withdraw"}</ActionButton>
+                        <ActionButton className="btn btn-ghost !min-h-10" busy={busy} onClick={() => setConfirmDel(null)}>Keep it</ActionButton>
                       </div>
                     ) : (
                       <div className="flex gap-2">

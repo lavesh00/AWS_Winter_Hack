@@ -116,6 +116,17 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .btn:focus-visible { box-shadow: 0 0 0 6px var(--color-kohra), 3px 3px 0 0 var(--color-kadhai); }
 .btn-ghost:focus-visible, .btn-light:focus-visible { box-shadow: 0 0 0 6px var(--color-kohra); }
 
+/* ActionButton: "busy" means another action on the screen is running, "pending" means this button's own is. Neither uses
+   `disabled`, so keyboard focus stays where it was. Busy looks switched off; pending stays solid and shows a spinner. */
+.btn[aria-disabled="true"] { transform: none !important; cursor: not-allowed; }
+.btn[aria-disabled="true"]:not(.is-pending) { opacity: .5; }
+.btn.is-pending { cursor: progress; }
+.spinner {
+  width: 1em; height: 1em; flex: none; border-radius: 50%;
+  border: 2.5px solid currentColor; border-right-color: transparent; animation: spinner-turn .8s linear infinite;
+}
+@keyframes spinner-turn { to { transform: rotate(360deg); } }
+
 .chip {
   display: inline-flex; align-items: center; gap: .35rem; padding: .1rem .65rem; border-radius: 999px 12px 999px 12px;
   font-size: .82rem; font-weight: 600; border: 1.5px solid currentColor; white-space: nowrap;

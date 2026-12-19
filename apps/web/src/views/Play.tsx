@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { AddChoice } from "../components/AddChoice";
 import { AmountPicker } from "../components/AmountPicker";
 import { ClipSlot } from "../components/ClipSlot";
+import { ActionButton } from "../components/ui/ActionButton";
 import { PageBand } from "../components/ui/PageBand";
 import { Stamp } from "../components/Stamp";
 import { describeRung } from "../engine/measures";
@@ -10,6 +11,7 @@ import { nameOf, useSandbox, useWho } from "../store/sandbox";
 import { createRoom, send } from "../store/actions";
 import { LIVE } from "../live/config";
 import { go } from "../lib/router";
+import { ActionContext, useAction } from "../lib/useAction";
 
 export function Play() {
   const s = useSandbox();
@@ -24,11 +26,22 @@ export function Play() {
   const [msg, setMsg] = useState<string | null>(null);
   const [sealPick, setSealPick] = useState<string | null>(null);
 
-  const run = async (cmd: Parameters<typeof send>[0]) => {
+  // One action at a time. Each one POSTs and then re-reads the family, which takes a few seconds; until it lands the button says what
+  // it is doing and the others switch off, so a second click cannot ask the server for something it already did (a 409).
+  const action = useAction();
+  const { pending, busy, run: flight } = action;
+  const btn = (key: string) => ({ pending: pending === key, busy });
+  const run = (key: string, cmd: Parameters<typeof send>[0]) => flight(key, async () => {
+    setMsg(null);
     const r = await send(cmd);
     setMsg(r.ok ? ("note" in r ? r.note ?? null : null) : r.error);
     if (r.ok) { setPick(null); setDouble(false); setSealPick(null); }
-  };
+  });
+  const makeRoom = () => flight("create", async () => {
+    setMsg(null);
+    const r = await createRoom();
+    setMsg(r.ok ? null : r.error);
+  });
 
   const marks = useMemo(() => {
     const m: Record<string, string[]> = {};
@@ -44,7 +57,7 @@ export function Play() {
           {isKeeper ? (
             <div className="card px-6 py-6">
               <p className="text-lg">No game room yet. Every amount that is not sealed becomes one round. Players guess, then you tell the truth.</p>
-              <button className="btn btn-gajar mt-5" onClick={() => { void createRoom().then((r) => setMsg(r.ok ? null : r.error)); }}>Create the game room</button>
+              <ActionButton className="btn btn-gajar mt-5" {...btn("create")} pendingLabel="Creating the room..." onClick={() => void makeRoom()}>Create the game room</ActionButton>
             </div>
           ) : <p className="card px-6 py-6 text-lg">Waiting for Dadi to create the game room. This page checks every few seconds.</p>}
           {msg && /already sealed/i.test(msg) ? (
@@ -65,6 +78,7 @@ export function Play() {
   const lastRound = view.roundIndex >= view.roundCount - 1;
 
   return (
+    <ActionContext.Provider value={action}>
     <div>
       <PageBand kicker={view.phase === "LOBBY" ? `GUESSING GAME · ${view.roundCount} ROUNDS` : view.phase === "DONE" ? "GUESSING GAME · ALL ROUNDS DONE" : `GUESSING GAME · ROUND ${view.roundIndex + 1} OF ${view.roundCount}`}
         aside={<p className="mono rounded border-[3px] border-kadhai bg-paper px-3 py-2 text-sm text-kadhai shadow-[4px_4px_0_0_#22112f]">{LIVE ? <>ROOM <strong>{view.code}</strong> · share this code with the family</> : <>ROOM {view.code} · open a second tab as another person</>}</p>}>
@@ -91,7 +105,7 @@ export function Play() {
           <h2 className="text-3xl">{s.room.rounds.length} rounds are <span className="aside text-mitti">ready</span></h2>
           <p className="mt-3 text-lg">Each one is a moment where Dadi said &ldquo;thoda sa&rdquo; and showed it with her hand. You will guess how much she meant.</p>
           {isKeeper ? (
-            <button className="btn btn-gajar mt-6" onClick={() => void run({ type: "OPEN_ROUND" })}>Open round 1</button>
+            <ActionButton className="btn btn-gajar mt-6" {...btn("open")} pendingLabel="Opening round 1..." onClick={() => void run("open", { type: "OPEN_ROUND" })}>Open round 1</ActionButton>
           ) : (
             <p className="mt-6 rounded-lg border-[3px] border-dashed border-gajar px-4 py-3">{LIVE ? "Waiting for Dadi to open the round." : <>Waiting for Dadi to open the round. Playing alone? Switch to <strong>Dadi (Keeper)</strong> at the top, open it, then switch back.</>}</p>
           )}
@@ -125,7 +139,7 @@ export function Play() {
                       <input type="checkbox" className="mt-1.5 h-5 w-5 accent-gajar" checked={double} onChange={(e) => setDouble(e.target.checked)} />
                       <span><strong>Double or nothing.</strong> Exact is worth 200 XP. One step off is worth 0.</span>
                     </label>
-                    <button className="btn btn-gajar mt-4" disabled={!pick} onClick={() => void run({ type: "SUBMIT_GUESS", rungId: pick!, double })}>Lock in my guess</button>
+                    <ActionButton className="btn btn-gajar mt-4" {...btn("guess")} pendingLabel="Locking in..." disabled={!pick} onClick={() => void run("guess", { type: "SUBMIT_GUESS", rungId: pick!, double })}>Lock in my guess</ActionButton>
                   </>
                 )}
               </div>
@@ -136,7 +150,7 @@ export function Play() {
                 <p className="mb-3 text-lg"><strong>{view.guessCount}</strong> guess{view.guessCount === 1 ? "" : "es"} locked in. Now tell the truth: how much did you mean?</p>
                 <AmountPicker legend="Seal Dadi's true amount" ladder={a.ladder} ingredient={a.ingredient} value={sealPick} onChange={setSealPick} />
                 <AddChoice andaazId={a.id} ladderSize={a.ladder.length} />
-                <button className="btn btn-kadhai mt-4" disabled={!sealPick} onClick={() => void run({ type: "SEAL", rungId: sealPick! })}>Seal my answer</button>
+                <ActionButton className="btn btn-kadhai mt-4" {...btn("seal")} pendingLabel="Sealing..." disabled={!sealPick} onClick={() => void run("seal", { type: "SEAL", rungId: sealPick! })}>Seal my answer</ActionButton>
               </div>
             )}
 
@@ -144,7 +158,7 @@ export function Play() {
               <div className="mt-5">
                 <AmountPicker legend="Choices" ladder={a.ladder} ingredient={a.ingredient} value={view.myGuess?.rungId ?? null} disabled />
                 {isKeeper ? (
-                  <button className="btn btn-gajar mt-4" onClick={() => void run({ type: "REVEAL" })}>Reveal to everyone</button>
+                  <ActionButton className="btn btn-gajar mt-4" {...btn("reveal")} pendingLabel="Revealing..." onClick={() => void run("reveal", { type: "REVEAL" })}>Reveal to everyone</ActionButton>
                 ) : (
                   <p role="status" className="card mt-4 px-4 py-3">Dadi has sealed her answer. Waiting for the reveal.</p>
                 )}
@@ -165,9 +179,10 @@ export function Play() {
                   ) : isKeeper ? <p>Your stamp earned <strong>+50 XP</strong>. The amount is now part of the recipe.</p> : <p>You did not guess this round. The amount is still part of the recipe now.</p>}
                 </div>
                 {isKeeper && (
-                  <button className="btn btn-gajar mt-4" onClick={() => void run(lastRound ? { type: "COMPLETE" } : { type: "OPEN_ROUND" })}>
+                  <ActionButton className="btn btn-gajar mt-4" {...btn("next")} pendingLabel={lastRound ? "Finishing..." : `Opening round ${view.roundIndex + 2}...`}
+                    onClick={() => void run("next", lastRound ? { type: "COMPLETE" } : { type: "OPEN_ROUND" })}>
                     {lastRound ? "Finish the rounds" : `Open round ${view.roundIndex + 2}`}
-                  </button>
+                  </ActionButton>
                 )}
               </div>
             )}
@@ -184,5 +199,6 @@ export function Play() {
       )}
       </div>
     </div>
+    </ActionContext.Provider>
   );
 }

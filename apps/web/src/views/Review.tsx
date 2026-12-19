@@ -14,6 +14,8 @@ import { describeRung } from "../engine/measures";
 import { Bunting } from "../components/ui/Marks";
 import { VesselGlyph, vesselFor } from "../components/ui/VesselGlyph";
 import { go } from "../lib/router";
+import { ActionContext, useAction } from "../lib/useAction";
+import { ActionButton } from "../components/ui/ActionButton";
 import { useSandbox, useWho } from "../store/sandbox";
 import { editLevelAs, publish, sealDirect, verifyAll, verifyAmount } from "../store/actions";
 import { LIVE } from "../live/config";
@@ -33,8 +35,15 @@ export function Review() {
   const gate = canPublish(s.quest);
   const published = s.quest.status === "published";
   const say = (r: { ok: boolean; error?: string }) => setMsg(r.ok ? null : (r as { error: string }).error);
+  // One action at a time (see useAction). Each starts by clearing the last message, so an old red banner cannot outlive the click
+  // that follows it, and ends by saying the server's answer. `key` names the button, so only that one shows "Working...".
+  const action = useAction();
+  const { pending, busy, run: flight } = action;
+  const act: Act = (key, fn) => flight(key, async () => { setMsg(null); say(await fn()); });
+  const btn = (key: string) => ({ pending: pending === key, busy });
 
   return (
+    <ActionContext.Provider value={action}>
     <div>
       <header className="night-sky relative overflow-hidden text-cream">
         <Bunting className="absolute inset-x-0 top-0 h-9" />
@@ -60,7 +69,7 @@ export function Review() {
       {msg && <p role="alert" className="card mt-4 !border-halwa px-4 py-3 text-halwa">{msg}</p>}
 
       <ol className="m-0 mt-8 list-none space-y-5 p-0">
-        {s.quest.levels.map((L) => <LevelRow key={L.n} L={L} locked={!isKeeper || published} scripted={s.quest.scripted} visualSource={s.quest.provenance.visualSource} say={say} />)}
+        {s.quest.levels.map((L) => <LevelRow key={L.n} L={L} locked={!isKeeper || published} scripted={s.quest.scripted} visualSource={s.quest.provenance.visualSource} act={act} pending={pending} busy={busy} />)}
       </ol>
 
       <section className="mt-12 border-t-[3px] border-kadhai pt-8" aria-labelledby="amounts">
@@ -69,7 +78,7 @@ export function Review() {
           ? "An estimate comes from what Dadi said, what the video shows, this family's own measurements, or a typical reading, in that order of trust. The reasons are shown. Nothing counts as Dadi's answer until she taps."
           : "The model proposed none of these. You can seal them here, or let the family guess first in a Thoda Sa? round."}</p>
         {isKeeper && s.quest.andaaz.some((a) => a.status === "ai_estimated") && (
-          <button className="btn btn-gajar mt-4" onClick={() => { void verifyAll().then(say); }}>Confirm every AI estimate</button>
+          <ActionButton className="btn btn-gajar mt-4" {...btn("verifyAll")} pendingLabel="Confirming every estimate..." onClick={() => void act("verifyAll", verifyAll)}>Confirm every AI estimate</ActionButton>
         )}
         <KitchenMeasures />
         <ul className="m-0 mt-6 list-none space-y-6 p-0">
@@ -108,11 +117,11 @@ export function Review() {
                     <>
                       <AddChoice andaazId={a.id} ladderSize={a.ladder.length} />
                       <div className="mt-3 flex flex-wrap gap-2">
-                        {estimated && <button className="btn btn-gajar" onClick={() => { void verifyAmount(a.id, null).then(say); }}>Yes, that is right</button>}
-                        <button className="btn btn-kadhai" disabled={!pick[a.id] || pick[a.id] === a.aiGuess?.rungId}
-                          onClick={() => { void (estimated ? verifyAmount(a.id, pick[a.id]) : sealDirect(a.id, pick[a.id])).then(say); }}>
+                        {estimated && <ActionButton className="btn btn-gajar" {...btn(`yes:${a.id}`)} pendingLabel="Saving..." onClick={() => void act(`yes:${a.id}`, () => verifyAmount(a.id, null))}>Yes, that is right</ActionButton>}
+                        <ActionButton className="btn btn-kadhai" {...btn(`pick:${a.id}`)} pendingLabel={estimated ? "Saving..." : "Sealing..."} disabled={!pick[a.id] || pick[a.id] === a.aiGuess?.rungId}
+                          onClick={() => void act(`pick:${a.id}`, () => (estimated ? verifyAmount(a.id, pick[a.id]) : sealDirect(a.id, pick[a.id])))}>
                           {estimated ? "No, use the amount I picked" : "Seal this amount"}
-                        </button>
+                        </ActionButton>
                       </div>
                     </>
                   )}
@@ -134,7 +143,7 @@ export function Review() {
           </div>
         ) : (
           <div className="flex flex-wrap items-start gap-4">
-            <button className="btn btn-gajar" disabled={!gate.ok || !isKeeper} onClick={() => { void publish().then(say); }}>Publish quest</button>
+            <ActionButton className="btn btn-gajar" {...btn("publish")} pendingLabel="Publishing..." disabled={!gate.ok || !isKeeper} onClick={() => void act("publish", publish)}>Publish quest</ActionButton>
             <div className="min-w-0 flex-1 text-sm">
               {gate.ok ? <p className="text-pudina">Everything has evidence and every amount is sealed.</p> : (
                 <>
@@ -151,6 +160,7 @@ export function Review() {
       </section>
       </div>
     </div>
+    </ActionContext.Provider>
   );
 }
 
@@ -173,7 +183,9 @@ function Agreement() {
   );
 }
 
-function LevelRow({ L, locked, scripted, visualSource, say }: { L: Level; locked: boolean; scripted: boolean; visualSource: "nova" | "template" | "manual"; say: (r: { ok: boolean; error?: string }) => void }) {
+type Act = (key: string, fn: () => Promise<{ ok: boolean; error?: string }>) => Promise<void | undefined>;
+
+function LevelRow({ L, locked, scripted, visualSource, act, pending, busy }: { L: Level; locked: boolean; scripted: boolean; visualSource: "nova" | "template" | "manual"; act: Act; pending: string | null; busy: boolean }) {
   const [edit, setEdit] = useState(false);
   const [title, setTitle] = useState(L.title);
   const [text, setText] = useState(L.instruction);
@@ -200,15 +212,18 @@ function LevelRow({ L, locked, scripted, visualSource, say }: { L: Level; locked
           <div className="mt-3 flex flex-wrap gap-2">
             {edit ? (
               <>
-                <button className="btn btn-kadhai !min-h-10" onClick={() => { void editLevelAs(L.n, { title, instruction: text }).then(say); setEdit(false); }}>Save wording</button>
-                <button className="btn btn-ghost !min-h-10" onClick={() => { setEdit(false); setTitle(L.title); setText(L.instruction); }}>Cancel</button>
+                {/* Close the editor only once the server has accepted the words; closing at once showed the old wording until the refresh landed. */}
+                <ActionButton className="btn btn-kadhai !min-h-10" pending={pending === `edit:${L.n}`} busy={busy} pendingLabel="Saving..."
+                  onClick={() => void act(`edit:${L.n}`, async () => { const r = await editLevelAs(L.n, { title, instruction: text }); if (r.ok) setEdit(false); return r; })}>Save wording</ActionButton>
+                <ActionButton className="btn btn-ghost !min-h-10" busy={busy} onClick={() => { setEdit(false); setTitle(L.title); setText(L.instruction); }}>Cancel</ActionButton>
               </>
             ) : (
               <>
-                <button className="btn btn-ghost !min-h-10" onClick={() => setEdit(true)}>Edit wording</button>
-                <button className="btn btn-ghost !min-h-10" onClick={() => { void editLevelAs(L.n, { rejected: L.status !== "rejected" }).then(say); }}>
+                <ActionButton className="btn btn-ghost !min-h-10" busy={busy} onClick={() => setEdit(true)}>Edit wording</ActionButton>
+                <ActionButton className="btn btn-ghost !min-h-10" pending={pending === `reject:${L.n}`} busy={busy} pendingLabel={L.status === "rejected" ? "Restoring..." : "Rejecting..."}
+                  onClick={() => void act(`reject:${L.n}`, () => editLevelAs(L.n, { rejected: L.status !== "rejected" }))}>
                   {L.status === "rejected" ? "Restore step" : "Reject step"}
-                </button>
+                </ActionButton>
               </>
             )}
           </div>

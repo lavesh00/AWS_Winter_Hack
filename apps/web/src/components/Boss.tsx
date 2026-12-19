@@ -3,6 +3,8 @@ import { bossXp } from "../engine/rules";
 import { nameOf, useSandbox, useWho } from "../store/sandbox";
 import { bossPhotoUrl, reviewBoss, submitBossPhoto } from "../store/actions";
 import { LIVE } from "../live/config";
+import { useScopedAction } from "../lib/useAction";
+import { ActionButton } from "./ui/ActionButton";
 import { Stamp } from "./Stamp";
 
 const NAME = nameOf;
@@ -14,6 +16,20 @@ export function Boss() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [stars, setStars] = useState<Record<string, number>>({});
   const say = (ok: boolean, text: string) => setMsg({ ok, text });
+  // One action at a time (see useAction): sending a photo uploads a file, giving stars re-reads the family. Both take seconds.
+  // Inside the Cook screen this shares its state, so a photo upload and "I did this step" take turns.
+  const { pending, busy, run } = useScopedAction();
+  const sendPhoto = (f: File, input: HTMLInputElement) => run("photo", async () => {
+    setMsg(null);
+    const r = await submitBossPhoto(f);
+    say(r.ok, r.ok ? "Sent to Dadi." : r.error);
+    input.value = "";
+  });
+  const giveStars = (sub: string, n: number) => run(`stars:${sub}`, async () => {
+    setMsg(null);
+    const r = await reviewBoss(sub, n);
+    say(r.ok, r.ok ? `Given. ${NAME(sub)} earned +${r.xp ?? 0} XP.` : r.error);
+  });
   useEffect(() => { setMsg(null); }, [p.sub]); // a result shown to one persona must not follow a switch to another
 
   const mine = s.boss[p.sub];
@@ -41,8 +57,9 @@ export function Boss() {
                 {mine && mine.best > 0 && <p className="mb-3 text-lg">Your best so far: <strong>{mine.best} of 3 stars</strong>. A retry earns XP only if Dadi gives more.</p>}
                 <label htmlFor="boss-photo" className="block text-lg font-semibold">Photo of your halwa</label>
                 <p className="text-sm text-kadhai-soft">Hands and the pan, not faces. {LIVE ? "Sent to Dadi over a private link and deleted with the quest." : "Kept in this tab only. Never uploaded in the sandbox."}</p>
-                <input id="boss-photo" type="file" accept="image/*" className="mt-2 block rounded-lg border-2 border-dashed border-kadhai bg-paper p-3 file:mr-4 file:min-h-11 file:cursor-pointer file:rounded-full file:border-2 file:border-kadhai file:bg-kohra file:px-4 file:font-semibold"
-                  onChange={(e) => { const f = e.target.files?.[0]; const input = e.target; if (!f) return; void submitBossPhoto(f).then((r) => { say(r.ok, r.ok ? "Sent to Dadi." : r.error); input.value = ""; }); }} />
+                <input id="boss-photo" type="file" accept="image/*" disabled={busy} aria-busy={pending === "photo" || undefined} className="mt-2 block rounded-lg border-2 border-dashed border-kadhai bg-paper p-3 file:mr-4 file:min-h-11 file:cursor-pointer file:rounded-full file:border-2 file:border-kadhai file:bg-kohra file:px-4 file:font-semibold disabled:opacity-50"
+                  onChange={(e) => { const f = e.target.files?.[0]; const input = e.target; if (!f) return; void sendPhoto(f, input); }} />
+                {pending === "photo" && <p role="status" className="mt-2 flex items-center gap-2 text-lg"><span className="spinner" aria-hidden="true" />Sending your photo to Dadi...</p>}
               </div>
             )}
         </div>
@@ -70,8 +87,8 @@ export function Boss() {
                           </label>
                         ))}
                       </div>
-                      <button className="btn btn-gajar mt-4" disabled={pick < 0}
-                        onClick={() => { void reviewBoss(sub, pick).then((r) => say(r.ok, r.ok ? `Given. ${NAME(sub)} earned +${r.xp ?? 0} XP.` : r.error)); }}>Give {pick < 0 ? "stars" : `${pick} star${pick === 1 ? "" : "s"}`}</button>
+                      <ActionButton className="btn btn-gajar mt-4" pending={pending === `stars:${sub}`} busy={busy} pendingLabel="Giving stars..." disabled={pick < 0}
+                        onClick={() => void giveStars(sub, pick)}>Give {pick < 0 ? "stars" : `${pick} star${pick === 1 ? "" : "s"}`}</ActionButton>
                       <p className="mt-2 text-sm text-kadhai-soft">AI second opinion: not available (Bedrock not connected).</p>
                     </fieldset>
                   </li>

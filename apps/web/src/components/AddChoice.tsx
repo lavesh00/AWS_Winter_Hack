@@ -2,6 +2,8 @@ import { useState } from "react";
 import { CUSTOM_UNITS, formatVolume, MAX_RUNGS, toLiters, type CustomUnit } from "../engine/measures";
 import { useSandbox } from "../store/sandbox";
 import { addChoiceAs } from "../store/actions";
+import { useScopedAction } from "../lib/useAction";
+import { ActionButton } from "./ui/ActionButton";
 
 const field = "min-h-11 rounded-lg border-2 border-kadhai bg-paper px-2";
 
@@ -15,10 +17,14 @@ export function AddChoice({ andaazId, ladderSize, onDone }: { andaazId: string; 
   const litres = value.trim() !== "" && Number.isFinite(n) && n > 0 ? toLiters(n, unit, settings) : null;
   const full = ladderSize >= MAX_RUNGS;
 
-  const add = async () => {
+  // Shares the screen's one-action-at-a-time state when it sits inside Review or Guess together (see useScopedAction).
+  const { pending, busy, run } = useScopedAction();
+  const key = `choice:${andaazId}`;
+  const add = () => run(key, async () => {
+    setErr(null);
     const r = await addChoiceAs(andaazId, n, unit);
-    if (r.ok) { setValue(""); setErr(null); onDone?.(); } else setErr(r.error);
-  };
+    if (r.ok) { setValue(""); onDone?.(); } else setErr(r.error);
+  });
 
   return (
     <details className="mt-3">
@@ -34,7 +40,7 @@ export function AddChoice({ andaazId, ladderSize, onDone }: { andaazId: string; 
               {CUSTOM_UNITS.map((u) => <option key={u} value={u}>{u}</option>)}
             </select>
           </label>
-          <button className="btn btn-kadhai" disabled={litres === null} onClick={add}>Add this choice</button>
+          <ActionButton className="btn btn-kadhai" pending={pending === key} busy={busy} pendingLabel="Adding..." disabled={litres === null} onClick={() => void add()}>Add this choice</ActionButton>
           <p className="basis-full text-sm text-kadhai-soft" aria-live="polite">
             {litres !== null ? `${value} ${unit} = ${formatVolume(litres)}. It is placed by size among the choices.` : "Type a number and pick a unit."}
           </p>

@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { DEFAULT_KATORI_L, KATORI_RANGE_L, SPOON_ML, katoriNote } from "../engine/measures";
 import { useSandbox, useWho } from "../store/sandbox";
 import { setKatoriLitres } from "../store/actions";
+import { useScopedAction } from "../lib/useAction";
+import { ActionButton } from "./ui/ActionButton";
 
 /** Real sizes behind the choices. Spoons are standard; a katori is not, so it is the Keeper's to set. */
 export function KitchenMeasures() {
@@ -12,6 +14,9 @@ export function KitchenMeasures() {
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => { setText(String(settings.katoriL)); }, [settings.katoriL]);
   const locked = !isKeeper || quest.status === "published";
+  // Takes turns with the rest of the Review screen when it sits inside it (see useScopedAction).
+  const { pending, busy, run } = useScopedAction();
+  const save = () => run("katori", async () => { setErr(null); const r = await setKatoriLitres(Number(text)); setErr(r.ok ? null : r.error); });
 
   return (
     <section className="card ruled mt-10 px-5 py-4" aria-labelledby="measures">
@@ -30,7 +35,7 @@ export function KitchenMeasures() {
             <input className="mt-1 block min-h-11 w-32 rounded-lg border-[3px] border-kadhai bg-paper px-2" inputMode="decimal" value={text}
               onChange={(e) => { setText(e.target.value); setErr(null); }} />
           </label>
-          <button className="btn btn-kadhai" onClick={() => { void setKatoriLitres(Number(text)).then((r) => setErr(r.ok ? null : r.error)); }}>Save katori size</button>
+          <ActionButton className="btn btn-kadhai" pending={pending === "katori"} busy={busy} pendingLabel="Saving..." onClick={() => void save()}>Save katori size</ActionButton>
           <p className="basis-full text-sm text-kadhai-soft">Between {KATORI_RANGE_L.min} and {KATORI_RANGE_L.max} L.</p>
           {err && <p role="alert" className="basis-full text-sm font-semibold text-halwa">{err}</p>}
         </div>

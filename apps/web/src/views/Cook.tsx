@@ -13,6 +13,8 @@ import { canSpeak, speak } from "../lib/speech";
 import { narrate } from "../lib/narrate";
 import { LIVE } from "../live/config";
 import { RasoiLive } from "../components/RasoiLive";
+import { ActionButton } from "../components/ui/ActionButton";
+import { ActionContext, useAction } from "../lib/useAction";
 import { listen, voiceSupported, type VoiceCommand } from "../lib/voice";
 import { useWakeLock } from "../lib/wakeLock";
 import { useSandbox, useWho } from "../store/sandbox";
@@ -44,6 +46,11 @@ export function Cook() {
   const stopVoice = useRef<(() => void) | null>(null);
   const act = useRef<(c: VoiceCommand) => void>(() => {});
   useEffect(() => () => { stopVoice.current?.(); }, []);
+  // One server action at a time (see useAction): finishing a step, starting its timer and asking Polly for the voice all wait on the
+  // server. A voice command that arrives while one is running is dropped, the same as a second tap.
+  const action = useAction();
+  const { pending, busy, run: flight } = action;
+  const btn = (key: string) => ({ pending: pending === key, busy });
 
   if (s.quest.status !== "published") {
     return (
@@ -61,27 +68,36 @@ export function Cook() {
   const elapsed = started ? (now - started) / 1000 : 0;
   const streak = run?.onPaceStreak ?? 0;
 
-  const finish = async () => {
+  const finish = () => flight("finish", async () => {
+    setMsg(null);
     const r = await completeLevel(L.n, elapsed);
     setMsg(r.ok ? { ok: true, text: r.xp ? `+${r.xp} XP` : "Already counted. Nothing changed." } : { ok: false, text: r.error });
     if (r.ok) { const next = levels.find((x) => x.n > L.n && !(run?.done ?? []).includes(x.n)); if (next) setSel(next.n); }
-  };
+  });
 
-  const hear = () => {
-    void narrate({
+  const start = () => flight("start", async () => {
+    setMsg(null);
+    const r = await startLevel(L.n);
+    if (!r.ok) setMsg({ ok: false, text: r.error });
+  });
+
+  const hear = () => flight("hear", async () => {
+    setMsg(null);
+    const r = await narrate({
       polly: LIVE ? () => narrationUrl(L.n, "hi") : null,
       play: (url) => new Audio(url).play(),
       browser: canSpeak() ? () => speak(L.quote || L.instruction, "hi-IN") : null,
-    }).then((r) => setMsg({ ok: r.source !== "none", text: r.source === "polly" ? "Voice: Amazon Polly (Kajal)." : `Voice: ${r.label}.${LIVE && r.why ? " Polly was not used: " + r.why : ""}` }));
-  };
+    });
+    setMsg({ ok: r.source !== "none", text: r.source === "polly" ? "Voice: Amazon Polly (Kajal)." : `Voice: ${r.label}.${LIVE && r.why ? " Polly was not used: " + r.why : ""}` });
+  });
 
   // Voice commands only move around the recipe or start the timer. They can never finish a step, so a stray word earns no XP.
   act.current = (c: VoiceCommand) => {
     const i = levels.findIndex((x) => x.n === L.n);
     if (c === "next" && levels[i + 1]) { setSel(levels[i + 1].n); setMsg(null); }
     else if (c === "back" && levels[i - 1]) { setSel(levels[i - 1].n); setMsg(null); }
-    else if (c === "repeat") hear();
-    else if (c === "timer" && L.timerSec && !started && !done) void startLevel(L.n);
+    else if (c === "repeat") void hear();
+    else if (c === "timer" && L.timerSec && !started && !done) void start();
   };
   const toggleHands = () => {
     if (hands !== null) { stopVoice.current?.(); stopVoice.current = null; setHands(null); return; }
@@ -95,6 +111,7 @@ export function Cook() {
   const go2 = (n: number) => { setSel(n); setMsg(null); };
 
   return (
+    <ActionContext.Provider value={action}>
     <div className="mx-auto max-w-6xl px-4 pb-32 pt-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
@@ -174,13 +191,13 @@ export function Cook() {
               </div>
               <div>
                 <p className="max-w-[30ch] text-sm text-kadhai-soft">Taken from how long Dadi stirred in her clip. It is a guide, not a deadline.</p>
-                {!started && !done && <button className="btn btn-kadhai mt-2 !min-h-12" onClick={() => { void startLevel(L.n); }}>Start timer</button>}
+                {!started && !done && <ActionButton className="btn btn-kadhai mt-2 !min-h-12" {...btn("start")} pendingLabel="Starting..." onClick={() => void start()}>Start timer</ActionButton>}
               </div>
             </div>
           ) : null}
 
           <div className="mt-6 flex flex-wrap items-center gap-3">
-            {(LIVE || canSpeak()) && <button className="btn btn-ghost !min-h-12" onClick={hear}>Listen in Hindi</button>}
+            {(LIVE || canSpeak()) && <ActionButton className="btn btn-ghost !min-h-12" {...btn("hear")} pendingLabel="Getting the voice..." onClick={() => void hear()}>Listen in Hindi</ActionButton>}
             {voiceSupported() && <button className="btn btn-ghost !min-h-12" aria-pressed={hands !== null} onClick={toggleHands}>{hands === null ? "Hands-free: off" : "Hands-free: on"}</button>}
             <button className="btn btn-ghost !min-h-12" onClick={() => go("arcade")}>Daal ke dekho</button>
           </div>
@@ -197,12 +214,13 @@ export function Cook() {
       <div className="fixed inset-x-0 bottom-0 z-30 border-t-[3px] border-kadhai bg-paper/95 px-3 py-3 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center gap-3">
           <button className="btn btn-ghost !min-h-14 !px-5" disabled={!prev} onClick={() => prev && go2(prev.n)} aria-label="Previous step">&larr;<span className="hidden sm:inline"> Back</span></button>
-          <button className="btn btn-gajar !min-h-14 flex-1 !text-lg" disabled={done} onClick={finish}>{done ? "Step counted" : "I did this step"}</button>
+          <ActionButton className="btn btn-gajar !min-h-14 flex-1 !text-lg" {...btn("finish")} pendingLabel="Counting your step..." disabled={done} onClick={() => void finish()}>{done ? "Step counted" : "I did this step"}</ActionButton>
           <button className="btn btn-ghost !min-h-14 !px-5" disabled={!next} onClick={() => next && go2(next.n)} aria-label="Next step"><span className="hidden sm:inline">Next </span>&rarr;</button>
         </div>
       </div>
       <Boss />
     </div>
+    </ActionContext.Provider>
   );
 }
 

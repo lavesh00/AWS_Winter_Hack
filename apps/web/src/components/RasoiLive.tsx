@@ -4,6 +4,8 @@ import { narrate } from "../lib/narrate";
 import { ApiError } from "../live/client";
 import { VERDICTS, members, sendVerdict, verdictAudio, verdictFeed, type MemberDto, type VerdictDto } from "../live/features";
 import { useWho } from "../store/sandbox";
+import { useAction } from "../lib/useAction";
+import { ActionButton } from "./ui/ActionButton";
 
 const say = (questId: string, v: VerdictDto) =>
   narrate({
@@ -29,15 +31,15 @@ function Guide({ questId }: { questId: string }) {
   const [cooks, setCooks] = useState<MemberDto[]>([]);
   const [cook, setCook] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [busy, setBusy] = useState(false);
+  // One verdict at a time. Sending one is a round trip, and a second tap meanwhile would send the cook two.
+  const { pending, busy, run } = useAction();
   useEffect(() => { members().then((m) => { const l = m.members.filter((x) => x.role === "LEARNER"); setCooks(l); setCook((c) => c || l[0]?.sub || ""); }).catch(() => setCooks([])); }, []);
 
-  const tap = async (code: (typeof VERDICTS)[number]["code"]) => {
-    setBusy(true);
+  const tap = (code: (typeof VERDICTS)[number]["code"]) => run(code, async () => {
+    setMsg(null);
     try { await sendVerdict(questId, cook, code); setMsg({ ok: true, text: "Sent. They can see and hear it now." }); }
     catch (e) { setMsg({ ok: false, text: problem(e) }); }
-    finally { setBusy(false); }
-  };
+  });
 
   return (
     <>
@@ -50,9 +52,9 @@ function Guide({ questId }: { questId: string }) {
       </label>
       <div className="mt-4 flex flex-wrap gap-3">
         {VERDICTS.map((v) => (
-          <button key={v.code} disabled={busy || !cook} onClick={() => void tap(v.code)} className="btn btn-gajar !min-h-14 flex-col !gap-0 !px-5">
+          <ActionButton key={v.code} disabled={!cook} pending={pending === v.code} busy={busy} pendingLabel="Sending..." onClick={() => void tap(v.code)} className="btn btn-gajar !min-h-14 flex-col !gap-0 !px-5">
             <span className="font-display text-xl">{v.hi}</span><span className="text-sm">{v.en}</span>
-          </button>
+          </ActionButton>
         ))}
       </div>
       {msg && <p role={msg.ok ? "status" : "alert"} className="mt-3 font-semibold" style={{ color: msg.ok ? "#256849" : "#a1271d" }}>{msg.text}</p>}

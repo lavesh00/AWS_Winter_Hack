@@ -2,6 +2,8 @@ import { useState } from "react";
 import type { Candidate, LadderKind } from "../data/types";
 import { useSandbox, useWho } from "../store/sandbox";
 import { addAmountByHand, addSuggestion, dismissSuggestion } from "../store/actions";
+import { useScopedAction } from "../lib/useAction";
+import { ActionButton } from "./ui/ActionButton";
 
 const LADDER_LABEL: Record<LadderKind, string> = {
   spoon: "Spoons (½ to 4 tbsp)", pinch: "Pinch (⅛ to 1 tsp)", handful: "Handful (¼ to 1 katori)", katori: "Katori (½ to 2)",
@@ -58,6 +60,10 @@ export function Suggestions({ say }: { say: (r: { ok: boolean; error?: string })
 function Open({ c, locked, say }: { c: Candidate; locked: boolean; say: (r: { ok: boolean; error?: string }) => void }) {
   const [kind, setKind] = useState<LadderKind>(c.suggestedLadder);
   const [ing, setIng] = useState("");
+  // One action at a time, shared with the rest of the Review screen. `say({ ok: true })` clears the last message first.
+  const { pending, busy, run } = useScopedAction();
+  const add = () => run(`add:${c.id}`, async () => { say({ ok: true }); say(await addSuggestion(c.id, kind, ing.trim() || null)); });
+  const dismiss = () => run(`dismiss:${c.id}`, async () => { say({ ok: true }); say(await dismissSuggestion(c.id)); });
   return (
     <li className="grid gap-4 md:grid-cols-[1fr_1.3fr]">
       <div>
@@ -75,8 +81,8 @@ function Open({ c, locked, say }: { c: Candidate; locked: boolean; say: (r: { ok
           <label className="text-sm">Ingredient
             <input className={`${field} mt-1 block w-40`} value={ing} onChange={(e) => setIng(e.target.value)} placeholder="e.g. kaju" />
           </label>
-          <button className="btn btn-kadhai" onClick={() => { void addSuggestion(c.id, kind, ing.trim() || null).then(say); }}>Add as an amount</button>
-          <button className="btn btn-ghost" onClick={() => { void dismissSuggestion(c.id).then(say); }}>Not an amount</button>
+          <ActionButton className="btn btn-kadhai" pending={pending === `add:${c.id}`} busy={busy} pendingLabel="Adding..." onClick={() => void add()}>Add as an amount</ActionButton>
+          <ActionButton className="btn btn-ghost" pending={pending === `dismiss:${c.id}`} busy={busy} pendingLabel="Dismissing..." onClick={() => void dismiss()}>Not an amount</ActionButton>
         </div>
       )}
     </li>
@@ -89,6 +95,13 @@ function ByHand({ say }: { say: (r: { ok: boolean; error?: string }) => void }) 
   const [step, setStep] = useState(s.quest.levels[0]?.n ?? 1);
   const [kind, setKind] = useState<LadderKind>("spoon");
   const [ing, setIng] = useState("");
+  const { pending, busy, run } = useScopedAction();
+  const add = () => run("byhand", async () => {
+    say({ ok: true });
+    const r = await addAmountByHand(phrase, step, kind, ing.trim() || null);
+    say(r);
+    if (r.ok) { setPhrase(""); setIng(""); }
+  });
   return (
     <details className="mt-6">
       <summary className="min-h-11 cursor-pointer py-2 font-semibold">Dadi said an amount that is not listed above? Add it by hand</summary>
@@ -109,8 +122,7 @@ function ByHand({ say }: { say: (r: { ok: boolean; error?: string }) => void }) 
         <label className="text-sm">Ingredient
           <input className={`${field} mt-1 block w-36`} value={ing} onChange={(e) => setIng(e.target.value)} />
         </label>
-        <button className="btn btn-kadhai" disabled={!phrase.trim()}
-          onClick={() => { void addAmountByHand(phrase, step, kind, ing.trim() || null).then((r) => { say(r); if (r.ok) { setPhrase(""); setIng(""); } }); }}>Add amount</button>
+        <ActionButton className="btn btn-kadhai" pending={pending === "byhand"} busy={busy} pendingLabel="Adding..." disabled={!phrase.trim()} onClick={() => void add()}>Add amount</ActionButton>
       </div>
     </details>
   );

@@ -3,6 +3,8 @@ import { ApiError } from "../live/client";
 import { LIVE } from "../live/config";
 import * as F from "../live/features";
 import { Bunting } from "../components/ui/Marks";
+import { ActionButton } from "../components/ui/ActionButton";
+import { useAction } from "../lib/useAction";
 import { useSandbox, useWho } from "../store/sandbox";
 
 type Tab = "units" | "progress" | "cookoff" | "digest";
@@ -77,13 +79,18 @@ function Units() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const keeper = who.role === "KEEPER";
 
-  const submit = async (e: React.FormEvent) => {
+  // One save at a time. Pressing Enter in a field submits the form without touching the button, so the guard lives here.
+  const { pending, busy, run } = useAction();
+  const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    try {
-      const r = await F.addCalibration({ phrase, ingredient: ing, value: Number(val), unit });
-      setMsg({ ok: true, text: `${r.note}${r.xpGranted ? ` +${r.xpGranted} XP` : ""}` });
-      setVal(""); reload(); dict.reload();
-    } catch (x) { setMsg({ ok: false, text: problem(x) }); }
+    return run("save", async () => {
+      setMsg(null);
+      try {
+        const r = await F.addCalibration({ phrase, ingredient: ing, value: Number(val), unit });
+        setMsg({ ok: true, text: `${r.note}${r.xpGranted ? ` +${r.xpGranted} XP` : ""}` });
+        setVal(""); reload(); dict.reload();
+      } catch (x) { setMsg({ ok: false, text: problem(x) }); }
+    });
   };
 
   return (
@@ -103,7 +110,7 @@ function Units() {
               <input className={`${field} w-32`} inputMode="decimal" value={val} onChange={(e) => setVal(e.target.value)} placeholder="3.5" required /></label>
             <label className="grid gap-1"><span className="font-semibold">Unit</span>
               <select className={field} value={unit} onChange={(e) => setUnit(e.target.value)}>{(data?.units ?? ["tsp", "tbsp", "ml"]).map((u) => <option key={u}>{u}</option>)}</select></label>
-            <button className="btn btn-gajar" type="submit">Save this measurement</button>
+            <ActionButton className="btn btn-gajar" type="submit" pending={pending === "save"} busy={busy} pendingLabel="Saving...">Save this measurement</ActionButton>
           </div>
           <p className="text-sm text-kadhai-soft">{data ? `${data.paidRoundsLeftToday} paid rounds left today, +${data.xpPerRound} XP each. Saving more still counts in the dictionary.` : ""}</p>
           {msg && <p role={msg.ok ? "status" : "alert"} className={`font-semibold ${msg.ok ? "text-pudina" : "text-halwa"}`}>{msg.text}</p>}
@@ -143,10 +150,12 @@ function Progress() {
   const [msg, setMsg] = useState<string | null>(null);
   const qid = s.live?.activeQuestId ?? "";
 
-  const tag = async (pack: string) => {
+  const { busy, run } = useAction();
+  const tag = (pack: string) => run("tag", async () => {
+    setMsg(null);
     try { await F.tagPack(qid, pack); setMsg(pack ? `Tagged ${pack}. Finishing it during the festival earns the badge.` : "Tag removed."); }
     catch (e) { setMsg(problem(e)); }
-  };
+  });
 
   return (
     <section aria-labelledby="p">
@@ -199,7 +208,7 @@ function Progress() {
       {who.role === "KEEPER" && qid && fest.data && (
         <label className="mt-4 flex flex-wrap items-center gap-3">
           <span className="font-semibold">Tag this quest with a pack</span>
-          <select className={field} defaultValue="" onChange={(e) => void tag(e.target.value)}>
+          <select className={field} defaultValue="" disabled={busy} aria-busy={busy || undefined} onChange={(e) => void tag(e.target.value)}>
             <option value="">No pack</option>
             {fest.data.packs.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
@@ -224,10 +233,12 @@ function CookOff() {
   const keeper = who.role === "KEEPER";
   useEffect(() => { if (keeper) F.members().then((m) => setCooks(m.members.filter((x) => x.role === "LEARNER"))).catch(() => setCooks([])); }, [keeper]);
 
-  const create = async () => {
+  const { pending, busy, run } = useAction();
+  const create = () => run("create", async () => {
+    setMsg(null);
     try { const r = await F.createCookoff(qid, pick); setMsg({ ok: true, text: "Cook-off started. Everyone cooks the recipe now." }); setPick([]); list.reload(); setOpen(r.id); }
     catch (e) { setMsg({ ok: false, text: problem(e) }); }
-  };
+  });
 
   return (
     <section aria-labelledby="c">
@@ -241,7 +252,7 @@ function CookOff() {
               <label key={m.sub} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full border-[3px] border-kadhai bg-paper px-4 font-semibold accent-[#22112f] has-[:checked]:bg-gajar has-[:checked]:text-[#22112f]"><input type="checkbox" className="h-5 w-5" checked={pick.includes(m.sub)} onChange={(e) => setPick(e.target.checked ? [...pick, m.sub] : pick.filter((x) => x !== m.sub))} />{m.name || m.sub}</label>
             ))}
           </div>
-          <button className="btn btn-gajar mt-3" disabled={pick.length < 2 || pick.length > 6 || !qid || s.quest.status !== "published"} onClick={() => void create()}>Start cook-off</button>
+          <ActionButton className="btn btn-gajar mt-3" pending={pending === "create"} busy={busy} pendingLabel="Starting the cook-off..." disabled={pick.length < 2 || pick.length > 6 || !qid || s.quest.status !== "published"} onClick={() => void create()}>Start cook-off</ActionButton>
           {s.quest.status !== "published" && <p className="mt-2 text-sm text-kadhai-soft">Dadi has to publish the quest first (Review page).</p>}
           {msg && <p role={msg.ok ? "status" : "alert"} className={`mt-2 font-semibold ${msg.ok ? "text-pudina" : "text-halwa"}`}>{msg.text}</p>}
         </div>
@@ -264,14 +275,16 @@ function Race({ id, keeper, onJudged }: { id: string; keeper: boolean; onJudged:
   const [winner, setWinner] = useState("");
   const [stamps, setStamps] = useState<string[]>([]);
   const [msg, setMsg] = useState<string | null>(null);
+  const { pending, busy, run } = useAction();
   useEffect(() => { const t = window.setInterval(reload, 5000); return () => window.clearInterval(t); }, [reload]);
   if (err) return <p role="alert" className="mt-2 text-halwa">{err}</p>;
   if (!data) return <p className="mt-2">Loading...</p>;
   const finished = data.entrants.filter((e) => e.finished);
-  const judge = async () => {
+  const judge = () => run("judge", async () => {
+    setMsg(null);
     try { await F.judgeCookoff(id, winner, stamps); setMsg("Judged. XP granted."); reload(); onJudged(); }
     catch (e) { setMsg(problem(e)); }
-  };
+  });
   const mm = (sec?: number) => (sec === undefined ? "" : `${Math.floor(sec / 60)}m ${sec % 60}s`);
   return (
     <div className="mt-2 rounded-[14px] border-[3px] border-dashed border-gajar bg-paper p-4">
@@ -294,7 +307,7 @@ function Race({ id, keeper, onJudged }: { id: string; keeper: boolean; onJudged:
               <option value="">Choose...</option>{finished.map((e) => <option key={e.sub} value={e.sub}>{e.name}</option>)}</select></label>
           <div className="flex flex-wrap gap-3"><span className="font-semibold">Shabaash stamp</span>
             {finished.map((e) => <label key={e.sub} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-full border-[3px] border-kadhai bg-paper px-4 font-semibold accent-[#22112f] has-[:checked]:bg-gajar has-[:checked]:text-[#22112f]"><input type="checkbox" className="h-5 w-5" checked={stamps.includes(e.sub)} onChange={(x) => setStamps(x.target.checked ? [...stamps, e.sub] : stamps.filter((y) => y !== e.sub))} />{e.name}</label>)}</div>
-          <button className="btn btn-gajar w-fit" disabled={!winner} onClick={() => void judge()}>Judge</button>
+          <ActionButton className="btn btn-gajar w-fit" pending={pending === "judge"} busy={busy} pendingLabel="Judging..." disabled={!winner} onClick={() => void judge()}>Judge</ActionButton>
         </div>
       )}
       {msg && <p role="status" className="mt-2 font-semibold">{msg}</p>}
@@ -307,6 +320,12 @@ function Digest() {
   const who = useWho();
   const { data, err } = useLoad(F.digest);
   const [msg, setMsg] = useState<string | null>(null);
+  const { pending, busy, run } = useAction();
+  const send = () => run("send", async () => {
+    setMsg(null);
+    try { await F.sendDigest(); setMsg("Sent to everyone who subscribed."); }
+    catch (e) { setMsg(problem(e)); }
+  });
   if (who.role !== "KEEPER" && who.role !== "FAMILY_ADMIN") return <p className="rounded-[14px] border-[3px] border-dashed border-gajar bg-paper p-4">The weekly digest is for Dadi and the family admin.</p>;
   return (
     <section aria-labelledby="d">
@@ -319,7 +338,7 @@ function Digest() {
           <p className="mt-2 whitespace-pre-line" lang="hi">{data.hi}</p>
           <div className="mt-4 flex flex-wrap gap-3">
             <button className="btn btn-ghost" onClick={() => { void navigator.clipboard?.writeText(`${data.en}\n\n${data.hi}`); setMsg("Copied. Paste it into WhatsApp."); }}>Copy for WhatsApp</button>
-            <button className="btn btn-gajar" disabled={!data.canSend} onClick={() => F.sendDigest().then(() => setMsg("Sent to everyone who subscribed.")).catch((e) => setMsg(problem(e)))}>Send by email</button>
+            <ActionButton className="btn btn-gajar" pending={pending === "send"} busy={busy} pendingLabel="Sending..." disabled={!data.canSend} onClick={() => void send()}>Send by email</ActionButton>
           </div>
           {!data.canSend && <p className="mt-2 text-sm text-kadhai-soft">Email is switched off in this deployment. Copying works.</p>}
           {msg && <p role="status" className="mt-2 font-semibold">{msg}</p>}
