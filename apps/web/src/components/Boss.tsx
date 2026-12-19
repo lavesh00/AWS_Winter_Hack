@@ -24,7 +24,7 @@ export function Boss() {
     <section className="mt-14 border-t-2 border-kadhai pt-8" aria-labelledby="boss">
       <h2 id="boss" className="text-3xl">Dadi Approval</h2>
       <p className="mt-2 max-w-[62ch] text-kadhai-soft">
-        The last step. Show Dadi your halwa. She gives 0 to 3 stars: 50, 100 or 150 XP in total, and a retry only pays for the
+        The last step. Show Dadi your finished dish. She gives 0 to 3 stars: 50, 100 or 150 XP in total, and a retry only pays for the
         stars you add. A model never gives stars here: the AI second opinion is not connected, and when it is it can give 2 at most.
       </p>
 
