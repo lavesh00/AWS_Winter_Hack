@@ -1,6 +1,6 @@
 # Thoda Sa demo: voice-over script (about 2:20, under 2:30)
 
-How to use it: paste each block into your voice AI one at a time, at normal speed, and join the audio files. Then record the screen to match, using the "Show" line under each block. The blocks add up to 322 words, about 133 seconds of speech, and the pauses between them bring it to roughly 2:20.
+How to use it: paste each block into your voice AI one at a time, at normal speed, and join the audio files. Then record the screen to match, using the "Show" line under each block. The blocks add up to 343 words, about 142 seconds of speech, and the pauses between them bring it to roughly 2:20.
 
 Tip for a natural voice: choose a warm, slightly slower voice, and keep the punctuation exactly as written. The commas are where the voice takes a breath.
 
@@ -33,7 +33,7 @@ There's also a game, where you pour amounts and slowly learn what thoda sa reall
 ## Part 2: how it runs on AWS (show docs/architecture.png)
 
 **Block 7**
-Here's how it runs on AWS. People sign in with Cognito, and API Gateway passes every request to a Lambda function that checks who is allowed to do what. The video goes straight into a private, encrypted S three bucket, and is wiped after seven days. That upload starts a Step Functions workflow, which calls Transcribe for the Hindi, Bedrock Nova to watch the hands, Guardrails to keep the food advice safe, and Polly for the voice. Everything is saved in DynamoDB, and budgets keep the cost to a few cents. Thanks for watching.
+Here is how this runs on AWS. Amazon Cognito signs people in, and Amazon API Gateway sends each request to a Lambda function, which decides what that person is allowed to do. Dadi's video goes straight into a private, encrypted S three bucket, and it is deleted after seven days. The upload starts an AWS Step Functions workflow. The workflow asks Amazon Transcribe to understand the Hindi, asks Amazon Bedrock Nova to watch her hands, uses Guardrails to keep the food advice safe, and uses Amazon Polly to read the steps aloud. The finished recipe is saved in DynamoDB, and budget limits keep the cost to a few cents. Thank you for watching Thoda Sa.
 *Show:* the diagram, moving down the lanes in this order: sign-in and API (lanes A and B), the S3 raw video box (badge 1), Step Functions (badge 2), the four AI services (badge 3), DynamoDB (badge 4), and the cost lane at the end.
 
 ## If the voice reads a name wrongly
