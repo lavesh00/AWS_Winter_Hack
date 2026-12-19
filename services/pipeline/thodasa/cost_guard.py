@@ -110,7 +110,9 @@ def decide(asset: dict, cfg: Config, store: Store, month: str, day: str) -> dict
     if asset["durationS"] > cfg.max_media_seconds:
         raise CostGuardReject(f"clip is {asset['durationS']} s; limit is {cfg.max_media_seconds} s")
 
-    key = cache_key(asset["sha256"], "transcribe", cfg.transcribe_mode, cfg.vocab_version)
+    # a Whisper transcript and a Transcribe transcript of the same file are different results: never share a cache entry
+    key = cache_key(asset["sha256"], "whisper" if cfg.transcription_backend == "whisper" else "transcribe",
+                    cfg.transcribe_mode, cfg.vocab_version)
     hit = store.cache_get(key)
     if hit:
         return {"route": "cache", "reason": "same file, backend, mode and vocabulary already transcribed",

@@ -157,6 +157,38 @@ def parse_transcript(event: dict, _ctx=None) -> dict:
             "warnings": doc["warnings"]}
 
 
+def transcribe_whisper(event: dict, _ctx=None, transcribe=None) -> dict:
+    """Whisper route (D-061): the clip -> transcript.v1 on S3. Replaces Start/Poll/ParseTranscribe in one step.
+
+    event: {mediaUri, transcriptUri, videoId, durationS}. `transcribe(path, duration_ms) -> (segments, seconds)` is
+    injectable so tests need no model. The model is read from WHISPER_MODEL_PATH (a folder on the Lambda).
+    """
+    import tempfile
+    from . import whisper_backend as wb
+    media = read_bytes(event["mediaUri"])
+    if transcribe is None:
+        model_path = os.environ.get("WHISPER_MODEL_PATH")
+        if not model_path:
+            raise RuntimeError("WHISPER_MODEL_PATH is not set: the Whisper model is not deployed")
+        transcribe = lambda path, _ms: wb.transcribe_file(path, model_path, wb.initial_prompt())  # noqa: E731
+    with tempfile.NamedTemporaryFile(suffix=".mp4", delete=False) as f:
+        f.write(media)
+        path = f.name
+    try:
+        segments, seconds = transcribe(path, int(event["durationS"] * 1000))
+    finally:
+        try:
+            os.unlink(path)
+        except OSError:
+            pass
+    duration_ms = int(event["durationS"] * 1000)  # from the file's own mvhd box; word times past it are clamped
+    doc = wb.to_transcript(segments, event["videoId"], duration_ms, os.environ.get("WHISPER_MODEL", wb.DEFAULT_MODEL))
+    doc["detectedCues"] = lexicon.detect_cues(doc["words"])
+    doc["suggestedCues"] = suggest.suggest_candidates(doc["words"], doc["detectedCues"])
+    return {"transcriptUri": write_json(event["transcriptUri"], doc), "cues": len(doc["detectedCues"]),
+            "warnings": doc["warnings"], "backend": wb.BACKEND, "decodedSeconds": round(seconds, 2)}
+
+
 def _ai_invoker(event: dict, make_invoker=None):
     """(invoke, reason). invoke is None whenever Nova must not run; reason says why, for the Keeper and the drawer.
 
