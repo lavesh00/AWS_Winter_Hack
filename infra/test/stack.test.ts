@@ -152,6 +152,9 @@ test("sign-in is the hosted page with the code flow: no client secret, only the 
     CallbackURLs: Match.arrayWith(["http://localhost:5173/"]),
   });
   assert.equal(Object.keys(t.findResources("AWS::Cognito::UserPoolDomain")).length, 1);
+  // Essentials-tier pools only serve the managed login page; without a branding record it shows "Login pages unavailable".
+  t.hasResourceProperties("AWS::Cognito::UserPoolDomain", { ManagedLoginVersion: 2 });
+  t.hasResourceProperties("AWS::Cognito::ManagedLoginBranding", { UseCognitoProvidedValues: true });
   const custom = Template.fromStack(stack("W", { webUrls: ["https://thodasa.example/"] }));
   custom.hasResourceProperties("AWS::Cognito::UserPoolClient", { CallbackURLs: ["https://thodasa.example/"] });
 });

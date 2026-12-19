@@ -135,7 +135,14 @@ export class ThodaSaStack extends Stack {
       idTokenValidity: Duration.hours(1), refreshTokenValidity: Duration.days(7), preventUserExistenceErrors: true,
     });
     const domainPrefix = `thodasa-${Aws.ACCOUNT_ID}`;
-    const domain = pool.addDomain("HostedUi", { cognitoDomain: { domainPrefix } });
+    // The pool is on the Essentials tier, where the classic hosted sign-in page answers "Login pages unavailable" (403).
+    // Managed login is the page that works, and it needs a branding record for the client. Cognito's own default styling is used.
+    // NOTE: the live stack got both of these through the Cognito API first (2026-12-18). Before the first `cdk deploy` that includes
+    // this block, delete that API-created branding (DeleteManagedLoginBranding), or CloudFormation fails with "already exists".
+    const domain = pool.addDomain("HostedUi", { cognitoDomain: { domainPrefix }, managedLoginVersion: cognito.ManagedLoginVersion.NEWER_MANAGED_LOGIN });
+    new cognito.CfnManagedLoginBranding(this, "HostedUiBranding", {
+      userPoolId: pool.userPoolId, clientId: client.userPoolClientId, useCognitoProvidedValues: true,
+    });
 
     // ---- pipeline Lambdas (Python 3.12) --------------------------------------------------------
     const denyCosts = new iam.ManagedPolicy(this, "DenyCostlyApis", {
