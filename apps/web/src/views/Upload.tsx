@@ -98,7 +98,6 @@ export function Upload() {
       <header className="night-sky relative overflow-hidden text-cream">
         <Bunting className="absolute inset-x-0 top-0 h-9" />
         <div className="relative mx-auto max-w-6xl px-4 pb-12 pt-16">
-          <p className="mono text-xs text-cream/75">STEP ZERO · EK VIDEO</p>
           <h1 className="mt-1 max-w-[16ch] text-[clamp(2.4rem,6.5vw,4.8rem)] leading-[1.02]">Add a video of <span className="aside text-ghee">Dadi cooking</span></h1>
           <p className="mt-4 max-w-[60ch] text-lg text-cream/90">
             Film the hands, not the face. A clip is kept for 7 days, you can delete it any time, and nothing is read

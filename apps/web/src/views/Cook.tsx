@@ -98,7 +98,7 @@ export function Cook() {
     <div className="mx-auto max-w-6xl px-4 pb-32 pt-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="mono text-xs text-kadhai-soft">COOK-ALONG · STEP {i + 1} OF {levels.length}</p>
+          <p className="mono text-xs text-kadhai-soft">Step {i + 1} of {levels.length}</p>
           <h1 className="text-[clamp(1.8rem,4vw,2.8rem)]">{s.quest.title}</h1>
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -136,7 +136,7 @@ export function Cook() {
             <span aria-hidden="true" className="deva pointer-events-none absolute -right-2 -top-6 select-none font-display text-[9rem] leading-none opacity-20 sm:text-[13rem]">{i + 1}</span>
             <div className="relative">
               <div className="flex flex-wrap items-center gap-3">
-                <p className="mono text-sm">STEP {i + 1}</p>
+                <p className="mono text-sm">Step {i + 1}</p>
                 {done && <span className="chip !bg-paper !text-pudina">done</span>}
               </div>
               <h2 className="mt-1 max-w-[18ch] text-[clamp(2.2rem,6.5vw,4.6rem)] leading-[1.02]">{L.title}</h2>

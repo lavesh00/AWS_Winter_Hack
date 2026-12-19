@@ -66,7 +66,6 @@ export function Forge() {
       <header className="night-sky relative overflow-hidden text-cream">
         <Bunting className="absolute inset-x-0 top-0 h-9" />
         <div className="relative mx-auto max-w-6xl px-4 pb-10 pt-16">
-          <p className="mono text-xs text-cream/75">RASOI KE HELPERS · {LOG.length} STAGES</p>
           <h1 className="mt-1 text-[clamp(2.6rem,7vw,5rem)] leading-none">Quest <span className="aside text-ghee">Forge</span></h1>
           <p className="mt-4 max-w-[62ch] text-lg text-cream/90">
             {real

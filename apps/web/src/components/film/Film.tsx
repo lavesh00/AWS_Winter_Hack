@@ -99,7 +99,6 @@ export default function Film({ rows, title }: { rows: FilmRow[]; title: string }
         {/* 1 */}
         <div className="ch1 absolute inset-0" aria-hidden="true">
           <div className="t mx-auto flex h-full max-w-6xl flex-col justify-center px-5 pt-10">
-            <p className="mono text-sm text-cream/75">CHAPTER 1 · RAAT KI RASOI</p>
             <h2 className="mt-3 max-w-[10ch] text-[clamp(3rem,10vw,8rem)] leading-[0.96]">Dadi ne kabhi <span className="aside neon-pink">likha</span> nahi.</h2>
             <p className="note mt-5 max-w-[28ch] text-2xl text-ghee">&ldquo;bas thoda sa ghee, thoda sa chalo...&rdquo;</p>
           </div>
@@ -111,7 +110,6 @@ export default function Film({ rows, title }: { rows: FilmRow[]; title: string }
             <div className="hidden md:block" />
             <div className="flex flex-col items-center md:items-start">
               <div className="t self-start">
-                <p className="mono text-sm text-cream/80">CHAPTER 2 · EK VIDEO</p>
                 <h2 className="mt-1 text-[clamp(2.4rem,6vw,4.6rem)]">Bas ek <span className="aside text-ghee">video.</span></h2>
                 <p className="mt-2 max-w-[34ch] text-base md:text-lg">Someone films her hands. The app listens, watches the pinch, and circles every vague amount.</p>
               </div>
@@ -142,7 +140,6 @@ export default function Film({ rows, title }: { rows: FilmRow[]; title: string }
         <div className="ch3 absolute inset-0" aria-hidden="true">
           <div className="mx-auto grid h-full max-w-6xl items-center gap-4 px-5 pt-12 md:grid-cols-[1.1fr_0.9fr]">
             <div>
-              <p className="mono text-sm text-cream/80">CHAPTER 3 · AB RECIPE SAAF HAI</p>
               <h2 className="mt-2 text-[clamp(2.2rem,5.6vw,4.4rem)]">{title}, <span className="aside text-ghee">saaf-saaf.</span></h2>
               <ul className="card m-0 mt-4 list-none px-4 py-2 text-kadhai">
                 {show.map((r) => (
@@ -164,7 +161,6 @@ export default function Film({ rows, title }: { rows: FilmRow[]; title: string }
           <div className="mx-auto grid h-full max-w-6xl items-center px-5 pt-12 md:grid-cols-2">
             <div className="hidden md:block" />
             <div className="flex flex-col items-center text-center">
-              <p className="mono text-sm" aria-hidden="true">CHAPTER 4 · AB KHUD DAALO</p>
               <svg viewBox="0 0 160 124" className="mt-3 w-[min(64vw,21rem)] overflow-visible drop-shadow-[6px_8px_0_rgba(34,17,47,.3)]" aria-hidden="true">
                 <defs><clipPath id="film-bowl"><path d="M20 40 Q22 104 80 108 Q138 104 140 40 Z" /></clipPath></defs>
                 <ellipse cx="80" cy="40" rx="62" ry="12" fill="#6f6757" />

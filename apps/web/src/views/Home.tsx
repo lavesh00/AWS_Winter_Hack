@@ -64,10 +64,6 @@ export function Landing({ onSignIn }: { onSignIn?: () => void } = {}) {
 
         <motion.div style={calm ? undefined : { y: textY }} className="relative mx-auto grid min-h-[min(48rem,calc(100svh-7rem))] max-w-6xl items-center px-4 pb-20 pt-[22rem] lg:pb-24 lg:pt-16">
           <div className="max-w-[44rem]">
-            <motion.p className="mono mb-3 inline-flex items-center gap-2 rounded-full border-2 border-cream/40 bg-night/60 px-3.5 py-1 text-xs tracking-wide backdrop-blur"
-              initial={calm ? false : { opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}>
-              <span className="h-2 w-2 rounded-full bg-gajar" aria-hidden="true" /> A GRANDMOTHER&rsquo;S RECIPE, AS A GAME
-            </motion.p>
             <h1 aria-label="Thoda Sa. Dadi says thoda sa." className="relative">
               <span aria-hidden="true" className="deva neon neon-flicker block text-[clamp(4.6rem,15vw,11rem)] leading-[1.12]" lang="hi">थोड़ा सा</span>
               <span aria-hidden="true" className="aside neon-pink relative -mt-[0.2em] ml-[4%] inline-block w-fit -rotate-3 text-[clamp(2.6rem,7.5vw,5.6rem)] leading-none">
@@ -84,7 +80,7 @@ export function Landing({ onSignIn }: { onSignIn?: () => void } = {}) {
               Dadi never measured. Film her once and the app listens to her words, watches her hands, estimates every &ldquo;thoda sa&rdquo;,
               writes the recipe and turns it into a game. Then you learn her amounts by pouring them.
             </p>
-            <p className="mono mt-4 max-w-[56ch] text-xs text-cream/70">{onSignIn ? "PRIVATE TO THE FAMILY · you sign in on the Amazon Cognito page · clips are erased after 7 days · every amount says whose it is" : LIVE ? "SIGNED IN · clips go to your family's private storage and are erased after 7 days · every amount says whose it is" : "JUDGE DEMO · no sign-up, nothing is uploaded anywhere · everything is labelled sample or live"}</p>
+            <p className="mono mt-4 max-w-[56ch] text-xs text-cream/70">{onSignIn ? "Private to the family. You sign in on the Amazon Cognito page. Clips are erased after 7 days, and every amount says whose it is." : LIVE ? "Signed in. Clips go to your family's private storage and are erased after 7 days, and every amount says whose it is." : "Judge demo: no sign-up, nothing is uploaded anywhere, and everything is labelled sample or live."}</p>
             <div className="ruled mt-7 max-w-[21rem] -rotate-[1.6deg] rounded-sm border-2 border-kadhai px-5 py-3 text-kadhai shadow-[6px_6px_0_0_rgba(0,0,0,.4)]">
               <p className="note text-[1.55rem] leading-[34px]"><Typewriter text="बस थोड़ा सा घी डालो, चलाती रहो..." delay={0.6} /></p>
               <p className="mono text-right text-xs text-kadhai-soft">Dadi, gajar ka halwa, 0:00</p>
@@ -181,11 +177,11 @@ function FilmStatic({ rows, title }: { rows: FilmRow[]; title: string }) {
   const show = rows.slice(0, 5);
   return (
     <section aria-label="How it works">
-      <div className="night-sky px-4 py-14 text-cream"><div className="mx-auto max-w-5xl"><p className="mono text-sm text-cream/75">CHAPTER 1</p><h2 className="mt-2 text-[clamp(2.4rem,7vw,5rem)]">Dadi ne kabhi <span className="aside text-ghee">likha</span> nahi.</h2><p className="note mt-3 text-2xl text-ghee">&ldquo;bas thoda sa ghee, thoda sa chalo...&rdquo;</p></div></div>
-      <div className="bg-[#c4175f] px-4 py-14 text-cream"><div className="mx-auto grid max-w-5xl items-center gap-6 md:grid-cols-2"><div><p className="mono text-sm">CHAPTER 2</p><h2 className="mt-2 text-[clamp(2.4rem,7vw,5rem)]">Bas ek <span className="aside text-ghee">video.</span></h2><p className="mt-3 text-lg">Someone films her hands. The app listens, watches the pinch, and circles every vague amount.</p></div><div className="mx-auto w-[min(70vw,20rem)] rounded border-[3px] border-kadhai bg-paper p-2 text-kadhai"><FrameArt className="block w-full" /><p className="mono text-center text-[0.65rem]">PLACEHOLDER · hand-drawn stand-in, real footage pending</p></div></div></div>
-      <div className="bg-[#0b6f7a] px-4 py-14 text-cream"><div className="mx-auto max-w-3xl"><p className="mono text-sm">CHAPTER 3</p><h2 className="mt-2 text-[clamp(2.2rem,6vw,4rem)]">{title}, <span className="aside text-ghee">saaf-saaf.</span></h2>
+      <div className="night-sky px-4 py-14 text-cream"><div className="mx-auto max-w-5xl"><h2 className="mt-2 text-[clamp(2.4rem,7vw,5rem)]">Dadi ne kabhi <span className="aside text-ghee">likha</span> nahi.</h2><p className="note mt-3 text-2xl text-ghee">&ldquo;bas thoda sa ghee, thoda sa chalo...&rdquo;</p></div></div>
+      <div className="bg-[#c4175f] px-4 py-14 text-cream"><div className="mx-auto grid max-w-5xl items-center gap-6 md:grid-cols-2"><div><h2 className="mt-2 text-[clamp(2.4rem,7vw,5rem)]">Bas ek <span className="aside text-ghee">video.</span></h2><p className="mt-3 text-lg">Someone films her hands. The app listens, watches the pinch, and circles every vague amount.</p></div><div className="mx-auto w-[min(70vw,20rem)] rounded border-[3px] border-kadhai bg-paper p-2 text-kadhai"><FrameArt className="block w-full" /><p className="mono text-center text-[0.65rem]">PLACEHOLDER · hand-drawn stand-in, real footage pending</p></div></div></div>
+      <div className="bg-[#0b6f7a] px-4 py-14 text-cream"><div className="mx-auto max-w-3xl"><h2 className="mt-2 text-[clamp(2.2rem,6vw,4rem)]">{title}, <span className="aside text-ghee">saaf-saaf.</span></h2>
         <ul className="card mt-4 list-none px-4 py-2 text-kadhai">{show.map((r) => (<li key={r.id} className="flex items-center gap-3 border-b border-dashed border-steel-deep/50 py-1 last:border-0"><VesselGlyph vessel={r.vessel} fill={r.fill} dashed={r.approx} size={38} /><span className="flex-1 font-semibold">{r.ingredient}</span><span className="mono text-sm">{r.approx ? "~" : ""}{r.label}</span></li>))}</ul></div></div>
-      <div className="bg-[#ff9f1c] px-4 py-14 text-kadhai"><div className="mx-auto max-w-3xl text-center"><p className="mono text-sm">CHAPTER 4</p><h2 className="mt-2 text-[clamp(2.4rem,7vw,5rem)]">Ab khud <span className="aside text-mitti">daalo.</span></h2><button className="btn btn-gajar mt-6" onClick={() => go("arcade")}>Play the sample recipe</button></div></div>
+      <div className="bg-[#ff9f1c] px-4 py-14 text-kadhai"><div className="mx-auto max-w-3xl text-center"><h2 className="mt-2 text-[clamp(2.4rem,7vw,5rem)]">Ab khud <span className="aside text-mitti">daalo.</span></h2><button className="btn btn-gajar mt-6" onClick={() => go("arcade")}>Play the sample recipe</button></div></div>
     </section>
   );
 }
