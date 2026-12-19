@@ -330,7 +330,7 @@ Then build the web app with the stack outputs: `VITE_API_URL` (ApiUrl), `VITE_CO
 
 ```powershell
 cd services/pipeline; python -m pytest          # 212 tests
-cd apps/web;          npm test                  # 213 tests
+cd apps/web;          npm test                  # 223 tests
 cd apps/web;          npx tsc -b                # type check
 cd infra;             npm test                  # 26 CDK assertions
 cd services/api;      mvn -B test               # 175 tests, then the HTTP tests again over DynamoDB Local (84)

@@ -217,10 +217,13 @@ Why: the team reported that the step video was missing after an upload, that amo
 - **The family history in that family is from our own testing** (every amount was sealed to the same rung while testing), so "this family's own measurements agree/differ" in those runs reflects test data, not a real kitchen.
 - **Workflows:** both YAML files and the CloudFormation template parse; their `on:` triggers were read back. **They have never run on GitHub**; a first push will be their first run.
 - **Estimated cost of today's runs:** three clips (about one minute of Transcribe each) and three Nova calls, roughly ten cents at list prices (not read from Cost Explorer).
-- **Tests:** web 213 (type check clean), pipeline 212, Java 175 then 84 over DynamoDB Local, infra 26. All pass.
+- **Tests:** web 223 (type check clean), pipeline 212, Java 175 then 84 over DynamoDB Local, infra 26. All pass.
 
 ## Not verified (explicit)
 Everything that needs an AWS account: the API Lambda actually running (cold start, memory, the 20 s limit), API Gateway and the JWT authorizer, Cognito hosted UI and token groups, S3 presigned PUT with SSE-KMS, EventBridge trigger, Step Functions execution (the `RecordFailure` intrinsic functions were checked only as a graph), Transcribe, Nova, Polly, Bedrock Guardrails, DynamoDB IAM and throttling, X-Ray, Budgets. AppSync Events and Cedar are not built. `cdk deploy` has never been run and Gate 0 has never been run.
 
 ## Rasoi Live, two-way (local only, not yet on AWS)
 Checked on the local Java API with the stand-in sign-in, in the browser: Riya (learner) tapped "It is smoking" and asked "Is this the right colour?"; Dadi's screen showed the question under "Questions for you", Riya's card sorted to the top with her report and the suggested replies ringed. Dadi's answer was sent from the UI; the cook-side read-back of the answer, the Got-it tap and the sounds were covered by the Java tests (180 + 89 over DynamoDB Local) and the 218 web tests, not by two real people. Not deployed, so it has not run on AWS.
+
+## Design merge (branch design/merge-dadi-kitchen, local only)
+Type check clean, 223 web tests pass, production build succeeds. In the browser (judge sandbox) I looked at the front page and its pinned film, Quest Forge, Cook, Cookbook, Family, Add video and Check recipe as Dadi, and the start and first level of the Play game. Review, Arcade and Play files are byte-identical to `main`. Not checked: the live (signed-in) screens on this branch, phone widths below 640 px, the night theme on every page, and screen readers. Not deployed.

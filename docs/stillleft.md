@@ -19,7 +19,7 @@ Account IDs, invite codes, URLs and addresses are deliberately not written here.
 ### In the code
 - Only steps that add an ingredient have amounts, and every such step has exactly one (D-063), enforced in the pipeline, the Java API and the web app, with tests built from the real transcript and the real Nova reply.
 - The guardrail screens the words the model writes and the lines read aloud (D-064).
-- Tests: pipeline 212, web 213, Java 175 (then the HTTP tests again over DynamoDB Local: 84), infra 26. All pass.
+- Tests: pipeline 212, web 223, Java 175 (then the HTTP tests again over DynamoDB Local: 84), infra 26. All pass.
 - Real step videos, fitted amount ladders, role-based screens, a game-feel arcade, an animated front page and push-to-deploy workflows (D-065 to D-069) are in the code and checked locally. **They are deployed (stack and Vercel) and were checked on the real clip; see the verification log. Amounts are still the weak spot: Nova under-reads heaps and varies on sugar (section 5).
 
 ---
